@@ -10,15 +10,15 @@
 [العربية](README.ar.md)
 
 Sensibo air conditioners, air purifiers and air quality monitors in Apple Home, set up from one page.
-Paste your Sensibo API key once; the plugin brings every device, its name and what it can do, and you tick what you want to see for each one.
+Link your Sensibo account once (API key, or email and password); the plugin brings every device, its name and what it can do, and you tick what you want to see for each one.
 
 ## What you get
 
 - **One page, no file editing.** Link the account, bring the devices, add the ones you want.
-- **You choose what shows.** Under each device, a list of ticks with only what that device reports: fan speed, swing, Dry, Fan Only, Light Display, humidity, filter, Climate React, air quality, CO2, room sensor motion, Home/Away, timer.
+- **You choose what shows.** Under each device, a list of ticks with only what that device reports: Heat and Auto modes (Heat is off until ticked; Cool is always there), fan speed, swing, Dry, Fan Only, Light Display, humidity, filter and a **Filter cleaned** press that starts the count again, Climate React, air quality, CO2 with an alert level, room sensor motion, Home/Away, timer.
 - **One command, one beep.** Changes made together in the Home app (power, mode, temperature, fan) go out as one command.
 - **Two looks for an air conditioner:** an air conditioner page (fan speed with 0 = Auto, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
-- **Names stay yours.** Each part carries the device's name first (`Majlis AC Dry`), and a name you change in the Home app stays after updates and restarts.
+- **Names as in the Sensibo app.** A device is named after its room followed by what it is (`Living Door AC`, `Bed Pure`, `Bed Elements`), and each part carries that name first (`Living Door AC Fan`). A name you type in Options, or change in the Home app, stays after updates and restarts.
 - **Changes apply without a restart**, after you confirm them.
 - **History in Eve** (trial): temperature and humidity over time.
 - **Settings kept at Sensibo** (trial): reading corrections, Climate React's limits and Pure Boost's sensitivity, from the same page.
@@ -46,7 +46,11 @@ A real setup: five air conditioners (Air and Air Pro), a Pure and an Elements, b
 
 1. Install **Sensibo Easy** from the Homebridge plugins page and open its settings.
 2. Choose how your devices are reached.
-3. Open [home.sensibo.com/me/api](https://home.sensibo.com/me/api), create an API key, paste it, and press **Bring my devices**.
+3. Under **How to connect**, pick a way:
+   - **API key** (the official way): the button opens [home.sensibo.com/me/api](https://home.sensibo.com/me/api); create a key, paste it, and press **Bring my devices**.
+   - **Email and password** (trial): signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
+
+   Once linked, the section folds itself away to keep the page short.
 4. Press **Add** on each device, tick what you want, and confirm.
 5. Run the plugin as a child bridge and add that bridge to the Home app.
 
@@ -64,7 +68,9 @@ You choose one of three ways on the settings page.
 
 Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app or on the device), then shows it in Apple Home with this plugin's names and parts.
 
-- Under the device's **Options**, press **Search my network**, pick the device, type its code, press **Link**.
+- Under the device's **Options**, press **Search my network**. The device is recognised by its address, so each device's Options offer only that device. Type its code, or read it from a photo of the HomeKit QR code, and press **Link**.
+- A Sensibo device is ready to be linked for a while after it restarts. If it is not found, unplug it, plug it back in, and search again as soon as it is online.
+- Each device in the list shows **Linked on the home network**, **Supports local link**, or **Cloud only**.
 - A HomeKit device accepts one controller. Link it here **or** add it to the Home app directly, not both.
 - Sensibo Sky and Elements carry no HomeKit, so they are reached through the cloud.
 - Fan speed, swing, Climate React, filter and air quality always need the cloud.
