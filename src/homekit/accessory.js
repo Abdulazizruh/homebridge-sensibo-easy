@@ -30,7 +30,8 @@ export class SensiboAccessory {
     this.entry = entry;
     this.binds = [];
     this.wanted = new Set();
-    const tiles = () => new Map(this.accessory.services.filter((s) => s.UUID !== Service.AccessoryInformation.UUID)
+    // The tiles the owner sees: the information service and Eve's history store are no tiles.
+    const tiles = () => new Map(this.accessory.services.filter((s) => s.UUID !== Service.AccessoryInformation.UUID && !/^E863F007/i.test(s.UUID))
       .map((s) => [`${s.UUID}/${s.subtype ?? ''}`, s.getCharacteristic(C.Name).value ?? s.displayName]));
     const before = tiles();
     const name = nameFor(desc, entry);

@@ -107,7 +107,7 @@
       shown: 'Shown in HomeKit', shownNote: 'Only what this device reports is listed. Tick what you want to see.', trial: 'trial',
       timerMin: 'Timer length (minutes)', co2Alert: 'CO2 alert above (ppm)', nameLabel: 'Name in HomeKit',
       apply: 'Update configuration', addNow: 'Add to HomeKit', confirmQ: 'Apply these changes now?', yes: 'Yes, apply', cancel: 'Cancel',
-      saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
+      saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', appliedMany: '{n} devices changed; the log lists what changed on each.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner (fan speed and modes on one page)', look_thermostat: 'Thermostat',
       lookNote: 'Only the look changes. Changing it later makes the Home app set the tile up again.',
       moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Download diagnostics',
@@ -150,7 +150,7 @@
       shown: 'يظهر في HomeKit', shownNote: 'تُعرض هنا فقط القدرات التي يبلّغ بها هذا الجهاز. اختر ما تريد ظهوره.', trial: 'تجريبي',
       timerMin: 'مدة المؤقت (بالدقائق)', co2Alert: 'تنبيه ثاني أكسيد الكربون فوق (ppm)', nameLabel: 'الاسم في HomeKit',
       apply: 'تحديث الإعدادات', addNow: 'أضف إلى HomeKit', confirmQ: 'هل تطبّق هذه التغييرات الآن؟', yes: 'نعم، طبّق', cancel: 'إلغاء',
-      saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
+      saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', appliedMany: 'تغيّر {n} أجهزة، والسجل يذكر ما تغيّر في كل جهاز.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف (السرعة والأوضاع في صفحة واحدة)', look_thermostat: 'ثرموستات',
       lookNote: 'يتغير المظهر فقط. تغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
       moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'تنزيل التشخيص',
@@ -219,7 +219,8 @@
       const what = [c.renamed ? `${t('didName')}: ${esc(c.renamed)}` : '', c.added?.length ? `${t('didAdd')}: ${join(c.added)}` : '', c.removed?.length ? `${t('didRemove')}: ${join(c.removed)}` : ''].filter(Boolean).join(' · ');
       return `${esc(who)} — ${what}`;
     });
-    homebridge.toast.success(`${t('appliedNow')}${lines.length ? ` ${lines.join(' | ')}` : ''}`);
+    // One device: what changed on it. Several (a change of mode, say): how many, and the details in the log.
+    homebridge.toast.success(lines.length > 2 ? `${t('appliedNow')} ${t('appliedMany').replace('{n}', `${lines.length}`)}` : `${t('appliedNow')}${lines.length ? ` ${lines.join(' | ')}` : ''}`);
     render();
   }
   async function ask(path, payload) {

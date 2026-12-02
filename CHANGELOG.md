@@ -4,6 +4,7 @@
 
 - While the bridge starts, the settings page no longer marks every device Offline: a device the bridge has not read yet is shown as the account reports it.
 - A part removed after a rename is named correctly in the confirmation.
+- The confirmation stays short: Eve's history store is no tile and is left out, and a change to many devices at once (a change of mode) gives the count, with the details in the log.
 
 ## 0.1.0-beta.16
 
