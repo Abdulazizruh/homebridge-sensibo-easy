@@ -3,6 +3,7 @@
 ## 0.1.0-beta.15
 
 - A part that cannot be reached says so once every 30 seconds, not once per step of a dragged slider.
+- The GitHub page adds that a Sensibo added to the Home app directly behaves the same with its internet cut: it is how the device works, whatever controls it.
 
 ## 0.1.0-beta.14
 
