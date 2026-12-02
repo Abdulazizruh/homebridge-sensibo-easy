@@ -144,7 +144,7 @@ test('local first keeps working with the internet down; local only never calls S
   assert.equal(cloud.calls.length, 0);
 });
 
-test('the platform in local only: no key needed, only the basics shown, commands go to the device', async () => {
+test('the platform in local only: no key needed, every tile kept, cloud parts answer No Response, commands go to the device', async () => {
   const { dev, record } = await linked('thermostat');
   const api = makeApi();
   const paths = pluginPaths(api.user.storagePath());
@@ -157,8 +157,10 @@ test('the platform in local only: no key needed, only the basics shown, commands
   open.push(() => platform.stop());
   const C = api.hap.Characteristic;
   const air = platform.devices.get('AIR00001');
-  assert.deepEqual(air.accessory.services.map((s) => s.subtype).filter(Boolean), ['main']);
+  // A change of mode removes no tile: rooms, names and automations stay.
+  assert.ok(air.accessory.services.some((s) => s.subtype === 'fan'), 'the fan strip stays');
   await waitFor(() => air.link.reachable);
+  await assert.rejects(air.accessory.services.find((s) => s.subtype === 'fan').getCharacteristic(C.RotationSpeed).handleGetRequest(), 'a cloud part shows No Response');
   const main = air.accessory.services.find((s) => s.subtype === 'main');
   assert.equal(await main.getCharacteristic(C.CurrentTemperature).handleGetRequest(), 24.5);
   await main.getCharacteristic(C.Active).handleSetRequest(1);

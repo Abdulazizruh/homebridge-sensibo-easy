@@ -2,6 +2,7 @@
 
 ## 0.1.0-beta.17
 
+- Local only keeps every tile: switching mode no longer removes parts from the Home app (which lost their room, name and automations, changed the look of the tiles, and left the Elements as "Not Supported"). A part that needs Sensibo's cloud shows No Response instead.
 - While the bridge starts, the settings page no longer marks every device Offline: a device the bridge has not read yet is shown as the account reports it.
 - A part removed after a rename is named correctly in the confirmation.
 - The confirmation stays short: Eve's history store is no tile and is left out, and a change to many devices at once (a change of mode) gives the count, with the details in the log.

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { describePod, nameFor, LOCAL_PARTS } from './describe.js';
+import { describePod, nameFor } from './describe.js';
 import { isHomeKitOnly } from './homekitOnly.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
@@ -299,9 +299,12 @@ export class SensiboEasyPlatform {
       d.link.cloud = isHomeKitOnly(id) ? null : this.cloud;
       d.link.name = name;
       this.#local(d, records[id], name);
-      // Local only shows the basics alone: every other part needs Sensibo's cloud. Which modes the tile offers stays the owner's choice.
-      const shown = d.link.mode === 'local'
-        ? { ...entry, features: Object.fromEntries(desc.parts.map((p) => [p.key, LOCAL_PARTS.includes(p.key) ? partShownTick(entry, p) : false])) }
+      // Local only keeps every tile the owner ticked, so a change of mode never removes a tile (with its room,
+      // name and automations) or changes how the device looks in the Home app: a part that needs Sensibo's
+      // cloud shows No Response instead. Only the purifier's fan speed, which sits on its main tile, is left
+      // out, so that tile keeps answering.
+      const shown = d.link.mode === 'local' && desc.kind === 'purifier'
+        ? { ...entry, features: { ...(entry.features ?? {}), fan: false } }
         : entry;
       const signature = JSON.stringify([shown, this.config.look, desc.parts]);
       if (d.built !== signature) {
@@ -401,10 +404,4 @@ export class SensiboEasyPlatform {
       fn();
     }
   }
-}
-
-/** The owner's tick for a part, or the part's own default. */
-function partShownTick(entry, part) {
-  const tick = entry?.features?.[part.key];
-  return typeof tick === 'boolean' ? tick : part.default;
 }
