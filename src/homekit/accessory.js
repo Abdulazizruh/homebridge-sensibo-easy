@@ -106,7 +106,18 @@ export class SensiboAccessory {
       svc.setPrimaryService(true);
     }
 
-    if (shown('light')) {
+    if (shown('light') && desc.kind === 'purifier') {
+      // A purifier's light is its own lamp: a bulb on the same tile, on or off whatever the fan does.
+      const { caps } = desc;
+      const bulb = this.#service(Service.Lightbulb, 'light', 'Light');
+      const on = caps.light.includes('on') ? 'on' : caps.light.find((v) => v !== 'off');
+      this.#bind(bulb, C.On, () => (this.link.ac.light ?? 'off') !== 'off',
+        (v) => (v ? ((this.link.ac.light ?? 'off') !== 'off' ? null : this.link.setAc({ light: on })) : this.link.setAc({ light: 'off' })));
+      if (caps.light.includes('dim')) {
+        this.#bind(bulb, C.Brightness, () => (this.link.ac.light === 'dim' ? 50 : this.link.ac.light === 'off' ? 0 : 100),
+          (v) => (v <= 0 ? null : this.link.setAc({ light: v <= 50 ? 'dim' : on })));
+      }
+    } else if (shown('light')) {
       this.#switch('light', () => Boolean(this.link.ac.on) && this.link.ac.light !== 'off',
         (on) => this.link.setAc({ light: on ? (desc.caps.light.includes('on') ? 'on' : desc.caps.light.find((v) => v !== 'off')) : 'off' }));
     }
@@ -134,6 +145,11 @@ export class SensiboAccessory {
     }
     if (shown('filter')) {
       const svc = this.#service(Service.FilterMaintenance, 'filter', LABELS.filter);
+      // Linked to the main tile, so the Home app lists the filter's condition and life inside it.
+      const main = this.accessory.getServiceById(Service.HeaterCooler, 'main') ?? this.accessory.getServiceById(Service.AirPurifier, 'main');
+      if (main && !main.linkedServices.includes(svc)) {
+        main.addLinkedService(svc);
+      }
       const f = () => this.link.pod?.filtersCleaning ?? {};
       this.#bind(svc, C.FilterChangeIndication, () => (f().shouldCleanFilters ? 1 : 0));
       this.#bind(svc, C.FilterLifeLevel, () => {

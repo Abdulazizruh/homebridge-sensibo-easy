@@ -137,6 +137,23 @@ test('a Pure switches on, changes speed and takes Pure Boost as its automatic mo
   t.stop();
 });
 
+test('a Pure has its light as a bulb with a dim step, and the filter sits inside the main tile', async () => {
+  const t = await boot([{ ...pods.pure(), acState: { ...pods.pure().acState, on: false } }, pods.air()]);
+  const bulb = t.svc('PURE0001', 'light');
+  assert.equal(bulb.UUID, t.S.Lightbulb.UUID);
+  assert.equal(await t.get('PURE0001', 'light', t.C.On), true, 'the lamp is on although the fan is off');
+  await t.set('PURE0001', 'light', t.C.Brightness, 30);
+  assert.equal(t.cloud.calls.at(-1)[2].light, 'dim');
+  assert.equal(await t.get('PURE0001', 'light', t.C.Brightness), 50);
+  await t.set('PURE0001', 'light', t.C.On, false);
+  assert.equal(t.cloud.calls.at(-1)[2].light, 'off');
+  for (const id of ['PURE0001', 'AIR00001']) {
+    assert.ok(t.svc(id, 'main').linkedServices.includes(t.svc(id, 'filter')), id);
+  }
+  assert.equal(t.svc('AIR00001', 'light').UUID, t.S.Switch.UUID, 'an air conditioner keeps its Light Display switch');
+  t.stop();
+});
+
 test('a device that drops off shows No Response, and comes back by itself', async () => {
   const t = await boot([pods.air()]);
   t.cloud.fail = 'away';
