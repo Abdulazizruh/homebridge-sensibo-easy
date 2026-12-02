@@ -3,6 +3,7 @@
 ## 0.1.0-beta.9
 
 - A button opens Sensibo's API key page, before linking and after it.
+- "Filter cleaned": an optional press switch per device that tells Sensibo the filter was cleaned, so the count starts again (the Home app shows the filter's condition and life but offers no reset).
 
 ## 0.1.0-beta.8
 

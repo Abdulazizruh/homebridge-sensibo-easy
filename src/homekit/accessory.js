@@ -5,7 +5,7 @@ import { History } from '../history.js';
 const LABELS = {
   fan: 'Fan', dry: 'Dry', fanMode: 'Fan Only', swingH: 'Swing L-R', light: 'Light Display', humidity: 'Humidity',
   filter: 'Filter', climateReact: 'Climate React', airQuality: 'Air Quality', co2: 'CO2', motion: 'Motion',
-  occupancy: 'Occupancy', feelsLike: 'Feels Like', roomTemp: 'Room Temp', timer: 'Timer', sync: 'Sync', pureBoost: 'Pure Boost', temperature: 'Temperature',
+  occupancy: 'Occupancy', feelsLike: 'Feels Like', roomTemp: 'Room Temp', timer: 'Timer', sync: 'Sync', filterReset: 'Filter Cleaned', pureBoost: 'Pure Boost', temperature: 'Temperature',
 };
 const MOVING = (list) => (list ?? []).filter((v) => v !== 'stopped' && !/^fixed/i.test(v));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -149,6 +149,15 @@ export class SensiboAccessory {
       const svc = this.#service(Service.CarbonDioxideSensor, 'co2', LABELS.co2);
       this.#bind(svc, C.CarbonDioxideLevel, () => clamp(Math.round(this.#measure('co2', 0)), 0, 100000));
       this.#bind(svc, C.CarbonDioxideDetected, () => (this.#measure('co2', 0) > limit ? 1 : 0));
+    }
+    if (shown('filterReset')) {
+      // The Home app shows the filter's state but offers no way to reset it: this press says "the filter was cleaned".
+      const r = this.#switch('filterReset', () => false, async (on) => {
+        if (on) {
+          await this.link.run((c) => c.resetFilter(desc.id), (pod) => ({ ...pod, filtersCleaning: { ...pod.filtersCleaning, shouldCleanFilters: false, acOnSecondsSinceLastFiltersClean: 0 } }));
+          setTimeout(() => r.updateCharacteristic(C.On, false), 1000).unref?.();
+        }
+      });
     }
     if (shown('filter')) {
       const svc = this.#service(Service.FilterMaintenance, 'filter', LABELS.filter);

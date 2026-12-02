@@ -89,6 +89,7 @@ export function describePod(pod) {
     add('light', caps.light.length > 1);
     add('humidity', has(m.humidity));
     add('filter', has(pod?.filtersCleaning));
+    add('filterReset', has(pod?.filtersCleaning), false);
     add('climateReact', has(pod?.smartMode), false);
     add('airQuality', airQuality);
     add('co2', has(m.co2));
@@ -105,6 +106,7 @@ export function describePod(pod) {
     add('light', caps.light.length > 1);
     add('airQuality', airQuality);
     add('filter', has(pod?.filtersCleaning));
+    add('filterReset', has(pod?.filtersCleaning), false);
   } else {
     add('temperature', has(m.temperature));
     add('humidity', has(m.humidity));

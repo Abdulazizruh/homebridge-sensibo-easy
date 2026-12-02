@@ -223,3 +223,11 @@ test('Heat is offered only where it is ticked, and Auto can be left out', async 
   assert.deepEqual(all.svc('AIR00001', 'main').getCharacteristic(all.C.TargetHeatingCoolingState).props.validValues, [0, 1, 2, 3]);
   all.stop();
 });
+
+test('"Filter cleaned" is a press: it resets the count at Sensibo and springs back', async () => {
+  const t = await boot([pods.air()], { devices: [{ id: 'AIR00001', features: { filterReset: true } }] });
+  await t.set('AIR00001', 'filterReset', t.C.On, true);
+  assert.deepEqual(t.cloud.calls.at(-1), ['resetFilter', 'AIR00001']);
+  assert.equal(await t.get('AIR00001', 'filterReset', t.C.On), false);
+  t.stop();
+});
