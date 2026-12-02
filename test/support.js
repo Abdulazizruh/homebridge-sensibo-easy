@@ -129,7 +129,8 @@ for (const name of ['assumePower', 'setClimateReact', 'setPureBoost', 'setTimer'
 // ---- a real HomeKit accessory on this machine, standing in for a Sensibo that carries HomeKit ----
 const hap = (await import(pathToFileURL(path.join(root, 'node_modules/@homebridge/hap-nodejs/dist/index.js')).href)).default;
 let hapStorageSet = false;
-let nextPort = 52100 + Math.floor(Math.random() * 400);
+// Test files run side by side in separate processes: each starts somewhere else in a wide range, so two never meet.
+let nextPort = 20000 + Math.floor(Math.random() * 40000);
 
 /** @param {'thermostat'|'heaterCooler'|'purifier'} shape */
 export async function fakeHomeKitDevice(shape = 'thermostat') {
