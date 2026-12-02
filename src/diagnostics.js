@@ -27,6 +27,9 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
     lines.push(`  localLink=${local[d.id] ? `${local[d.id].shape ?? '?'} answering=${beat?.local?.[d.id] ?? '?'}` : 'none'} homekit=${Boolean(pod.homekitSupported)}`);
+    if (beat?.offers?.[d.id]) {
+      lines.push(`  offersLocally=${beat.offers[d.id]}`);
+    }
     lines.push(`  parts=${d.parts.map((p) => p.key).join(',')} ticks=${JSON.stringify(entry?.features ?? {})} added=${Boolean(entry && entry.enabled !== false)}`);
   }
   // A local link's keys never go into the report.

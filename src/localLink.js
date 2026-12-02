@@ -78,7 +78,10 @@ export class LocalLink extends EventEmitter {
     this.client = client;
     try {
       await client.verify(this.record.pairing);
-      const info = readShape(await client.accessories());
+      const db = await client.accessories();
+      // What the device offers over HomeKit, by service: kept for the diagnostics, so more can be used locally later.
+      this.offers = (db?.accessories ?? []).flatMap((a) => (a.services ?? []).map((s) => `${short(s.type)}[${(s.characteristics ?? []).map((c) => short(c.type)).join(',')}]`)).join(' ');
+      const info = readShape(db);
       if (!info) {
         throw new Error('it offers no air conditioner or purifier over HomeKit');
       }
