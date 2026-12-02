@@ -66,6 +66,19 @@ export function capabilities(pod) {
  * @returns {{id:string, kind:'ac'|'purifier'|'monitor', model:string, name:string, room:string|null,
  *   caps:object, parts:{key:string, default:boolean, trial?:boolean}[], sensors:{id:string, main:boolean}[]}}
  */
+/**
+ * The device's name as the Sensibo app shows it: the room's name followed by what the device is
+ * ("Living Door" becomes "Living Door AC", and a Pure and an Elements in one room stay apart).
+ */
+function deviceName(pod, kind) {
+  const room = String(pod?.room?.name ?? '').trim();
+  if (!room) {
+    return modelLabel(pod);
+  }
+  const what = kind === 'ac' ? 'AC' : kind === 'purifier' ? 'Pure' : /element/i.test(String(pod?.productModel ?? '')) ? 'Elements' : '';
+  return !what || new RegExp(`(^|\\s)${what}$`, 'i').test(room) ? room : `${room} ${what}`;
+}
+
 export function describePod(pod) {
   const kind = kindOf(pod);
   const caps = capabilities(pod);
@@ -118,7 +131,7 @@ export function describePod(pod) {
     id: String(pod.id),
     kind,
     model: modelLabel(pod),
-    name: String(pod?.room?.name ?? '').trim() || modelLabel(pod),
+    name: deviceName(pod, kind),
     room: pod?.room?.name ?? null,
     caps: { ...caps, hkModes: HK_MODES.filter((x) => caps.modes.includes(x)) },
     parts,

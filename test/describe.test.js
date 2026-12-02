@@ -60,3 +60,11 @@ test('a command carries only what the chosen mode supports', () => {
   assert.equal(c.targetTemperature, 30);
   assert.equal(c.temperatureUnit, 'C');
 });
+
+test('a device is named as the Sensibo app names it: the room, then what the device is', () => {
+  const named = (room, productModel) => describePod({ ...pods.air(), productModel, room: { name: room } }).name;
+  assert.equal(named('Living Door', 'skyplus'), 'Living Door AC');
+  assert.equal(named('Living Door AC', 'skyplus'), 'Living Door AC', 'never twice');
+  assert.equal(describePod({ ...pods.pure(), room: { name: 'Bed' } }).name, 'Bed Pure');
+  assert.equal(describePod({ ...pods.elements(), room: { name: 'Bed' } }).name, 'Bed Elements');
+});

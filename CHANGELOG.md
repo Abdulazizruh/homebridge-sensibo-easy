@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.10
+
+- Devices are named as the Sensibo app names them: the room's name followed by what the device is ("Living Door AC", "Bed Pure", "Bed Elements"). A name set in the device's Options still wins.
+
 ## 0.1.0-beta.9
 
 - A button opens Sensibo's API key page, before linking and after it.
