@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.8
+
+- Heat is an option, not part of the base: the tile offers Heat only on the air conditioners where it is ticked under "Shown in HomeKit". Cool is always offered; Auto stays on until unticked.
+
 ## 0.1.0-beta.7
 
 - Heat and Auto are ticks of their own under each air conditioner's "Shown in HomeKit": untick one and the tile's mode list no longer offers it.

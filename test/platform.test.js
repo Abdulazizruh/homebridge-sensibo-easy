@@ -116,7 +116,7 @@ test('ticked parts appear, with Climate React, timer and filter reset reaching S
 });
 
 test('the thermostat look keeps the same commands and adds a fan tile that cannot switch off', async () => {
-  const t = await boot([pods.air()], { look: 'thermostat' });
+  const t = await boot([pods.air()], { look: 'thermostat', devices: [{ id: 'AIR00001', features: { heat: true } }] });
   assert.equal(t.svc('AIR00001', 'main').UUID, t.S.Thermostat.UUID);
   await t.set('AIR00001', 'main', t.C.TargetHeatingCoolingState, 1);
   assert.equal(t.cloud.calls.at(-1)[2].mode, 'heat');
@@ -209,14 +209,17 @@ test('without a key it says what to do once and adds nothing; the key is never l
   k.stop();
 });
 
-test('Heat and Auto are ticks of their own: unticked, the tile offers only what is left', async () => {
+test('Heat is offered only where it is ticked, and Auto can be left out', async () => {
   for (const look of ['thermostat', 'heaterCooler']) {
-    const t = await boot([pods.air()], { look, devices: [{ id: 'AIR00001', features: { heat: false, auto: false } }] });
+    const t = await boot([pods.air()], { look, devices: [{ id: 'AIR00001', features: { auto: false } }] });
     const ch = look === 'thermostat' ? t.C.TargetHeatingCoolingState : t.C.TargetHeaterCoolerState;
     assert.deepEqual(t.svc('AIR00001', 'main').getCharacteristic(ch).props.validValues, look === 'thermostat' ? [0, 2] : [2], look);
     t.stop();
   }
-  const all = await boot([pods.air()], { look: 'thermostat' });
+  const plain = await boot([pods.air()], { look: 'thermostat' });
+  assert.deepEqual(plain.svc('AIR00001', 'main').getCharacteristic(plain.C.TargetHeatingCoolingState).props.validValues, [0, 2, 3], 'no Heat until it is ticked');
+  plain.stop();
+  const all = await boot([pods.air()], { look: 'thermostat', devices: [{ id: 'AIR00001', features: { heat: true } }] });
   assert.deepEqual(all.svc('AIR00001', 'main').getCharacteristic(all.C.TargetHeatingCoolingState).props.validValues, [0, 1, 2, 3]);
   all.stop();
 });
