@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.9
+
+- The link to Sensibo's API key page stays on the settings page after the account is linked.
+
 ## 0.1.0-beta.8
 
 - Heat is an option, not part of the base: the tile offers Heat only on the air conditioners where it is ticked under "Shown in HomeKit". Cool is always offered; Auto stays on until unticked.

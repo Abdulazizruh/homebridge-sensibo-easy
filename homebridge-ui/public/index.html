@@ -94,7 +94,7 @@
       e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.', e_otherDevice: 'That one is another of your devices. Open that device and link it there.',
       linkTitle: 'Link your Sensibo account', linked: 'Linked ✓', unlink: 'Unlink this account',
       safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
-      step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
+      step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', keyLink: 'Open Sensibo\'s API key page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
       keyPh: 'API key', bring: 'Bring my devices', bringAgain: 'Bring again (new devices or new abilities)', bringing: 'Bringing…',
       mineTitle: 'My devices', none: 'The account has no devices yet.', readAt: 'Read from the account',
       g_ac: 'Air conditioners', g_purifier: 'Air purifiers', g_monitor: 'Air quality monitors',
@@ -135,7 +135,7 @@
       e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.', e_otherDevice: 'ذاك جهاز آخر من أجهزتك. افتح ذلك الجهاز واربطه من هناك.',
       linkTitle: 'اربط حسابك في سينسبو', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
       safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
-      step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
+      step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', keyLink: 'افتح صفحة مفتاح API في سينسبو', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
       keyPh: 'مفتاح API', bring: 'اسحب أجهزتي', bringAgain: 'اسحب من جديد (أجهزة أو قدرات جديدة)', bringing: 'جارٍ السحب…',
       mineTitle: 'أجهزتي', none: 'الحساب خالٍ من الأجهزة حتى الآن.', readAt: 'آخر قراءة من الحساب',
       g_ac: 'المكيفات', g_purifier: 'منقيات الهواء', g_monitor: 'حساسات جودة الهواء',
@@ -204,6 +204,7 @@
       $('se-link').innerHTML = `<span class="se-pill se-ok">${t('linked')}</span>
         <div class="se-safe mt-2">${t('safe')}</div>
         <div class="se-row mt-2"><button class="btn btn-outline-primary" id="se-again" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bringAgain')}</button></div>
+        <div class="mt-2"><a href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')}</a></div>
         <div class="mt-2"><a href="#" id="se-unlink">${t('unlink')}</a></div>`;
       $('se-again').onclick = () => bring('');
       $('se-unlink').onclick = async (e) => { e.preventDefault(); await ask('/unlink'); render(); };
