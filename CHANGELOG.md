@@ -3,7 +3,7 @@
 ## 0.1.0-beta.15
 
 - A part that cannot be reached says so once every 30 seconds, not once per step of a dragged slider.
-- The settings page and the GitHub page state the local link's benefit plainly: faster commands.
+- The settings page says it where the choice is made: the local link's benefit is faster commands, and the internet is still required, since a Sensibo device carries out commands only while it is online. The GitHub page says the same.
 - The GitHub page adds that a Sensibo added to the Home app directly behaves the same with its internet cut: it is how the device works, whatever controls it.
 
 ## 0.1.0-beta.14
