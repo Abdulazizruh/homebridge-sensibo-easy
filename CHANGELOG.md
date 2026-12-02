@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.14
+
+- Honest wording about the internet. In a test with its internet cut, a Sensibo Air Pro accepted every command on the home network but did not send it to the air conditioner. The settings page and the GitHub page no longer say that local control keeps working without the internet: the local link is faster and keeps commands off Sensibo's cloud, but the Sensibo device itself still needs the internet.
+- Every log line about a command says what was asked, including commands that went through the cloud or were not done.
+
 ## 0.1.0-beta.13
 
 - Each command leaves one short line in the log: what was asked and which way it went ("on, cool, 24° — sent on the home network").

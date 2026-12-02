@@ -422,7 +422,7 @@ export class SensiboAccessory {
         try {
           await set(value);
         } catch (err) {
-          this.log.warn(`${this.name}: the command was not accepted (${err.message}).`);
+          this.log.warn(`${this.name}: ${err.change ? `${err.change} — ` : ''}not done (${err.message}).`);
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
       });

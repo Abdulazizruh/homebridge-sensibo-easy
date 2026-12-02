@@ -193,7 +193,6 @@ export class DeviceLink extends EventEmitter {
           throw new Error(`Sensibo's cloud cannot reach the device (it shows as offline there)${localWhy ? `, and ${localWhy}` : ''}`);
         }
         if (localWhy) {
-          this.log.info(`${this.name ?? this.id}: ${localWhy}; sent through Sensibo's cloud.`);
         }
         this.lastRoute = 'cloud';
         const keys = Object.keys(p.patch);
@@ -206,7 +205,7 @@ export class DeviceLink extends EventEmitter {
         this.usedCloud = true;
       }
       // One short line per command, so the log shows what was asked and which way it went.
-      this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : 'sent through Sensibo\'s cloud'}.`);
+      this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : `sent through Sensibo's cloud${localWhy ? ` (${localWhy})` : ''}`}.`);
       this.sure = { ...(this.sure ?? p.before), ...confirmed };
       if (newest()) {
         this.pod = { ...this.pod, acState: { ...this.ac, ...confirmed } };
@@ -219,6 +218,7 @@ export class DeviceLink extends EventEmitter {
         this.holdUntil = 0;
         this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
       }
+      err.change = describeChange(p.patch);
       p.waiters.forEach((w) => w.reject(err));
       this.emit('failed', err);
     }
