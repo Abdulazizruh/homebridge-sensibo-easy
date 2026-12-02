@@ -167,19 +167,19 @@ export class DeviceLink extends EventEmitter {
 
   async #send(p) {
     const newest = () => p.seq === this.seq && !this.pending;
+    const speed = this.speed();
+    let turn = null; // the speed test's way for this command, when it is timed
     try {
       let viaLocal = false;
       let localWhy = null; // why the home network did not carry this command, when it did not
       // Speed test: a command both ways could carry goes one way or the other in turn, and is timed.
-      const speed = this.speed();
       const onlyLight = Object.keys(p.patch).length === 1 && 'light' in p.patch;
-      let turn = null;
       let lastId;
       let t0 = 0;
       if (speed && this.mode === 'hybrid' && this.cloud && this.cloudOk && this.local?.ready && this.local.canDo(p.patch) && !onlyLight) {
         lastId = await speed.before(this.cloud, this.id);
-        if (lastId !== undefined) {
-          turn = speed.pick();
+        turn = lastId === undefined ? null : speed.pick();
+        if (turn) {
           t0 = speed.now();
         }
       }
@@ -222,7 +222,7 @@ export class DeviceLink extends EventEmitter {
       this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : `sent through Sensibo's cloud${localWhy ? ` (${localWhy})` : ''}`}.`);
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
-        speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
+        void speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
       }
       this.sure = { ...(this.sure ?? p.before), ...confirmed };
       if (newest()) {
@@ -231,6 +231,9 @@ export class DeviceLink extends EventEmitter {
       }
       p.waiters.forEach((w) => w.resolve());
     } catch (err) {
+      if (turn) {
+        speed.busy = false; // not timed: the next command may be
+      }
       if (newest()) {
         // Refused: what is shown goes back to what is known to be true.
         this.holdUntil = 0;
@@ -308,6 +311,8 @@ export function targetC(ac) {
 }
 
 /** A change in a few words for the log, for example "on, cool, 24°". */
+const LOG_WORDS = { fanLevel: 'fan', swing: 'swing', horizontalSwing: 'left-right swing', light: 'light' };
+
 export function describeChange(patch) {
   const parts = [];
   if ('on' in patch) {
@@ -321,7 +326,7 @@ export function describeChange(patch) {
   }
   for (const [k, v] of Object.entries(patch)) {
     if (!['on', 'mode', 'targetTemperature', 'temperatureUnit'].includes(k)) {
-      parts.push(`${k} ${v}`);
+      parts.push(`${LOG_WORDS[k] ?? k} ${v}`);
     }
   }
   return parts.join(', ') || 'change';

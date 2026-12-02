@@ -316,11 +316,22 @@ test('speed test: commands take turns between the home network and the cloud, an
   const { SpeedTest, median } = await import('../src/speedTest.js');
   const { local } = await localLink('thermostat');
   const cloud = new FakeCloud([pods.air()]);
-  let entry = 0;
+  // Sensibo's history: a command sent on the home network shows as Pending first, then Success.
+  const history = [{ id: 'e0', status: 'Success' }];
   let clock = 0;
-  cloud.lastAcState = async () => ({ id: `e${entry}`, status: 'Success' });
+  cloud.recentAcStates = async () => history.slice().reverse();
+  cloud.setAcState = async (id, acState) => { cloud.calls.push(['setAcState', id, acState]); history.push({ id: `c${history.length}`, status: 'Success' }); return { acState }; };
   const log = makeLog();
-  const speed = new SpeedTest(log, { pollMs: 1, now: () => clock, wait: async () => { clock += 300; entry += 1; } });
+  let polls = 0;
+  const speed = new SpeedTest(log, { now: () => clock, wait: async () => {
+    clock += 1000;
+    polls += 1;
+    // A pending entry turns to Success at the second look.
+    const last = history.at(-1);
+    if (last.status === 'Pending') { last.looks = (last.looks ?? 0) + 1; if (last.looks > 1) { last.status = 'Success'; } }
+  } });
+  const write = local.client.write.bind(local.client);
+  local.client.write = async (...a) => { const r = await write(...a); history.push({ id: `l${history.length}`, status: 'Pending' }); return r; };
   const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid', speed: () => speed });
   link.apply(pods.air());
   link.setLocal(local);
@@ -331,6 +342,9 @@ test('speed test: commands take turns between the home network and the cloud, an
   assert.equal(cloud.calls.length, 1);
   await waitFor(() => speed.samples.local.length === 1 && speed.samples.cloud.length === 1);
   assert.equal(speed.report().local.n, 1);
+  assert.ok(speed.samples.local[0] >= 2, 'a pending command counts only once Sensibo shows it done');
+  assert.ok(log.lines.some(([, m]) => /home network: accepted in .* reached Sensibo in .* done in/.test(m)));
+  assert.equal(speed.busy, false);
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([1, 2, 3, 4]), 2.5);
   // A command only the cloud carries is never part of the test.

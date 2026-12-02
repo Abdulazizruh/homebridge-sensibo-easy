@@ -1,18 +1,20 @@
 /**
  * Speed test for "Local first": commands take turns between the home network and Sensibo's cloud, and
- * each one is timed from the moment it leaves the plugin until Sensibo records the new state in the
- * device's history. Being accepted is fast either way; being recorded is the closest sign the plugin
- * can see that the device carried the command out.
+ * each one is timed from the moment it leaves the plugin until Sensibo's history shows it done. A command
+ * sent on the home network first appears there as Pending and turns to Success once carried out, so the
+ * test waits for the final word. Sensibo limits how often it may be asked, so one command is followed at
+ * a time and the history is read once a second.
  */
 export class SpeedTest {
   constructor(log, options = {}) {
     this.log = log;
-    this.pollMs = options.pollMs ?? 250;
-    this.giveUpMs = options.giveUpMs ?? 12_000;
+    this.pollMs = options.pollMs ?? 1000;
+    this.giveUpMs = options.giveUpMs ?? 20_000;
     this.now = options.now ?? (() => performance.now());
     this.wait = options.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms).unref?.()));
     this.samples = { local: [], cloud: [] };
     this.turn = 0;
+    this.busy = false;
     this.doneSaid = false;
   }
 
@@ -21,40 +23,68 @@ export class SpeedTest {
     return this.turn++ % 2 === 0 ? 'local' : 'cloud';
   }
 
-  /** The newest entry in the device's history before the command, or undefined when it cannot be read. */
+  /**
+   * The newest entry in the device's history before the command, or undefined when this command is not
+   * timed (another one is still being followed, or the history cannot be read).
+   */
   async before(cloud, id) {
+    if (this.busy) {
+      return undefined;
+    }
     try {
-      return (await cloud.lastAcState(id))?.id ?? null;
+      const list = await cloud.recentAcStates(id, 1);
+      this.busy = true;
+      return list[0]?.id ?? null;
     } catch {
       return undefined;
     }
   }
 
-  /** Waits for Sensibo to record the command, then logs and keeps its time. */
+  /** Waits for Sensibo to show the command done, then logs and keeps its time. */
   async follow({ cloud, id, name, change, route, lastId, t0, acceptedAt }) {
+    try {
+      return await this.#follow({ cloud, id, name, change, route, lastId, t0, acceptedAt });
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async #follow({ cloud, id, name, change, route, lastId, t0, acceptedAt }) {
     const accepted = (acceptedAt - t0) / 1000;
+    let seenAt = null; // when Sensibo first showed the command, still pending
+    let mine = null;
     while (this.now() - t0 < this.giveUpMs) {
       await this.wait(this.pollMs);
-      let entry;
+      let list;
       try {
-        entry = await cloud.lastAcState(id);
+        list = await cloud.recentAcStates(id, 5);
       } catch {
         continue;
       }
-      if (!entry || entry.id === lastId) {
+      // Newest first: the command is the oldest entry after the one seen before it.
+      const at = lastId ? list.findIndex((e) => e.id === lastId) : list.length;
+      const newer = list.slice(0, at === -1 ? list.length : at);
+      const entry = mine ? list.find((e) => e.id === mine) : newer.at(-1);
+      if (!entry) {
         continue;
       }
-      const recorded = (this.now() - t0) / 1000;
+      mine = entry.id;
+      seenAt ??= this.now();
+      if (entry.status === 'Pending' || entry.status === 'InProgress') {
+        continue;
+      }
+      const done = (this.now() - t0) / 1000;
       if (entry.status && entry.status !== 'Success') {
-        this.log.warn(`Speed test · ${name}: ${change} — ${label(route)}: Sensibo recorded it as ${entry.status}${entry.failureReason ? ` (${entry.failureReason})` : ''}.`);
+        this.log.warn(`Speed test · ${name}: ${change} — ${label(route)}: Sensibo shows it as ${entry.status}${entry.failureReason ? ` (${entry.failureReason})` : ''}.`);
         return null;
       }
-      this.samples[route].push(recorded);
-      this.log.info(`Speed test · ${name}: ${change} — ${label(route)}: accepted in ${secs(accepted)}, recorded by Sensibo in ${secs(recorded)}.`);
+      this.samples[route].push(done);
+      const pending = route === 'local' ? `, reached Sensibo in ${secs((seenAt - t0) / 1000)}` : '';
+      this.log.info(`Speed test · ${name}: ${change} — ${label(route)}: accepted in ${secs(accepted)}${pending}, done in ${secs(done)}.`);
       this.#sum();
-      return recorded;
+      return done;
     }
-    this.log.warn(`Speed test · ${name}: ${change} — ${label(route)}: Sensibo recorded nothing within ${this.giveUpMs / 1000} s.`);
+    this.log.warn(`Speed test · ${name}: ${change} — ${label(route)}: ${mine ? 'still pending at Sensibo' : 'Sensibo shows nothing'} after ${this.giveUpMs / 1000} s.`);
     return null;
   }
 

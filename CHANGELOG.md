@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+First stable release: everything from the betas below, tried on Sensibo Air, Air Pro, Pure and Elements in all three ways of reaching them.
+
+- Speed test: a command sent on the home network shows at Sensibo as Pending first; the test now waits until Sensibo shows it done, so both ways are timed to the same point. Sensibo's history is read once a second and one command is followed at a time, so Sensibo no longer asks to wait.
+- The log names a fan change plainly ("fan low", not "fanLevel low").
+- The keyword "offline" is gone from the package: Sensibo devices need the internet to carry out commands.
+
 ## 0.1.0-beta.17
 
 - Local only keeps every tile: switching mode no longer removes parts from the Home app (which lost their room, name and automations, changed the look of the tiles, and left the Elements as "Not Supported"). A part that needs Sensibo's cloud shows No Response instead.

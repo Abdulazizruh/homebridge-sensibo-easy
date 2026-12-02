@@ -142,10 +142,10 @@ export class SensiboCloud {
   }
 
   /** One part of the state alone (the light, say), the way Sensibo's own apps change it. */
-  /** The newest entry in the device's command history (used by the speed test). */
-  async lastAcState(id) {
-    const r = await this.#call('GET', `/pods/${id}/acStates`, null, { limit: 1, fields: 'id,status,reason,failureReason' });
-    return Array.isArray(r) ? r[0] ?? null : null;
+  /** The newest entries in the device's command history, newest first (used by the speed test). */
+  async recentAcStates(id, limit = 5) {
+    const r = await this.#call('GET', `/pods/${id}/acStates`, null, { limit, fields: 'id,status,reason,failureReason' });
+    return Array.isArray(r) ? r : [];
   }
 
   async setAcProperty(id, name, value) {
