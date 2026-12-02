@@ -4,6 +4,7 @@
 
 - The up-down swing moved to the fan strip (a fan tile with speed and swing inside the accessory), in both looks. It is no longer on the air conditioner or thermostat tile, so a tap on that tile cannot move the vanes.
 - Starting the swing while the air conditioner is off switches it on.
+- Diagnostics show what Sensibo reports about each device's connection.
 
 ## 0.1.0-beta.1
 

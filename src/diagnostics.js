@@ -22,6 +22,7 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  modes=${d.caps.modes.join(',')} fan=${d.caps.fanSteps.join(',')}${d.caps.fanAuto ? '+auto' : ''} swing=${d.caps.swing.join(',')} swingH=${d.caps.swingH.join(',')} light=${d.caps.light.join(',')}`);
     lines.push(`  temps=${JSON.stringify(d.caps.temps)}`);
     lines.push(`  state=${JSON.stringify(pod.acState ?? null)}`);
+    lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
     lines.push(`  parts=${d.parts.map((p) => p.key).join(',')} ticks=${JSON.stringify(entry?.features ?? {})} added=${Boolean(entry && entry.enabled !== false)}`);
   }
