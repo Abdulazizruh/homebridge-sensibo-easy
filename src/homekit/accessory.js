@@ -414,6 +414,13 @@ export class SensiboAccessory {
         if (!ok()) {
           // Said in the log, so a press that does nothing is never a mystery.
           const basic = (typeof scope === 'function' ? scope() : scope) === 'basic';
+          // A slider dragged sends many presses at once: one line per part every 30 seconds is enough.
+          const said = (this.refusedAt ??= new Map());
+          const last = said.get(svc) ?? 0;
+          said.set(svc, Date.now());
+          if (Date.now() - last < 30_000) {
+            throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+          }
           this.log.warn(`${svc.getCharacteristic(this.hap.Characteristic.Name).value || this.name}: not sent — ${basic
             ? 'the device answers neither on the home network nor through Sensibo\'s cloud right now'
             : 'this part needs Sensibo\'s cloud, which cannot reach the device right now'}.`);

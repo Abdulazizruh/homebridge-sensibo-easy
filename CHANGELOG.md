@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.15
+
+- A part that cannot be reached says so once every 30 seconds, not once per step of a dragged slider.
+
 ## 0.1.0-beta.14
 
 - Honest wording about the internet. In tests with their internet cut, a Sensibo Air and an Air Pro each accepted every command on the home network but did not send it to the air conditioner. The settings page and the GitHub page no longer say that local control keeps working without the internet: the local link is faster and keeps commands off Sensibo's cloud, but the Sensibo device itself still needs the internet.
