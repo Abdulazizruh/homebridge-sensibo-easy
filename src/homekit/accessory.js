@@ -34,6 +34,7 @@ export class SensiboAccessory {
       .map((s) => [`${s.UUID}/${s.subtype ?? ''}`, s.getCharacteristic(C.Name).value ?? s.displayName]));
     const before = tiles();
     const name = nameFor(desc, entry);
+    const was = this.accessory.context.name;
     this.renamed = this.accessory.context.name !== name;
     if (this.renamed && this.accessory.context.name !== undefined) {
       this.accessory.updateDisplayName?.(name);
@@ -205,7 +206,7 @@ export class SensiboAccessory {
     this.#tell(this.told);
     const after = tiles();
     // Labels without the device's name in front, as the settings page shows them.
-    const bare = (n) => String(n ?? '').replace(`${this.name} `, '');
+    const bare = (n) => String(n ?? '').replace(`${this.name} `, '').replace(`${was} `, '');
     return {
       added: [...after].filter(([k]) => !before.has(k)).map(([, n]) => bare(n)),
       removed: [...before].filter(([k]) => !after.has(k)).map(([, n]) => bare(n)),

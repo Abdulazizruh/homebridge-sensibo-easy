@@ -58,6 +58,7 @@ export class SensiboEasyPlatform {
     this.#beat();
     this.#every(HEARTBEAT_MS, () => this.#beat());
     await this.reload();
+    this.#beat(); // at once, so the settings page shows the devices as they are now
     this.#every(this.overrides.pollMs ?? POLL_MS, () => this.#tick());
     if (this.overrides.watch !== false) {
       const files = [this.overrides.configPath ?? this.api.user.configPath(), this.paths.account, this.paths.local];
@@ -379,7 +380,7 @@ export class SensiboEasyPlatform {
 
   #beat() {
     try {
-      writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, d.link.reachable])),
+      writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => [id, d.link.reachable])),
         local: Object.fromEntries([...this.devices].filter(([, d]) => d.local).map(([id, d]) => [id, d.local.ready])),
         offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.17
+
+- While the bridge starts, the settings page no longer marks every device Offline: a device the bridge has not read yet is shown as the account reports it.
+- A part removed after a rename is named correctly in the confirmation.
+
 ## 0.1.0-beta.16
 
 - Speed test (Local first): commands take turns between the home network and the cloud, and each one is timed until Sensibo records it. The log and the diagnostics report give the middle value of each way.
