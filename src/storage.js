@@ -15,6 +15,8 @@ export function pluginPaths(homebridgeStoragePath) {
     local: path.join(root, 'credentials', 'local.json'),
     // What was brought from the account for each device: name, room, model, what it can do, last state.
     devices: path.join(root, 'devices.json'),
+    // Devices linked by their HomeKit code alone, with no Sensibo account: what was read from each one.
+    homekit: path.join(root, 'homekit.json'),
     // The last name given to each device in the settings, kept after it is removed.
     names: path.join(root, 'names.json'),
     // Temperature and humidity over time, for the Eve app.

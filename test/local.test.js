@@ -257,3 +257,40 @@ test('a device seen on the network is offered only to the Sensibo device it is, 
   assert.deepEqual(out.found.map((d) => [d.hapId, d.owner]), [['X1', 'hall'], ['X2', null]]);
   await assert.rejects(ui.localPair({ deviceId: 'pure', hapId: 'X1', address: '127.0.0.1', port: 9, name: 'Sensibo-414C70', pin: '12345678' }), (e) => e.message === 'otherDevice');
 });
+
+test('a device linked by its HomeKit code alone: no account, read from the device, controlled on the home network', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const { readJson } = await import('../src/storage.js');
+  const dev = await fakeHomeKitDevice('thermostat');
+  open.push(dev.stop);
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  const status = await ui.hkAdd({ hapId: dev.hapId, address: dev.address, port: dev.port, name: 'Living Door', pin: dev.pin });
+  const id = status.added;
+  assert.match(id, /^HK[0-9A-F]{12}$/);
+  const view = status.devices.find((d) => d.id === id);
+  assert.deepEqual([view.name, view.kind, view.hkOnly, view.parts.map((p) => p.key)], ['Living Door AC', 'ac', true, ['heat', 'auto']]);
+  assert.equal(status.linked, false, 'no account involved');
+  assert.ok(!JSON.stringify(status).includes(readJson(paths.local)[id].pairing.ltsk));
+  // The platform, with no account and the cloud way chosen, still carries it on the home network.
+  let clouds = 0;
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id, features: { heat: true } }] }, api,
+    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null });
+  await platform.start();
+  open.push(() => platform.stop());
+  const C = api.hap.Characteristic;
+  const d = platform.devices.get(id);
+  assert.equal(d.link.mode, 'local');
+  await waitFor(() => d.link.reachable);
+  const main = d.accessory.services.find((s) => s.subtype === 'main');
+  assert.equal(main.getCharacteristic(C.Name).value, 'Living Door AC');
+  assert.deepEqual(main.getCharacteristic(C.TargetHeaterCoolerState).props.validValues, [0, 1, 2], 'Heat ticked, so Auto, Heat and Cool');
+  await main.getCharacteristic(C.Active).handleSetRequest(1);
+  await waitFor(() => dev.wrote.length > 0);
+  assert.equal(clouds, 0, 'Sensibo is never contacted');
+  // Removing the link removes the device too.
+  const after = await ui.localUnpair({ deviceId: id });
+  assert.equal(after.devices.some((x) => x.id === id), false);
+});

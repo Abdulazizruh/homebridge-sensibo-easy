@@ -14,8 +14,13 @@ const MODEL_LABELS = {
 /** Fan levels in the order of a slider, slowest first. "auto" is not a step: it is speed 0. */
 const FAN_ORDER = ['quiet', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'strong'];
 const HK_MODES = ['cool', 'heat', 'auto'];
+/** The parts that work with no Sensibo cloud at all: which modes the tile offers. */
+export const LOCAL_PARTS = ['heat', 'auto'];
 
 export function modelLabel(pod) {
+  if (pod?.homekitOnly) {
+    return pod.modelText ? `${pod.modelText} (HomeKit)` : 'Sensibo (HomeKit)';
+  }
   return MODEL_LABELS[String(pod?.productModel ?? '').toLowerCase()] ?? `Sensibo (${pod?.productModel ?? 'unknown'})`;
 }
 
@@ -127,9 +132,14 @@ export function describePod(pod) {
     add('co2', has(m.co2));
     add('history', has(m.temperature), false, true);
   }
+  if (pod?.homekitOnly) {
+    // Linked by its HomeKit code alone: only what the device itself carries over HomeKit can be offered.
+    parts.splice(0, parts.length, ...parts.filter((p) => LOCAL_PARTS.includes(p.key)));
+  }
   return {
     id: String(pod.id),
     kind,
+    homekitOnly: Boolean(pod?.homekitOnly),
     model: modelLabel(pod),
     name: deviceName(pod, kind),
     room: pod?.room?.name ?? null,

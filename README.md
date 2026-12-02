@@ -27,9 +27,19 @@ Link your Sensibo account once (API key, or email and password); the plugin brin
 
 ## The settings page
 
-A real setup: five air conditioners (Air and Air Pro), a Pure and an Elements, brought from the account and added with a press each.
+Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure and an Elements.
 
-<img src="assets/screenshots/settings-page.jpg" width="360" alt="The settings page with the account linked and seven devices added">
+**How devices are reached, and your devices.** Choose the way once; each device shows its name as in the Sensibo app and whether it is linked on your home network.
+
+<img src="assets/screenshots/settings-overview.jpg" width="360" alt="The way devices are reached, and the list of air conditioners linked on the home network">
+
+**A device's Options.** Tick what shows in Apple Home; settings kept at Sensibo itself sit below.
+
+<img src="assets/screenshots/device-options.jpg" width="360" alt="A device's options: ticks for what shows, and settings kept at Sensibo">
+
+**The account, once linked.** The key stays in the plugin's own folder; a button opens Sensibo's API key page.
+
+<img src="assets/screenshots/account-linked.jpg" width="360" alt="The linked account, with buttons to bring devices again and to open Sensibo's API key page">
 
 ## Devices
 
@@ -49,6 +59,7 @@ A real setup: five air conditioners (Air and Air Pro), a Pure and an Elements, b
 3. Under **How to connect**, pick a way:
    - **API key** (the official way): the button opens [home.sensibo.com/me/api](https://home.sensibo.com/me/api); create a key, paste it, and press **Bring my devices**.
    - **Email and password** (trial): signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
+   - **HomeKit code only, no account** (trial): for an Air, Air Pro or Pure. Search your network, type the device's HomeKit code (or read it from a photo of its QR code), and press **Link and add**. No Sensibo account and no internet are needed; the device carries the basics (power, mode, target and room temperature).
 
    Once linked, the section folds itself away to keep the page short.
 4. Press **Add** on each device, tick what you want, and confirm.
@@ -66,10 +77,17 @@ You choose one of three ways on the settings page.
 
 ### The local link
 
-Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app or on the device), then shows it in Apple Home with this plugin's names and parts.
+Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app), then shows it in Apple Home with this plugin's names and parts.
 
-- Under the device's **Options**, press **Search my network**. The device is recognised by its address, so each device's Options offer only that device. Type its code, or read it from a photo of the HomeKit QR code, and press **Link**.
-- A Sensibo device is ready to be linked for a while after it restarts. If it is not found, unplug it, plug it back in, and search again as soon as it is online.
+**Linking a device, step by step.** A Sensibo device can be linked only while it is in pairing mode, which it enters for a short while after it restarts.
+
+1. **Restart the device:** unplug the Sensibo, plug it back in, and wait until it is online again. It is now in pairing mode.
+2. **Get its code from the Sensibo app:** open the device, then its settings, then **Apple HomeKit**. The page shows the **Accessory name** (for example `Sensibo-414C70`), the **Setup code** (8 digits) and a QR code.
+3. **Link it in the plugin:** under the device's **Options** (or under **How to connect → HomeKit code only**), press **Search my network**. The device shows with the same name as **Accessory name**; each device's Options offer only that device, recognised by its address.
+4. **Type the code**, or press **Read the code with the camera** and take a photo of the QR code, then press **Link**.
+
+Do steps 3 and 4 soon after the restart: pairing mode closes after a while. If the device is not found, restart it again and search as soon as it is online.
+
 - Each device in the list shows **Linked on the home network**, **Supports local link**, or **Cloud only**.
 - A HomeKit device accepts one controller. Link it here **or** add it to the Home app directly, not both.
 - Sensibo Sky and Elements carry no HomeKit, so they are reached through the cloud.

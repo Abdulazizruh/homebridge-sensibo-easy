@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 
-import { describePod, nameFor } from './describe.js';
+import { describePod, nameFor, LOCAL_PARTS } from './describe.js';
+import { isHomeKitOnly } from './homekitOnly.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
 import { LocalLink } from './localLink.js';
@@ -103,7 +104,9 @@ export class SensiboEasyPlatform {
       this.cloud = null;
       this.key = null;
       this.devices.forEach((d) => { d.link.cloud = null; });
-      this.#once('nokey', () => this.log.info('Open this plugin\'s settings and paste your Sensibo API key to bring your devices.'));
+      if (!Object.keys(readJson(this.paths.homekit)?.pods ?? {}).length) {
+        this.#once('nokey', () => this.log.info('Open this plugin\'s settings and link your Sensibo account, or link a device by its HomeKit code.'));
+      }
       this.#sync({});
       return;
     }
@@ -227,6 +230,9 @@ export class SensiboEasyPlatform {
 
   #apply(pods) {
     for (const [id, d] of this.devices) {
+      if (isHomeKitOnly(id)) {
+        continue; // known from the device itself, never from the account
+      }
       if (pods[id]) {
         d.link.apply(pods[id]);
       } else {
@@ -236,10 +242,14 @@ export class SensiboEasyPlatform {
   }
 
   /** One accessory per device the owner added; anything else this plugin made earlier is removed. */
-  #sync(pods) {
+  #sync(accountPods) {
     const { hap } = this.api;
     const wanted = new Set();
-    const records = this.mode === 'cloud' ? {} : readJson(this.paths.local) ?? {};
+    // Devices linked by their HomeKit code alone sit beside the account's devices and need no account.
+    const hkPods = readJson(this.paths.homekit)?.pods ?? {};
+    const pods = { ...accountPods, ...hkPods };
+    const allRecords = readJson(this.paths.local) ?? {};
+    const records = this.mode === 'cloud' ? Object.fromEntries(Object.entries(allRecords).filter(([id]) => isHomeKitOnly(id))) : allRecords;
     let added = 0;
     for (const entry of this.config.devices ?? []) {
       const id = String(entry?.id ?? '');
@@ -262,7 +272,7 @@ export class SensiboEasyPlatform {
         if (isNew) {
           accessory = new this.api.platformAccessory(name, uuid);
         }
-        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: this.mode });
+        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode });
         link.pod = pod;
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
@@ -273,11 +283,14 @@ export class SensiboEasyPlatform {
         this.devices.set(id, d);
         d.fresh = isNew;
       }
-      d.link.mode = this.mode;
-      d.link.cloud = this.cloud;
+      // A device with no account behind it is always reached on the home network.
+      d.link.mode = isHomeKitOnly(id) ? 'local' : this.mode;
+      d.link.cloud = isHomeKitOnly(id) ? null : this.cloud;
       this.#local(d, records[id], name);
-      // Local only shows the basics alone: every other part needs Sensibo's cloud.
-      const shown = this.mode === 'local' ? { ...entry, features: Object.fromEntries(desc.parts.map((p) => [p.key, false])) } : entry;
+      // Local only shows the basics alone: every other part needs Sensibo's cloud. Which modes the tile offers stays the owner's choice.
+      const shown = d.link.mode === 'local'
+        ? { ...entry, features: Object.fromEntries(desc.parts.map((p) => [p.key, LOCAL_PARTS.includes(p.key) ? partShownTick(entry, p) : false])) }
+        : entry;
       const signature = JSON.stringify([shown, this.config.look, desc.parts]);
       if (d.built !== signature) {
         d.handler.build(desc, shown, { look: this.config.look });
@@ -311,7 +324,7 @@ export class SensiboEasyPlatform {
       this.lastCount = count;
       this.log.info(`${count} device${count === 1 ? '' : 's'} in HomeKit${added ? `, ${added} new` : ''}${gone.length ? `, ${gone.length} removed` : ''}.`);
     }
-    const missing = (this.config.devices ?? []).filter((e) => e?.id && e.enabled !== false && Object.keys(pods).length && !pods[String(e.id)]);
+    const missing = (this.config.devices ?? []).filter((e) => e?.id && e.enabled !== false && !isHomeKitOnly(e.id) && Object.keys(accountPods).length && !accountPods[String(e.id)]);
     missing.forEach((e) => this.#once(`missing:${e.id}`, () => this.log.warn(`${e.name ?? shortId(e.id)} is not in the Sensibo account any more.`)));
   }
 
@@ -358,4 +371,10 @@ export class SensiboEasyPlatform {
       fn();
     }
   }
+}
+
+/** The owner's tick for a part, or the part's own default. */
+function partShownTick(entry, part) {
+  const tick = entry?.features?.[part.key];
+  return typeof tick === 'boolean' ? tick : part.default;
 }

@@ -4,6 +4,7 @@ import { describePod } from '../src/describe.js';
 import { buildReport } from '../src/diagnostics.js';
 import { HapClient } from '../src/hap/client.js';
 import { discover, ownAddresses } from '../src/hap/discover.js';
+import { hkId, isHomeKitOnly, podFromHomeKit } from '../src/homekitOnly.js';
 import { readShape } from '../src/localLink.js';
 import { SensiboCloud, signIn } from '../src/sensiboCloud.js';
 import { API_KEY_PAGE, MODES, MODES_READY } from '../src/settings.js';
@@ -66,6 +67,7 @@ export function deviceView(pod, reachable) {
       boost: d.kind === 'purifier' && pod.pureBoostConfig ? { sensitive: String(pod.pureBoostConfig.sensitivity ?? 'N').toUpperCase() === 'S' } : null,
     },
     homekit: Boolean(pod.homekitSupported),
+    hkOnly: Boolean(pod.homekitOnly),
     // The name the device announces itself by on the home network, as the Sensibo app shows under "Accessory name".
     expect: tailOf(pod.macAddress) ? `Sensibo-${tailOf(pod.macAddress)}` : null,
   };
@@ -82,6 +84,7 @@ export class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/local-scan', () => this.localScan());
     this.onRequest('/local-pair', (payload) => this.localPair(payload));
     this.onRequest('/local-unpair', (payload) => this.localUnpair(payload));
+    this.onRequest('/hk-add', (payload) => this.hkAdd(payload));
     this.onRequest('/diagnostics', (payload) => ({ text: buildReport({ paths: this.paths, version: PLUGIN_VERSION, config: payload?.config }) }));
     this.onRequest('/wipe', () => ({ removed: wipePluginData(this.homebridgeStoragePath) }));
     this.ready();
@@ -103,7 +106,7 @@ export class UiServer extends HomebridgePluginUiServer {
       modes: MODES,
       modesReady: MODES_READY,
       keyPage: API_KEY_PAGE,
-      devices: Object.values(stored?.pods ?? {}).map((pod) => deviceView(pod, live[String(pod.id)])),
+      devices: [...Object.values(stored?.pods ?? {}), ...Object.values(readJson(this.paths.homekit)?.pods ?? {})].map((pod) => deviceView(pod, live[String(pod.id)])),
       // Which devices are linked on the home network, and whether that link answers now. Never the keys.
       local: Object.fromEntries(Object.entries(records).map(([id, r]) => [id, { name: r.name ?? r.hapId, ready: beat.local?.[id] ?? null }])),
     };
@@ -244,6 +247,44 @@ export class UiServer extends HomebridgePluginUiServer {
     return this.status();
   }
 
+  /**
+   * Adds a device by its HomeKit setup code alone, with no Sensibo account: links to it on the home network,
+   * reads what it is from the device itself, and keeps both. The code itself is not kept.
+   */
+  async hkAdd(payload) {
+    const { hapId, address, port, name, pin } = payload ?? {};
+    if (!hapId || !address || !port) {
+      throw new RequestError('refused', { status: 400 });
+    }
+    const id = hkId(hapId);
+    let pairing;
+    let pod;
+    let shape;
+    try {
+      pairing = await (this.pairSetup ?? ((where, code) => new HapClient(where).pairSetup(code)))({ address, port }, pin);
+      const client = (this.createClient ?? ((where) => new HapClient(where)))({ address, port });
+      await client.verify(pairing);
+      const db = await client.accessories();
+      pod = podFromHomeKit(db, { hapId, name });
+      shape = readShape(db)?.shape ?? null;
+      if (!pod) {
+        await client.unpair(pairing).catch(() => {});
+        throw Object.assign(new Error('nothing to control'), { kind: 'nothing' });
+      }
+      client.close();
+    } catch (err) {
+      throw new RequestError(err.kind ?? 'away', { status: 502 });
+    }
+    ensureDir(this.paths.credentials);
+    const records = readJson(this.paths.local) ?? {};
+    records[id] = { hapId, name: pod.room.name, address, port, shape, pairing, homekitOnly: true, at: Date.now() };
+    writeJson(this.paths.local, records);
+    const kept = readJson(this.paths.homekit) ?? { pods: {} };
+    kept.pods = { ...(kept.pods ?? {}), [id]: pod };
+    writeJson(this.paths.homekit, kept);
+    return { ...this.status(), added: id };
+  }
+
   /** Frees the device (so it can be linked elsewhere) and forgets the link. */
   async localUnpair(payload) {
     const records = readJson(this.paths.local) ?? {};
@@ -262,6 +303,12 @@ export class UiServer extends HomebridgePluginUiServer {
       }
       delete records[String(payload.deviceId)];
       writeJson(this.paths.local, records);
+    }
+    if (isHomeKitOnly(payload?.deviceId)) {
+      // A device known from its HomeKit link alone is gone with the link.
+      const kept = readJson(this.paths.homekit) ?? { pods: {} };
+      delete kept.pods?.[String(payload.deviceId)];
+      writeJson(this.paths.homekit, kept);
     }
     return this.status();
   }

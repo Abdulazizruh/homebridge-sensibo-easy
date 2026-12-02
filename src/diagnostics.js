@@ -5,7 +5,7 @@ import { bridgeRunning, readJson } from './storage.js';
 /** A text the owner can attach to a report. No API key, no location, no address, short IDs only. */
 export function buildReport({ paths, version, config }) {
   const key = readJson(paths.account)?.apiKey ?? null;
-  const pods = readJson(paths.devices)?.pods ?? {};
+  const pods = { ...(readJson(paths.devices)?.pods ?? {}), ...(readJson(paths.homekit)?.pods ?? {}) };
   const local = readJson(paths.local) ?? {};
   const beat = readJson(paths.running);
   const lines = [
@@ -14,7 +14,7 @@ export function buildReport({ paths, version, config }) {
     `bridge running: ${bridgeRunning(paths)}`,
     `api key saved: ${Boolean(key)}`,
     `mode: ${config?.mode ?? 'not chosen'}, look: ${config?.look ?? 'ac'}`,
-    `devices in account: ${Object.keys(pods).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
+    `devices in account: ${Object.keys(readJson(paths.devices)?.pods ?? {}).length}, by HomeKit code alone: ${Object.keys(readJson(paths.homekit)?.pods ?? {}).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
     '',
   ];
   for (const pod of Object.values(pods)) {

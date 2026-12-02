@@ -20,7 +20,7 @@ export function readShape(db) {
             const key = short(c.type);
             // The main service's own characteristics win over the same kind elsewhere (a separate sensor).
             if (other === svc || !chars[key]) {
-              chars[key] = { aid: acc.aid, iid: c.iid, value: c.value, min: c.minValue, max: c.maxValue, own: other === svc };
+              chars[key] = { aid: acc.aid, iid: c.iid, value: c.value, min: c.minValue, max: c.maxValue, step: c.minStep, valid: c['valid-values'], own: other === svc };
             }
           }
         }

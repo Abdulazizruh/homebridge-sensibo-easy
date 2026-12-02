@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.12
+
+- **Link by HomeKit code alone, no account** (trial): under How to connect, search your network, pick a Sensibo Air, Air Pro or Pure, type its HomeKit code (or read it from a photo of the QR code), name it, and press Link and add. The device is read from itself over HomeKit and works with no Sensibo account and no internet: power, cooling or heating mode, target and room temperature. Removing its local link removes the device.
+- The pairing steps are explained on the settings page and on the GitHub page: restart the Sensibo to put it in pairing mode, take the Accessory name and the Setup code from the Sensibo app (the device, its settings, then Apple HomeKit), then search and link soon after.
+- In Local only, Heat and Auto follow your ticks instead of being hidden.
+- New screenshots on the GitHub page.
+
 ## 0.1.0-beta.11
 
 - The new names now reach devices added earlier: a saved name that is only the room's name was the old default, so the device takes its new name ("Living Door AC") and every part inside follows ("Living Door AC Fan"). A name you typed yourself stays.
