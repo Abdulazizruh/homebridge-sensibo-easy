@@ -1,10 +1,13 @@
-# Publishes to npm when a GitHub release is published.
+# Publishes to npm when a GitHub release is published, or when a version tag (v1.2.3) is pushed: then the
+# GitHub release is made here too, with the notes from CHANGELOG.md.
 # Full releases go to "latest"; pre-releases go to "beta".
 # Signs in to npm by Trusted Publishing; the repository secret NPM_TOKEN is the fallback.
 name: Release
 on:
   release:
     types: [published]
+  push:
+    tags: ['v*']
   # By hand, for a release whose own signal never arrived: give the tag of a release that already exists.
   workflow_dispatch:
     inputs:
@@ -15,12 +18,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -28,7 +31,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check && npm test
       - name: Check tag matches package version
-        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name || inputs.tag }}"
+        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name || inputs.tag || github.ref_name }}"
       # The channel follows the kind of release and nothing else: a pre-release goes to "beta", a full
       # release to "latest". A version number and a release kind that disagree stop the job.
       - name: Choose npm tag
@@ -38,6 +41,8 @@ jobs:
           case "$version" in *-*) trial=true ;; *) trial=false ;; esac
           # Run by hand there is no release in the signal: ask GitHub what kind the release with that tag is.
           kind="${{ github.event.release.prerelease }}"
+          # A pushed tag has no release yet: its kind follows the version number.
+          if [ "${{ github.event_name }}" = "push" ]; then kind="$trial"; fi
           if [ -z "$kind" ]; then
             kind="$(gh api "repos/${{ github.repository }}/releases/tags/${{ inputs.tag }}" --jq .prerelease)"
           fi
@@ -57,3 +62,14 @@ jobs:
           NODE_AUTH_TOKEN="$NPM_TOKEN" npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # A pushed tag: the GitHub release is made once npm has the version, with that version's notes.
+      - name: Make the GitHub release
+        if: github.event_name == 'push'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          awk -v v="## $version" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+          extra=""
+          if [ "${{ steps.tag.outputs.tag }}" = "beta" ]; then extra="--prerelease"; fi
+          gh release view "${{ github.ref_name }}" >/dev/null 2>&1 || gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file notes.md --verify-tag $extra
+        env:
+          GH_TOKEN: ${{ github.token }}
