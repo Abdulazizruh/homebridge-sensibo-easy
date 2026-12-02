@@ -169,8 +169,13 @@ export class DeviceLink extends EventEmitter {
         if (this.mode === 'local' || !this.cloud) {
           throw new Error('this change needs Sensibo\'s cloud');
         }
-        const result = await this.cloud.setAcState(this.id, cleanState(p.wanted, this.pod));
-        confirmed = result?.acState ?? cleanState(p.wanted, this.pod);
+        const keys = Object.keys(p.patch);
+        // The light alone is changed as Sensibo's own apps change it: it is no part of the remote's command,
+        // and it must work while the device is off.
+        const result = keys.length === 1 && keys[0] === 'light'
+          ? await this.cloud.setAcProperty(this.id, 'light', p.patch.light)
+          : await this.cloud.setAcState(this.id, cleanState(p.wanted, this.pod));
+        confirmed = result?.acState ?? (keys.length === 1 && keys[0] === 'light' ? p.patch : cleanState(p.wanted, this.pod));
         this.usedCloud = true;
       }
       this.sure = { ...(this.sure ?? p.before), ...confirmed };

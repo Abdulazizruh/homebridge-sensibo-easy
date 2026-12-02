@@ -108,6 +108,16 @@ export class FakeCloud {
     pod.acState = { ...pod.acState, ...acState };
     return { acState: pod.acState };
   }
+
+  async setAcProperty(id, name, value) {
+    this.calls.push(['setAcProperty', id, name, value]);
+    if (this.refuse) {
+      throw Object.assign(new Error('The device did not take the command.'), { kind: 'refused' });
+    }
+    const pod = this.list.find((p) => p.id === id);
+    pod.acState = { ...pod.acState, [name]: value };
+    return { acState: pod.acState };
+  }
 }
 for (const name of ['assumePower', 'setClimateReact', 'setPureBoost', 'setTimer', 'clearTimer', 'resetFilter']) {
   FakeCloud.prototype[name] = async function record(...args) {

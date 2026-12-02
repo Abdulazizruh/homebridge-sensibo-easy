@@ -7,6 +7,8 @@
 - The timer now uses the address Sensibo documents for it.
 - Searching the network for a local link asks on every network interface of the Homebridge machine (Docker and multi-interface setups could miss the home network), and no longer lists Homebridge's own bridges as if they were devices.
 - Each device seen on the network is matched to its own Sensibo device by its hardware address, so a device's Options offer only that device, and linking one device's HomeKit side to another is refused.
+- The light is changed on its own, the way Sensibo's apps change it, so a Pure's light can be switched while the Pure is off and stays as set.
+- A command Sensibo accepted but the device did not take is treated as refused: the tile goes back to the truth and the log says why.
 - The setup code can be read from a photo of the HomeKit QR code, taken from the settings page.
 
 ## 0.1.0-beta.4

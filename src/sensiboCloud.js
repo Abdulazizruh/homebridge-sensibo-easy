@@ -16,6 +16,14 @@ const POD_FIELDS = '*';
  * Sensibo's cloud API. One instance per API key. Every call has a time limit and never puts
  * the key in an error message.
  */
+/** Sensibo can accept a command and still report that the device did not take it. That is a refusal, not a success. */
+function taken(result) {
+  if (String(result?.status ?? '').toLowerCase() === 'failed') {
+    throw new CloudError(`The device did not take the command (${result.failureReason ?? 'no reason given'}).`, 'refused');
+  }
+  return result;
+}
+
 export class SensiboCloud {
   /** @param {string} apiKey @param {{fetch?: typeof fetch, base?: string, timeoutMs?: number}} [options] */
   constructor(apiKey, options = {}) {
@@ -80,8 +88,13 @@ export class SensiboCloud {
   }
 
   /** The whole state of the air conditioner in one command (one beep). */
-  setAcState(id, acState) {
-    return this.#call('POST', `/pods/${id}/acStates`, { acState });
+  async setAcState(id, acState) {
+    return taken(await this.#call('POST', `/pods/${id}/acStates`, { acState }));
+  }
+
+  /** One part of the state alone (the light, say), the way Sensibo's own apps change it. */
+  async setAcProperty(id, name, value) {
+    return taken(await this.#call('PATCH', `/pods/${id}/acStates/${name}`, { newValue: value }));
   }
 
   /** Tell Sensibo the AC is really on or off, without sending it a command. */

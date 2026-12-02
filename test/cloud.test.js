@@ -36,3 +36,13 @@ test('a refused key, a busy service and silence are told apart, and the key neve
   await assert.rejects(new SensiboCloud(KEY, { fetch: answer(400, { status: 'error', reason: `bad ${KEY}` }) }).pods(), (e) => !e.message.includes(KEY));
   await assert.rejects(new SensiboCloud('', {}).pods(), (e) => e.kind === 'key');
 });
+
+test('a command the device did not take is a refusal, and the light is changed on its own', async () => {
+  const failed = new SensiboCloud(KEY, { fetch: answer(200, { status: 'success', result: { status: 'Failed', failureReason: 'PodOffline', acState: { on: false } } }) });
+  await assert.rejects(failed.setAcState('A', { on: true }), (e) => e.kind === 'refused' && /PodOffline/.test(e.message));
+  const cloud = new SensiboCloud(KEY, { fetch: answer(200, { status: 'success', result: { status: 'Success', acState: { light: 'off' } } }) });
+  assert.deepEqual((await cloud.setAcProperty('A', 'light', 'off')).acState, { light: 'off' });
+  assert.equal(answer.last.init.method, 'PATCH');
+  assert.match(answer.last.url, /\/pods\/A\/acStates\/light$/);
+  assert.deepEqual(JSON.parse(answer.last.init.body), { newValue: 'off' });
+});

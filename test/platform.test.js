@@ -143,10 +143,11 @@ test('a Pure has its light as a bulb with a dim step, and the filter sits inside
   assert.equal(bulb.UUID, t.S.Lightbulb.UUID);
   assert.equal(await t.get('PURE0001', 'light', t.C.On), true, 'the lamp is on although the fan is off');
   await t.set('PURE0001', 'light', t.C.Brightness, 30);
-  assert.equal(t.cloud.calls.at(-1)[2].light, 'dim');
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'PURE0001', 'light', 'dim'], 'the light alone, not a whole command');
   assert.equal(await t.get('PURE0001', 'light', t.C.Brightness), 50);
   await t.set('PURE0001', 'light', t.C.On, false);
-  assert.equal(t.cloud.calls.at(-1)[2].light, 'off');
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'PURE0001', 'light', 'off']);
+  assert.equal(await t.get('PURE0001', 'light', t.C.On), false, 'and it stays off');
   for (const id of ['PURE0001', 'AIR00001']) {
     assert.ok(t.svc(id, 'main').linkedServices.includes(t.svc(id, 'filter')), id);
   }
