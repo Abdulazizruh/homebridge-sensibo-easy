@@ -2,7 +2,7 @@
 
 ## 1.0.2
 
-- Temperature and humidity in Apple Home now match the Sensibo app. With a device linked on the home network, its own HomeKit readings were shown, and those carry no correction (Sensibo's temperature and humidity calibration). Now Sensibo's corrected figures are shown while the cloud answers; the device's own readings stand in only when the cloud is away, with the same correction added.
+- Temperature and humidity in Apple Home now match the Sensibo app. With a device linked on the home network, its own HomeKit readings were shown, and those carry no correction (Sensibo's temperature and humidity calibration). Now Sensibo's corrected figures are shown while the cloud answers; the device's own readings stand in only when the cloud is away, corrected the same way (the temperature correction added, and the humidity worked out again for the corrected temperature, as Sensibo does).
 
 ## 1.0.1
 

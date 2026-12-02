@@ -91,12 +91,15 @@ export class DeviceLink extends EventEmitter {
     const measurements = { ...this.pod.measurements };
     if (this.mode === 'local' || !this.cloudOk) {
       const cal = this.pod.sensorsCalibration ?? {};
-      const fix = (v, k) => Math.round((v + (Number(cal[k]) || 0)) * 10) / 10;
+      const dT = Number(cal.temperature) || 0;
+      const dH = Number(cal.humidity) || 0;
       if ('temperature' in st) {
-        measurements.temperature = fix(st.temperature, 'temperature');
+        measurements.temperature = Math.round((st.temperature + dT) * 10) / 10;
       }
       if ('humidity' in st) {
-        measurements.humidity = Math.min(100, Math.max(0, fix(st.humidity, 'humidity')));
+        // As Sensibo does: the same air at the corrected temperature holds a different relative humidity.
+        const rh = 'temperature' in st && dT ? st.humidity * (saturation(st.temperature) / saturation(st.temperature + dT)) : st.humidity;
+        measurements.humidity = Math.min(100, Math.max(0, Math.round(rh + dH)));
       }
     }
     this.pod = { ...this.pod, acState: ac, measurements };
@@ -318,6 +321,11 @@ export function targetC(ac) {
 }
 
 /** A change in a few words for the log, for example "on, cool, 24°". */
+/** Water vapour pressure of saturated air at a temperature in °C (Magnus formula), in hPa. */
+function saturation(t) {
+  return 6.112 * Math.exp((17.62 * t) / (243.12 + t));
+}
+
 const LOG_WORDS = { fanLevel: 'fan', swing: 'swing', horizontalSwing: 'left-right swing', light: 'light' };
 
 export function describeChange(patch) {

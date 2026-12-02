@@ -365,4 +365,7 @@ test('readings: Sensibo\'s corrected figures while the cloud answers; the device
   link.missed(); link.missed(); link.missed();
   link.setLocal(null); link.setLocal(local);
   assert.equal(link.pod.measurements.temperature, Math.round((raw - 3.3) * 10) / 10, 'the device\'s reading with the same correction');
+  // The same air, cooler by the correction, has a higher relative humidity (30° at 54% reads 66% at 26.5°).
+  const sat = (t) => 6.112 * Math.exp((17.62 * t) / (243.12 + t));
+  assert.equal(Math.round(54 * sat(30) / sat(26.5)), 66);
 });
