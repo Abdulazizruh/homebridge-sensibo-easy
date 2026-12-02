@@ -136,7 +136,21 @@ export class SensiboAccessory {
       this.#switch('light', () => Boolean(this.link.ac.on) && this.link.ac.light !== 'off',
         (on) => this.link.setAc({ light: on ? (desc.caps.light.includes('on') ? 'on' : desc.caps.light.find((v) => v !== 'off')) : 'off' }));
     }
-    if (shown('humidity')) {
+    // As in the Samsung plugin, an air conditioner carries its humidity and its filter inside its own tile, and a
+    // purifier its filter. They follow the tile's own reach, so a slow cloud never turns the whole tile to
+    // No Response: between readings they keep the last figure.
+    const main = [...this.wanted].find((s) => s.subtype === 'main');
+    const inTile = (key) => Boolean(main) && shown(key) && (desc.kind === 'ac' || (key === 'filter' && desc.kind === 'purifier'));
+    const drop = (svc, chars) => chars.forEach((c) => svc?.testCharacteristic(c) && svc.removeCharacteristic(svc.getCharacteristic(c)));
+    if (main && !inTile('humidity') && main.UUID !== Service.AirPurifier.UUID) {
+      drop(main, [C.CurrentRelativeHumidity]);
+    }
+    if (main && !inTile('filter') && main.UUID !== Service.AirPurifier.UUID) {
+      drop(main, [C.FilterChangeIndication, C.FilterLifeLevel, C.ResetFilterIndication]);
+    }
+    if (inTile('humidity')) {
+      this.#bind(main, C.CurrentRelativeHumidity, () => clamp(Math.round(this.#measure('humidity', 0)), 0, 100), null, 'basic');
+    } else if (shown('humidity')) {
       const svc = this.#service(Service.HumiditySensor, 'humidity', LABELS.humidity);
       this.#bind(svc, C.CurrentRelativeHumidity, () => clamp(Math.round(this.#measure('humidity', 0)), 0, 100), null,
         () => (this.link.local?.state?.humidity !== undefined ? 'basic' : 'cloud'));
@@ -169,21 +183,18 @@ export class SensiboAccessory {
       });
     }
     if (shown('filter')) {
-      const svc = this.#service(Service.FilterMaintenance, 'filter', LABELS.filter);
-      // Linked to the main tile, so the Home app lists the filter's condition and life inside it.
-      const main = this.accessory.getServiceById(Service.HeaterCooler, 'main') ?? this.accessory.getServiceById(Service.AirPurifier, 'main');
-      if (main && !main.linkedServices.includes(svc)) {
-        main.addLinkedService(svc);
-      }
+      // Inside the main tile when there is one; a tile of its own otherwise.
+      const svc = inTile('filter') ? main : this.#service(Service.FilterMaintenance, 'filter', LABELS.filter);
+      const scope = svc === main ? 'basic' : 'cloud';
       const f = () => this.link.pod?.filtersCleaning ?? {};
-      this.#bind(svc, C.FilterChangeIndication, () => (f().shouldCleanFilters ? 1 : 0));
+      this.#bind(svc, C.FilterChangeIndication, () => (f().shouldCleanFilters ? 1 : 0), null, scope);
       this.#bind(svc, C.FilterLifeLevel, () => {
         const total = Number(f().filtersCleanSecondsThreshold);
         const used = Number(f().acOnSecondsSinceLastFiltersClean);
         return total > 0 && Number.isFinite(used) ? clamp(Math.round(100 - (used / total) * 100), 0, 100) : 100;
-      });
+      }, null, scope);
       this.#bind(svc, C.ResetFilterIndication, null,
-        () => this.link.run((c) => c.resetFilter(desc.id), (pod) => ({ ...pod, filtersCleaning: { ...pod.filtersCleaning, shouldCleanFilters: false, acOnSecondsSinceLastFiltersClean: 0 } })));
+        () => this.link.run((c) => c.resetFilter(desc.id), (pod) => ({ ...pod, filtersCleaning: { ...pod.filtersCleaning, shouldCleanFilters: false, acOnSecondsSinceLastFiltersClean: 0 } })), scope);
     }
 
     if (shown('history') && this.historyDir) {

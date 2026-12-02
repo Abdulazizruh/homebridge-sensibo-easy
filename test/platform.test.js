@@ -30,9 +30,13 @@ test('each device becomes one accessory with the parts it reports', async () => 
   const t = await boot([pods.air(), pods.sky(), pods.pure(), pods.elements()]);
   assert.equal(t.api.registered.length, 4);
   const subs = (id) => t.acc(id).services.map((s) => s.subtype).filter(Boolean).sort();
-  assert.deepEqual(subs('AIR00001'), ['dry', 'fan', 'fanMode', 'filter', 'humidity', 'light', 'main', 'motion-MS000001']);
-  assert.deepEqual(subs('SKY00001'), ['humidity', 'main']);
-  assert.deepEqual(subs('PURE0001'), ['airQuality', 'filter', 'light', 'main']);
+  assert.deepEqual(subs('AIR00001'), ['dry', 'fan', 'fanMode', 'light', 'main', 'motion-MS000001']);
+  assert.deepEqual(subs('SKY00001'), ['main']);
+  assert.deepEqual(subs('PURE0001'), ['airQuality', 'light', 'main']);
+  // As in the Samsung plugin: humidity and filter inside the air conditioner's own tile.
+  const main = t.svc('AIR00001', 'main');
+  assert.ok(main.testCharacteristic(t.C.CurrentRelativeHumidity) && main.testCharacteristic(t.C.FilterLifeLevel));
+  assert.ok(t.svc('SKY00001', 'main').testCharacteristic(t.C.CurrentRelativeHumidity));
   assert.deepEqual(subs('ELEM0001'), ['airQuality', 'co2', 'humidity', 'temperature']);
   assert.equal(t.svc('AIR00001', 'main').UUID, t.S.HeaterCooler.UUID);
   assert.equal(t.svc('PURE0001', 'main').UUID, t.S.AirPurifier.UUID);
@@ -108,11 +112,12 @@ test('the light does not read as on while the air conditioner is off', async () 
 test('ticked parts appear, with Climate React, timer and filter reset reaching Sensibo', async () => {
   const t = await boot([pods.air()], { devices: [{ id: 'AIR00001', name: 'Majlis', timerMinutes: 30, features: { climateReact: true, timer: true, sync: true, swingH: true, humidity: false } }] });
   assert.equal(t.svc('AIR00001', 'humidity'), undefined);
+  assert.equal(t.svc('AIR00001', 'main').testCharacteristic(t.C.CurrentRelativeHumidity), false, 'unticked: gone from the tile too');
   assert.equal(t.svc('AIR00001', 'climateReact').getCharacteristic(t.C.Name).value, 'Majlis Climate React');
   await t.set('AIR00001', 'climateReact', t.C.On, true);
   await t.set('AIR00001', 'timer', t.C.On, true);
   await t.set('AIR00001', 'sync', t.C.On, true);
-  await t.set('AIR00001', 'filter', t.C.ResetFilterIndication, 1);
+  await t.set('AIR00001', 'main', t.C.ResetFilterIndication, 1);
   const names = t.cloud.calls.map((c) => c[0]);
   assert.deepEqual(names, ['setClimateReact', 'setTimer', 'assumePower', 'resetFilter']);
   assert.equal(t.cloud.calls[1][2], 30);
@@ -155,7 +160,8 @@ test('a Pure has its light as a bulb with a dim step, and the filter sits inside
   assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'PURE0001', 'light', 'off']);
   assert.equal(await t.get('PURE0001', 'light', t.C.On), false, 'and it stays off');
   for (const id of ['PURE0001', 'AIR00001']) {
-    assert.ok(t.svc(id, 'main').linkedServices.includes(t.svc(id, 'filter')), id);
+    assert.ok(t.svc(id, 'main').testCharacteristic(t.C.FilterLifeLevel), id);
+    assert.equal(t.svc(id, 'filter'), undefined, `${id}: no separate filter tile`);
   }
   assert.equal(t.svc('AIR00001', 'light').UUID, t.S.Switch.UUID, 'an air conditioner keeps its Light Display switch');
   t.stop();

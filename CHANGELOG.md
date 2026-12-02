@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- As in the Samsung plugin, an air conditioner's humidity and filter (condition, life left, reset) now sit inside its own tile instead of tiles of their own; a Pure's filter sits inside its tile too. They follow the tile's reach, so a slow cloud never turns the whole tile to No Response.
+
 ## 1.0.2
 
 - Temperature and humidity in Apple Home now match the Sensibo app. With a device linked on the home network, its own HomeKit readings were shown, and those carry no correction (Sensibo's temperature and humidity calibration). Now Sensibo's corrected figures are shown while the cloud answers; the device's own readings stand in only when the cloud is away, corrected the same way (the temperature correction added, and the humidity worked out again for the corrected temperature, as Sensibo does).
