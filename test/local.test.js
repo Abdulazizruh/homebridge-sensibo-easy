@@ -230,3 +230,30 @@ test('the search lists devices, not Homebridge\'s own bridges, and reads a setup
   assert.equal(codeFromQr(dev.acc.setupURI()), '123-45-678', 'the code a real accessory puts in its QR');
   assert.equal(codeFromQr('https://example.com'), null);
 });
+
+test('a device seen on the network is offered only to the Sensibo device it is, and is refused for another', async () => {
+  const { ownerOf, tailOf, UiServer } = await import('../homebridge-ui/server.js');
+  const mine = [
+    { id: 'hall', macAddress: '34:15:13:41:4c:70' },
+    { id: 'pure', macAddress: '34:15:13:9A:00:FE' },
+    { id: 'old' },
+  ];
+  assert.equal(tailOf('Sensibo-414C70'), '414C70');
+  assert.equal(tailOf('Sensibo Easy 8CDB'), null);
+  assert.equal(ownerOf({ name: 'Sensibo-414C70' }, mine), 'hall');
+  assert.equal(ownerOf({ name: 'Sensibo-9A00FF' }, mine), 'pure', 'the radio next to the known address is the same device');
+  assert.equal(ownerOf({ name: 'Sensibo-777777' }, mine), null);
+  assert.equal(ownerOf({ name: 'Lamp' }, mine), null);
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.devices, { at: 1, pods: { hall: { ...pods.air(), id: 'hall', macAddress: mine[0].macAddress }, pure: { ...pods.air(), id: 'pure', macAddress: mine[1].macAddress } } });
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  ui.discover = async () => [
+    { hapId: 'X1', name: 'Sensibo-414C70', model: 'Sensibo', address: '192.168.0.41', port: 80, paired: false, category: 9 },
+    { hapId: 'X2', name: 'Sensibo-123456', model: 'Sensibo', address: '192.168.0.42', port: 80, paired: false, category: 9 },
+  ];
+  const out = await ui.localScan();
+  assert.deepEqual(out.found.map((d) => [d.hapId, d.owner]), [['X1', 'hall'], ['X2', null]]);
+  await assert.rejects(ui.localPair({ deviceId: 'pure', hapId: 'X1', address: '127.0.0.1', port: 9, name: 'Sensibo-414C70', pin: '12345678' }), (e) => e.message === 'otherDevice');
+});

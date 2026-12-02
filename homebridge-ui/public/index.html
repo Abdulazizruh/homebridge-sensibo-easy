@@ -89,9 +89,9 @@
       e_unpairAway: 'The device did not answer, so it still holds the link. Bring it back on the network and try again. If you forget the link anyway, the device may need its HomeKit link reset before it can be linked again.',
       l_search: 'Search my network', l_searching: 'Searching…', l_none: 'No free HomeKit device was found. Check that the Sensibo is on the same network as Homebridge, that HomeKit is on for it in the Sensibo app, and that it is not added to the Home app.', l_seen: 'HomeKit devices seen on the network',
       l_camera: 'Read the code with the camera', l_noQr: 'No HomeKit code was found in the photo. Type the 8 digits instead.', l_qrOk: 'Code read from the photo.', l_elsewhere: 'Already linked to another controller',
-      l_pick: 'Which one is this device?', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
+      l_pick: 'Which one is this device?', l_mine: 'This device, found on the network', l_unsure: 'None of these was recognised as this device by its address. Compare the name with "Accessory name" in the Sensibo app before linking.', l_notSeen: 'This device was not seen on the network. Check that HomeKit is on for it in the Sensibo app and that it is not added to the Home app.', l_others: 'Seen on the network and belonging to other devices of yours', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
       l_only: 'Not available for this model: it carries no HomeKit.',
-      e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.',
+      e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.', e_otherDevice: 'That one is another of your devices. Open that device and link it there.',
       linkTitle: 'Link your Sensibo account', linked: 'Linked ✓', unlink: 'Unlink this account',
       safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
       step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
@@ -130,9 +130,9 @@
       e_unpairAway: 'لم يُجب الجهاز، فهو ما زال يحتفظ بالربط. أعده إلى الشبكة وحاول ثانية. وإن نسيت الربط على أي حال فقد يحتاج الجهاز إلى إعادة ضبط ربط HomeKit قبل ربطه من جديد.',
       l_search: 'ابحث في شبكتي', l_searching: 'جارٍ البحث…', l_none: 'لم يُعثر على جهاز HomeKit متاح. تأكد أن جهاز سينسبو على شبكة Homebridge نفسها، وأن HomeKit مفعّل له في تطبيق سينسبو، وأنه غير مضاف إلى تطبيق المنزل.', l_seen: 'أجهزة HomeKit التي ظهرت في الشبكة',
       l_camera: 'اقرأ الرمز بالكاميرا', l_noQr: 'لم يُعثر على رمز HomeKit في الصورة. اكتب الأرقام الثمانية بدلًا من ذلك.', l_qrOk: 'قُرئ الرمز من الصورة.', l_elsewhere: 'مرتبط بمتحكم آخر',
-      l_pick: 'أي واحد هو هذا الجهاز؟', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
+      l_pick: 'أي واحد هو هذا الجهاز؟', l_mine: 'هذا الجهاز كما ظهر في الشبكة', l_unsure: 'لم يُعرف أيٌّ من هذه بأنه هذا الجهاز من عنوانه. قارن الاسم بما يظهر تحت «Accessory name» في تطبيق سينسبو قبل الربط.', l_notSeen: 'لم يظهر هذا الجهاز في الشبكة. تأكد أن HomeKit مفعّل له في تطبيق سينسبو وأنه غير مضاف إلى تطبيق المنزل.', l_others: 'ظهرت في الشبكة وتخص أجهزة أخرى لك', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
       l_only: 'غير متاح لهذا الموديل، فهو بلا HomeKit.',
-      e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.',
+      e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.', e_otherDevice: 'ذاك جهاز آخر من أجهزتك. افتح ذلك الجهاز واربطه من هناك.',
       linkTitle: 'اربط حسابك في سينسبو', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
       safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
       step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
@@ -286,13 +286,19 @@
       inner = `<div class="se-muted">${t('l_note')}</div>
         <div class="mt-2"><button class="btn btn-sm btn-outline-primary" id="se-l-search" ${s.busy ? 'disabled' : ''}>${s.busy ? `<span class="se-spin"></span> ${t('l_searching')}` : t('l_search')}</button></div>`;
       if (s.found && !s.busy) {
-        inner += s.found.length ? `<div class="mt-2"><label class="mb-1" for="se-l-pick">${t('l_pick')}</label>
-            <select class="form-control" id="se-l-pick">${s.found.map((f, i) => `<option value="${i}">${esc(f.name)} · ${esc(f.address)}</option>`).join('')}</select>
+        // Sensibo names each device after its hardware address, so this device is offered only itself.
+        const own = s.found.filter((f) => f.owner === d.id);
+        const choices = own.length ? own : s.found.filter((f) => !f.owner);
+        const others = s.found.filter((f) => f.owner && f.owner !== d.id).map((f) => status.devices.find((x) => x.id === f.owner)?.name).filter(Boolean);
+        inner += choices.length ? `<div class="mt-2"><label class="mb-1" for="se-l-pick">${t(own.length ? 'l_mine' : 'l_pick')}</label>
+            <select class="form-control" id="se-l-pick" ${choices.length === 1 && own.length ? 'disabled' : ''}>${choices.map((f) => `<option value="${esc(f.hapId)}">${esc(f.name)} · ${esc(f.address)}</option>`).join('')}</select>
+            ${own.length ? '' : `<div class="se-muted mt-1">${t('l_unsure')}</div>`}
             <div class="se-row mt-2"><input type="text" inputmode="numeric" class="form-control" style="max-width:170px" dir="ltr" id="se-l-code" autocomplete="off" placeholder="123-45-678" aria-label="${t('l_code')}">
             <button class="btn btn-primary" id="se-l-link" ${s.linking ? 'disabled' : ''}>${s.linking ? `<span class="se-spin"></span> ${t('l_linking')}` : t('l_link')}</button></div>
             <div class="mt-2"><button class="btn btn-sm btn-outline-secondary" id="se-l-camera">${t('l_camera')}</button>
             <input type="file" accept="image/*" capture="environment" id="se-l-photo" style="display:none"></div></div>`
-          : `<div class="se-muted mt-2">${t('l_none')} ${t('l_seen')}: <span dir="ltr">${s.seen ?? 0}</span></div>`;
+          : `<div class="se-muted mt-2">${t(s.found.length ? 'l_notSeen' : 'l_none')} ${t('l_seen')}: <span dir="ltr">${s.seen ?? 0}</span></div>`;
+        if (others.length) { inner += `<div class="se-muted mt-1">${t('l_others')}: <span dir="auto">${others.map(esc).join(lang === 'ar' ? '، ' : ', ')}</span></div>`; }
         if (s.linkedElsewhere?.length) { inner += `<div class="se-muted mt-1">${t('l_elsewhere')}: <span dir="auto">${s.linkedElsewhere.map(esc).join('، ')}</span></div>`; }
       }
     }
@@ -332,7 +338,7 @@
       render();
     }; }
     if ($('se-l-link')) { $('se-l-link').onclick = async () => {
-      const f = scan.found[Number($('se-l-pick').value)];
+      const f = scan.found.find((x) => x.hapId === $('se-l-pick').value);
       const pin = $('se-l-code').value;
       if (pin.replace(/\D/g, '').length !== 8) { homebridge.toast.error(t('e_code')); return; }
       readPanel(); scan.linking = true; render();

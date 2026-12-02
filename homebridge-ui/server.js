@@ -16,6 +16,30 @@ const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', imp
  * bridges (this plugin's and other plugins') are left out: they are not devices, and typing a device's
  * code into one can only fail.
  */
+/** The last six hex digits of a hardware address, or of the name a Sensibo announces itself by ("Sensibo-414C70"). */
+export function tailOf(text) {
+  const m = /([0-9a-f]{6})$/i.exec(String(text ?? '').replace(/[^0-9a-z]/gi, ''));
+  return m ? m[1].toUpperCase() : null;
+}
+
+/**
+ * Which of the account's devices a device seen on the network is. Sensibo names it after the end of its
+ * hardware address, and Sensibo tells us that address for every device, so nobody has to guess.
+ * Neighbouring addresses (the same chip numbers its radios one after another) count as the same device.
+ */
+export function ownerOf(seen, pods) {
+  const tail = tailOf(seen.name);
+  if (!tail) {
+    return null;
+  }
+  const near = (pod) => {
+    const mine = tailOf(pod.macAddress);
+    return mine ? Math.abs(parseInt(mine, 16) - parseInt(tail, 16)) : Infinity;
+  };
+  const best = [...pods].sort((a, b) => near(a) - near(b))[0];
+  return best && near(best) <= 3 ? String(best.id) : null;
+}
+
 export function pickDevices(all, taken, mine) {
   const devices = all.filter((d) => !taken.has(d.hapId) && d.category !== 2 && !mine.has(d.address));
   const sensibo = (d) => /sensibo/i.test(`${d.name} ${d.model}`);
@@ -159,7 +183,11 @@ export class UiServer extends HomebridgePluginUiServer {
   /** HomeKit accessories on the home network that are free to be linked, Sensibo ones first. */
   async localScan() {
     const taken = new Set(Object.values(readJson(this.paths.local) ?? {}).map((r) => r.hapId));
-    return pickDevices(await (this.discover ?? discover)(5000), taken, new Set(ownAddresses()));
+    const out = pickDevices(await (this.discover ?? discover)(5000), taken, new Set(ownAddresses()));
+    const pods = Object.values(readJson(this.paths.devices)?.pods ?? {});
+    // Say which of the account's devices each one is, so the page offers a device only its own.
+    out.found = out.found.map((d) => ({ ...d, owner: ownerOf(d, pods) }));
+    return out;
   }
 
   /** Links one device on the home network with its HomeKit setup code. The code itself is not kept. */
@@ -167,6 +195,11 @@ export class UiServer extends HomebridgePluginUiServer {
     const { deviceId, hapId, address, port, name, pin } = payload ?? {};
     if (!deviceId || !hapId || !address || !port) {
       throw new RequestError('refused', { status: 400 });
+    }
+    // A device on the network that is known to be another of the account's devices is never linked here.
+    const owner = ownerOf({ name }, Object.values(readJson(this.paths.devices)?.pods ?? {}));
+    if (owner && owner !== String(deviceId)) {
+      throw new RequestError('otherDevice', { status: 409 });
     }
     let pairing;
     let shape = null;
