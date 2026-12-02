@@ -87,7 +87,8 @@
       l_title: 'Link on the home network', l_note: 'Uses the device\'s own HomeKit setup code (8 digits, in the Sensibo app or on the device). The device must not be added to the Home app directly.',
       l_linked: 'Linked on the home network ✓', l_answers: 'answering', l_silent: 'not answering now', l_unlink: 'Remove the local link', l_unlinkSure: 'Press again to remove the link', l_forget: 'Forget the link anyway',
       e_unpairAway: 'The device did not answer, so it still holds the link. Bring it back on the network and try again. If you forget the link anyway, the device may need its HomeKit link reset before it can be linked again.',
-      l_search: 'Search my network', l_searching: 'Searching…', l_none: 'No free HomeKit device was found. Check that it is on the same network and not added to the Home app.', l_elsewhere: 'Already linked to another controller',
+      l_search: 'Search my network', l_searching: 'Searching…', l_none: 'No free HomeKit device was found. Check that the Sensibo is on the same network as Homebridge, that HomeKit is on for it in the Sensibo app, and that it is not added to the Home app.', l_seen: 'HomeKit devices seen on the network',
+      l_camera: 'Read the code with the camera', l_noQr: 'No HomeKit code was found in the photo. Type the 8 digits instead.', l_qrOk: 'Code read from the photo.', l_elsewhere: 'Already linked to another controller',
       l_pick: 'Which one is this device?', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
       l_only: 'Not available for this model: it carries no HomeKit.',
       e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.',
@@ -127,7 +128,8 @@
       l_title: 'الربط على الشبكة المنزلية', l_note: 'يستخدم رمز إعداد HomeKit الخاص بالجهاز (8 أرقام، في تطبيق سينسبو أو على الجهاز). ويجب ألا يكون الجهاز مضافًا إلى تطبيق المنزل مباشرة.',
       l_linked: 'مرتبط على الشبكة المنزلية ✓', l_answers: 'يستجيب', l_silent: 'لا يستجيب الآن', l_unlink: 'إزالة الربط المحلي', l_unlinkSure: 'اضغط مرة أخرى لإزالة الربط', l_forget: 'انسَ الربط على أي حال',
       e_unpairAway: 'لم يُجب الجهاز، فهو ما زال يحتفظ بالربط. أعده إلى الشبكة وحاول ثانية. وإن نسيت الربط على أي حال فقد يحتاج الجهاز إلى إعادة ضبط ربط HomeKit قبل ربطه من جديد.',
-      l_search: 'ابحث في شبكتي', l_searching: 'جارٍ البحث…', l_none: 'لم يُعثر على جهاز HomeKit متاح. تأكد أنه على الشبكة نفسها وغير مضاف إلى تطبيق المنزل.', l_elsewhere: 'مرتبط بمتحكم آخر',
+      l_search: 'ابحث في شبكتي', l_searching: 'جارٍ البحث…', l_none: 'لم يُعثر على جهاز HomeKit متاح. تأكد أن جهاز سينسبو على شبكة Homebridge نفسها، وأن HomeKit مفعّل له في تطبيق سينسبو، وأنه غير مضاف إلى تطبيق المنزل.', l_seen: 'أجهزة HomeKit التي ظهرت في الشبكة',
+      l_camera: 'اقرأ الرمز بالكاميرا', l_noQr: 'لم يُعثر على رمز HomeKit في الصورة. اكتب الأرقام الثمانية بدلًا من ذلك.', l_qrOk: 'قُرئ الرمز من الصورة.', l_elsewhere: 'مرتبط بمتحكم آخر',
       l_pick: 'أي واحد هو هذا الجهاز؟', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
       l_only: 'غير متاح لهذا الموديل، فهو بلا HomeKit.',
       e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.',
@@ -287,17 +289,46 @@
         inner += s.found.length ? `<div class="mt-2"><label class="mb-1" for="se-l-pick">${t('l_pick')}</label>
             <select class="form-control" id="se-l-pick">${s.found.map((f, i) => `<option value="${i}">${esc(f.name)} · ${esc(f.address)}</option>`).join('')}</select>
             <div class="se-row mt-2"><input type="text" inputmode="numeric" class="form-control" style="max-width:170px" dir="ltr" id="se-l-code" autocomplete="off" placeholder="123-45-678" aria-label="${t('l_code')}">
-            <button class="btn btn-primary" id="se-l-link" ${s.linking ? 'disabled' : ''}>${s.linking ? `<span class="se-spin"></span> ${t('l_linking')}` : t('l_link')}</button></div></div>`
-          : `<div class="se-muted mt-2">${t('l_none')}</div>`;
+            <button class="btn btn-primary" id="se-l-link" ${s.linking ? 'disabled' : ''}>${s.linking ? `<span class="se-spin"></span> ${t('l_linking')}` : t('l_link')}</button></div>
+            <div class="mt-2"><button class="btn btn-sm btn-outline-secondary" id="se-l-camera">${t('l_camera')}</button>
+            <input type="file" accept="image/*" capture="environment" id="se-l-photo" style="display:none"></div></div>`
+          : `<div class="se-muted mt-2">${t('l_none')} ${t('l_seen')}: <span dir="ltr">${s.seen ?? 0}</span></div>`;
         if (s.linkedElsewhere?.length) { inner += `<div class="se-muted mt-1">${t('l_elsewhere')}: <span dir="auto">${s.linkedElsewhere.map(esc).join('، ')}</span></div>`; }
       }
     }
     return `<div class="se-way mt-3"><strong>${t('l_title')}</strong> <span class="se-pill se-warn">${t('trial')}</span><div class="mt-1">${inner}</div></div>`;
   }
+  // A HomeKit QR code is "X-HM://" and nine characters; the 8-digit setup code is inside them.
+  function codeFromQr(text) {
+    const m = /X-HM:\/\/([0-9A-Z]{9})/i.exec(String(text ?? ''));
+    if (!m) { return null; }
+    let n = 0n;
+    for (const ch of m[1].toUpperCase()) { n = n * 36n + BigInt('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(ch)); }
+    const code = String(Number(n & 0x7FFFFFFn)).padStart(8, '0');
+    return `${code.slice(0, 3)}-${code.slice(3, 5)}-${code.slice(5)}`;
+  }
+  // The photo is read on this device only; it is never sent anywhere.
+  async function codeFromPhoto(file) {
+    if (!window.jsQR) {
+      await new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = 'jsQR.js'; s.onload = resolve; s.onerror = reject; document.head.appendChild(s); });
+    }
+    const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = URL.createObjectURL(file); });
+    for (const max of [1200, 2000, 700]) {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const hit = window.jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+      if (hit && codeFromQr(hit.data)) { return codeFromQr(hit.data); }
+    }
+    return null;
+  }
   function wireLocal(d) {
     if ($('se-l-search')) { $('se-l-search').onclick = async () => {
       readPanel(); scan = { busy: true }; render();
-      try { const r = await homebridge.request('/local-scan'); scan = { found: r.found, linkedElsewhere: r.linkedElsewhere }; } catch { scan = { found: [] }; }
+      try { const r = await homebridge.request('/local-scan'); scan = { found: r.found, linkedElsewhere: r.linkedElsewhere, seen: r.seen }; } catch { scan = { found: [] }; }
       render();
     }; }
     if ($('se-l-link')) { $('se-l-link').onclick = async () => {
@@ -310,6 +341,18 @@
       if (ok) { homebridge.toast.success(t('l_done')); }
       render();
     }; }
+    if ($('se-l-camera')) {
+      $('se-l-camera').onclick = () => $('se-l-photo').click();
+      $('se-l-photo').onchange = async () => {
+        const file = $('se-l-photo').files[0];
+        if (!file) { return; }
+        try {
+          const code = await codeFromPhoto(file);
+          if (code) { $('se-l-code').value = code; homebridge.toast.success(t('l_qrOk')); } else { homebridge.toast.error(t('l_noQr')); }
+        } catch { homebridge.toast.error(t('l_noQr')); }
+        $('se-l-photo').value = '';
+      };
+    }
     if ($('se-l-unlink')) { $('se-l-unlink').onclick = async () => {
       readPanel();
       if (!scan?.unlinkSure && !scan?.forget) { scan = { unlinkSure: true }; render(); return; }

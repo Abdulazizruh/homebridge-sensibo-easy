@@ -5,6 +5,8 @@
 - History for the Eve app: tick "Temperature and humidity history" on a device and Eve draws both over time (with CO2 where the device measures it). A trial part, off until ticked.
 - Settings kept at Sensibo, from the device's Options: temperature and humidity correction, Climate React's low and high limits, and Pure Boost's sensitivity. Only what changed is sent, and the page says what Sensibo accepted. A trial.
 - The timer now uses the address Sensibo documents for it.
+- Searching the network for a local link asks on every network interface of the Homebridge machine (Docker and multi-interface setups could miss the home network), and no longer lists Homebridge's own bridges as if they were devices.
+- The setup code can be read from a photo of the HomeKit QR code, taken from the settings page.
 
 ## 0.1.0-beta.4
 

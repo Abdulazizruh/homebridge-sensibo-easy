@@ -209,3 +209,24 @@ test('unlinking a device that is away keeps the link, unless the owner asks to f
   assert.deepEqual(status.local, {});
   assert.ok(dev);
 });
+
+test('the search lists devices, not Homebridge\'s own bridges, and reads a setup code out of a HomeKit QR code', async () => {
+  const { pickDevices } = await import('../homebridge-ui/server.js');
+  const { codeFromQr } = await import('../src/hap/discover.js');
+  const all = [
+    { hapId: 'A', name: 'Sensibo Easy 8CDB', model: 'homebridge', address: '192.168.0.10', port: 1, paired: false, category: 2 },
+    { hapId: 'B', name: 'Sensibo ac 624C', model: 'homebridge', address: '192.168.0.10', port: 2, paired: true, category: 2 },
+    { hapId: 'C', name: 'Lamp', model: 'X', address: '192.168.0.30', port: 3, paired: false, category: 5 },
+    { hapId: 'D', name: 'Sensibo Air 4F2A', model: 'Sensibo Air', address: '192.168.0.41', port: 4, paired: false, category: 9 },
+    { hapId: 'E', name: 'Sensibo Air 91C0', model: 'Sensibo Air', address: '192.168.0.42', port: 5, paired: true, category: 9 },
+    { hapId: 'F', name: 'Sensibo Pure 11AA', model: 'Sensibo Pure', address: '192.168.0.43', port: 6, paired: false, category: 19 },
+  ];
+  const out = pickDevices(all, new Set(['F']), new Set(['192.168.0.10']));
+  assert.deepEqual(out.found.map((d) => d.hapId), ['D', 'C'], 'Sensibo first; bridges and the already-linked one left out');
+  assert.deepEqual(out.linkedElsewhere, ['Sensibo Air 91C0']);
+  assert.equal(out.seen, 3);
+  const dev = await fakeHomeKitDevice('thermostat');
+  open.push(dev.stop);
+  assert.equal(codeFromQr(dev.acc.setupURI()), '123-45-678', 'the code a real accessory puts in its QR');
+  assert.equal(codeFromQr('https://example.com'), null);
+});

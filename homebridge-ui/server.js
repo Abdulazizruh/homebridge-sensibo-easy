@@ -3,13 +3,28 @@ import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-ut
 import { describePod } from '../src/describe.js';
 import { buildReport } from '../src/diagnostics.js';
 import { HapClient } from '../src/hap/client.js';
-import { discover } from '../src/hap/discover.js';
+import { discover, ownAddresses } from '../src/hap/discover.js';
 import { readShape } from '../src/localLink.js';
 import { SensiboCloud } from '../src/sensiboCloud.js';
 import { API_KEY_PAGE, MODES, MODES_READY } from '../src/settings.js';
 import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
 
 const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+/**
+ * From everything HomeKit announces on the network, the devices that can be linked. Homebridge's own
+ * bridges (this plugin's and other plugins') are left out: they are not devices, and typing a device's
+ * code into one can only fail.
+ */
+export function pickDevices(all, taken, mine) {
+  const devices = all.filter((d) => !taken.has(d.hapId) && d.category !== 2 && !mine.has(d.address));
+  const sensibo = (d) => /sensibo/i.test(`${d.name} ${d.model}`);
+  return {
+    found: devices.filter((d) => !d.paired).sort((a, b) => Number(sensibo(b)) - Number(sensibo(a))),
+    linkedElsewhere: devices.filter((d) => d.paired && sensibo(d)).map((d) => d.name),
+    seen: devices.length,
+  };
+}
 
 /** What the settings page shows for one device. */
 export function deviceView(pod, reachable) {
@@ -144,9 +159,7 @@ export class UiServer extends HomebridgePluginUiServer {
   /** HomeKit accessories on the home network that are free to be linked, Sensibo ones first. */
   async localScan() {
     const taken = new Set(Object.values(readJson(this.paths.local) ?? {}).map((r) => r.hapId));
-    const all = (await discover(4000)).filter((d) => !taken.has(d.hapId));
-    const sensibo = all.filter((d) => /sensibo/i.test(`${d.name} ${d.model}`));
-    return { found: (sensibo.length ? sensibo : all).filter((d) => !d.paired), linkedElsewhere: (sensibo.length ? sensibo : []).filter((d) => d.paired).map((d) => d.name) };
+    return pickDevices(await (this.discover ?? discover)(5000), taken, new Set(ownAddresses()));
   }
 
   /** Links one device on the home network with its HomeKit setup code. The code itself is not kept. */
