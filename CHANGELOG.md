@@ -3,7 +3,7 @@
 ## 0.1.0-beta.6
 
 - The network search lasts longer and asks again every two seconds, since small devices often miss a single question.
-- When a device is not found, the page names what it looked for (the device's "Accessory name", as the Sensibo app shows it) and says what to check.
+- When a device is not found, the page names what it looked for (the device's "Accessory name", as the Sensibo app shows it) and says what to check, including restarting the Sensibo device, which is when it announces itself for linking.
 
 ## 0.1.0-beta.5
 
