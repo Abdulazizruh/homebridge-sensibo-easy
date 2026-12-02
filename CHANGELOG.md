@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Heat and Auto are ticks of their own under each air conditioner's "Shown in HomeKit": untick one and the tile's mode list no longer offers it.
+- The guidance for a device that is not found says that its readiness for linking closes a while after it restarts.
+
 ## 0.1.0-beta.6
 
 - The network search lasts longer and asks again every two seconds, since small devices often miss a single question.

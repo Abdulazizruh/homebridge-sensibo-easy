@@ -208,3 +208,15 @@ test('without a key it says what to do once and adds nothing; the key is never l
   assert.equal(fs.statSync(k.paths.account).mode & 0o777, 0o600);
   k.stop();
 });
+
+test('Heat and Auto are ticks of their own: unticked, the tile offers only what is left', async () => {
+  for (const look of ['thermostat', 'heaterCooler']) {
+    const t = await boot([pods.air()], { look, devices: [{ id: 'AIR00001', features: { heat: false, auto: false } }] });
+    const ch = look === 'thermostat' ? t.C.TargetHeatingCoolingState : t.C.TargetHeaterCoolerState;
+    assert.deepEqual(t.svc('AIR00001', 'main').getCharacteristic(ch).props.validValues, look === 'thermostat' ? [0, 2] : [2], look);
+    t.stop();
+  }
+  const all = await boot([pods.air()], { look: 'thermostat' });
+  assert.deepEqual(all.svc('AIR00001', 'main').getCharacteristic(all.C.TargetHeatingCoolingState).props.validValues, [0, 1, 2, 3]);
+  all.stop();
+});

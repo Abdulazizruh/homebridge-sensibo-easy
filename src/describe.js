@@ -78,6 +78,9 @@ export function describePod(pod) {
   };
   const airQuality = has(m.tvoc) || has(m.pm25) || has(m.airQuality);
   if (kind === 'ac') {
+    // Heat and Auto can be left out of the tile's mode list (a house that only cools has no use for them).
+    add('heat', caps.modes.includes('heat') && caps.modes.includes('cool'));
+    add('auto', caps.modes.includes('auto') && caps.modes.includes('cool'));
     add('fan', caps.fanSteps.length > 0);
     add('swing', moving(caps.swing).length > 0);
     add('swingH', moving(caps.swingH).length > 0, false);

@@ -10,7 +10,7 @@ test('an Air with a room sensor offers what it reports, and nothing else', () =>
   const d = describePod(pods.air());
   assert.equal(d.kind, 'ac');
   assert.equal(d.model, 'Sensibo Air');
-  assert.deepEqual(keys(d), ['fan', 'swing', 'swingH', 'dry', 'fanMode', 'light', 'humidity', 'filter', 'climateReact', 'motion', 'roomTemp', 'occupancy', 'history', 'timer', 'sync']);
+  assert.deepEqual(keys(d), ['heat', 'auto', 'fan', 'swing', 'swingH', 'dry', 'fanMode', 'light', 'humidity', 'filter', 'climateReact', 'motion', 'roomTemp', 'occupancy', 'history', 'timer', 'sync']);
   assert.deepEqual(d.caps.fanSteps, ['quiet', 'low', 'medium', 'high']);
   assert.equal(d.caps.fanAuto, true);
   assert.deepEqual(d.caps.hkModes, ['cool', 'heat', 'auto']);

@@ -42,6 +42,11 @@ export class SensiboAccessory {
     const shown = (key) => partShown(desc, entry, key);
 
     if (desc.kind === 'ac') {
+      // Only the modes ticked for this device are offered on its tile.
+      const offered = desc.caps.hkModes.filter((m) => m === 'cool' || !desc.parts.some((p) => p.key === m) || shown(m));
+      if (offered.length && offered.length !== desc.caps.hkModes.length) {
+        this.desc = { ...desc, caps: { ...desc.caps, hkModes: offered } };
+      }
       const main = options.look === 'thermostat' ? this.#thermostat(shown) : this.#heaterCooler(shown);
       main.setPrimaryService(true);
       for (const mode of ['dry', 'fanMode']) {
