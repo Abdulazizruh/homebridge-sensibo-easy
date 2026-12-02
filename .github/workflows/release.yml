@@ -53,7 +53,9 @@ jobs:
           if [ -z "$kind" ]; then
             kind="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .prerelease 2>/dev/null || true)"
           fi
-          # No release yet: its kind follows the version number, and it is made after publishing.
+          # No release yet (GitHub answers "Not Found", read as anything but true or false): its kind follows
+          # the version number, and the release is made after publishing.
+          case "$kind" in true|false) ;; *) kind="" ;; esac
           if [ -z "$kind" ]; then kind="$trial"; echo "make=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$trial" != "$kind" ]; then
             echo "Version $version and the release's pre-release tick disagree: nothing is published." >&2
