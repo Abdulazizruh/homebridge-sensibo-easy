@@ -360,6 +360,28 @@ export class SensiboAccessory {
     } else if (svc.testCharacteristic(C.RotationSpeed)) {
       svc.removeCharacteristic(svc.getCharacteristic(C.RotationSpeed));
     }
+    // Auto and Manual above the slider on the fan strip, as in the Samsung plugin: Auto is the device's own
+    // automatic fan, and Manual goes back to the last speed chosen by hand.
+    if (withSwing && shown('fan') && steps.length && caps.fanAuto) {
+      this.#bind(svc, C.TargetFanState, () => {
+        const level = this.link.ac.fanLevel;
+        if (steps.includes(level)) {
+          this.accessory.context.lastManualFan = level;
+        }
+        return level === 'auto' ? 1 : 0;
+      }, (v) => {
+        if (v === 1) {
+          return this.link.ac.fanLevel === 'auto' ? null : this.link.setAc({ fanLevel: 'auto' });
+        }
+        if (this.link.ac.fanLevel !== 'auto') {
+          return null;
+        }
+        const back = [this.accessory.context.lastManualFan, 'medium', 'low', 'high', steps[0]].find((x) => x && steps.includes(x));
+        return this.link.setAc({ fanLevel: back });
+      });
+    } else if (svc.testCharacteristic(C.TargetFanState)) {
+      svc.removeCharacteristic(svc.getCharacteristic(C.TargetFanState));
+    }
     if (withSwing && shown('swing')) {
       const list = caps.swing;
       // Like left-right: starting the swing while the AC is off switches it on.

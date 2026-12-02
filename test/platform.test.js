@@ -83,6 +83,12 @@ test('the swing is on the fan strip, never on the main tile', async () => {
     assert.equal(t.cloud.calls.at(-1)[2].on, true, 'starting the swing switches the AC on');
     await t.set('AIR00001', 'fan', t.C.RotationSpeed, 50);
     assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low');
+    // Auto and Manual above the slider: Auto is the device's own, Manual goes back to the last speed by hand.
+    assert.equal(await t.get('AIR00001', 'fan', t.C.TargetFanState), 0);
+    await t.set('AIR00001', 'fan', t.C.TargetFanState, 1);
+    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+    await t.set('AIR00001', 'fan', t.C.TargetFanState, 0);
+    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low', 'back to the last speed chosen');
     const n = t.cloud.calls.length;
     await t.set('AIR00001', 'fan', t.C.Active, 0);
     assert.equal(t.cloud.calls.length, n, 'the strip cannot switch the AC off');

@@ -5,6 +5,7 @@
 First stable release: everything from the betas below, tried on Sensibo Air, Air Pro, Pure and Elements in all three ways of reaching them.
 
 - Speed test: a command sent on the home network shows at Sensibo as Pending first; the test now waits until Sensibo shows it done, so both ways are timed to the same point. Sensibo's history is read once a second and one command is followed at a time, so Sensibo no longer asks to wait.
+- The fan strip has Auto and Manual above the speed slider, as in the Samsung plugin: Auto is the device's own automatic fan, Manual goes back to the last speed chosen by hand.
 - The log names a fan change plainly ("fan low", not "fanLevel low").
 - Settings page in the look of the Samsung plugin's page: version, mode and connected-device badges at the top; setup (mode and way to connect) folds away once complete; devices in groups that say how many are connected; each row shows the room temperature, the home-network link and what the device is doing now ("on now · Cool · 22°"), with one button that opens its options. Remove sits inside the options, away from the other buttons, and every button is a comfortable size for a finger.
 - The keyword "offline" is gone from the package: Sensibo devices need the internet to carry out commands.
