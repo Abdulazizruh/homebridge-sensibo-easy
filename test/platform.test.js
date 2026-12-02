@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { SensiboEasyPlatform } from '../src/platform.js';
+import { pluginPaths, writeJson } from '../src/storage.js';
+import { FakeCloud, makeApi, makeLog, pods, waitFor } from './support.js';
+
+async function boot(list, config = {}, { key = 'KEY-123456789' } = {}) {
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  if (key) {
+    writeJson(paths.account, { apiKey: key });
+  }
+  const cloud = new FakeCloud(list);
+  const log = makeLog();
+  const full = { platform: 'SensiboEasy', name: 'Sensibo Easy', mode: 'cloud', devices: list.map((p) => ({ id: p.id })), ...config };
+  const platform = new SensiboEasyPlatform(log, full, api, { createCloud: () => cloud, watch: false, gatherMs: 20, pollMs: 3_600_000 });
+  await platform.start();
+  const C = api.hap.Characteristic;
+  const S = api.hap.Service;
+  const acc = (id) => platform.devices.get(id).accessory;
+  const svc = (id, sub) => acc(id).services.find((s) => s.subtype === sub);
+  const get = (id, sub, ch) => svc(id, sub).getCharacteristic(ch).handleGetRequest();
+  const set = (id, sub, ch, v) => svc(id, sub).getCharacteristic(ch).handleSetRequest(v);
+  return { api, paths, cloud, log, platform, C, S, acc, svc, get, set, stop: () => platform.stop() };
+}
+
+test('each device becomes one accessory with the parts it reports', async () => {
+  const t = await boot([pods.air(), pods.sky(), pods.pure(), pods.elements()]);
+  assert.equal(t.api.registered.length, 4);
+  const subs = (id) => t.acc(id).services.map((s) => s.subtype).filter(Boolean).sort();
+  assert.deepEqual(subs('AIR00001'), ['dry', 'fanMode', 'filter', 'humidity', 'light', 'main', 'motion-MS000001']);
+  assert.deepEqual(subs('SKY00001'), ['humidity', 'main']);
+  assert.deepEqual(subs('PURE0001'), ['airQuality', 'filter', 'light', 'main']);
+  assert.deepEqual(subs('ELEM0001'), ['airQuality', 'co2', 'humidity', 'temperature']);
+  assert.equal(t.svc('AIR00001', 'main').UUID, t.S.HeaterCooler.UUID);
+  assert.equal(t.svc('PURE0001', 'main').UUID, t.S.AirPurifier.UUID);
+  assert.equal(t.svc('AIR00001', 'dry').getCharacteristic(t.C.Name).value, 'Majlis AC Dry');
+  assert.equal(await t.get('AIR00001', 'main', t.C.CurrentTemperature), 24.5);
+  assert.equal(await t.get('ELEM0001', 'co2', t.C.CarbonDioxideLevel), 520);
+  t.stop();
+});
+
+test('changes made together go out as one command, and switching on resumes the last mode', async () => {
+  const t = await boot([pods.air()]);
+  await Promise.all([
+    t.set('AIR00001', 'main', t.C.Active, 1),
+    t.set('AIR00001', 'main', t.C.CoolingThresholdTemperature, 21),
+    t.set('AIR00001', 'main', t.C.RotationSpeed, 100),
+  ]);
+  assert.equal(t.cloud.calls.length, 1);
+  assert.deepEqual(t.cloud.calls[0][2], { on: true, mode: 'cool', fanLevel: 'high', swing: 'stopped', horizontalSwing: 'stopped', light: 'on', targetTemperature: 21, temperatureUnit: 'C' });
+  assert.equal(await t.get('AIR00001', 'main', t.C.Active), 1);
+  assert.equal(await t.get('AIR00001', 'main', t.C.CurrentHeaterCoolerState), 3);
+  t.stop();
+});
+
+test('fan speed 0 is Auto, Dry is a switch, and the main tile leaves Dry alone', async () => {
+  const t = await boot([{ ...pods.air(), acState: { ...pods.air().acState, on: true, fanLevel: 'medium' } }]);
+  assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 75);
+  await t.set('AIR00001', 'main', t.C.RotationSpeed, 0);
+  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+  await t.set('AIR00001', 'dry', t.C.On, true);
+  assert.equal(t.cloud.calls.at(-1)[2].mode, 'dry');
+  assert.equal(await t.get('AIR00001', 'dry', t.C.On), true);
+  assert.equal(await t.get('AIR00001', 'main', t.C.Active), 0);
+  const n = t.cloud.calls.length;
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  assert.equal(t.cloud.calls.length, n, 'off on the main tile does not stop Dry');
+  await t.set('AIR00001', 'main', t.C.Active, 1);
+  assert.equal(t.cloud.calls.at(-1)[2].mode, 'cool');
+  t.stop();
+});
+
+test('the light does not read as on while the air conditioner is off', async () => {
+  const t = await boot([pods.air()]);
+  assert.equal(await t.get('AIR00001', 'light', t.C.On), false);
+  t.stop();
+});
+
+test('ticked parts appear, with Climate React, timer and filter reset reaching Sensibo', async () => {
+  const t = await boot([pods.air()], { devices: [{ id: 'AIR00001', name: 'Majlis', timerMinutes: 30, features: { climateReact: true, timer: true, sync: true, swingH: true, humidity: false } }] });
+  assert.equal(t.svc('AIR00001', 'humidity'), undefined);
+  assert.equal(t.svc('AIR00001', 'climateReact').getCharacteristic(t.C.Name).value, 'Majlis Climate React');
+  await t.set('AIR00001', 'climateReact', t.C.On, true);
+  await t.set('AIR00001', 'timer', t.C.On, true);
+  await t.set('AIR00001', 'sync', t.C.On, true);
+  await t.set('AIR00001', 'filter', t.C.ResetFilterIndication, 1);
+  const names = t.cloud.calls.map((c) => c[0]);
+  assert.deepEqual(names, ['setClimateReact', 'setTimer', 'assumePower', 'resetFilter']);
+  assert.equal(t.cloud.calls[1][2], 30);
+  assert.equal(t.cloud.calls[1][3].on, true, 'the timer flips the power');
+  assert.equal(await t.get('AIR00001', 'climateReact', t.C.On), true);
+  t.stop();
+});
+
+test('the thermostat look keeps the same commands and adds a fan tile that cannot switch off', async () => {
+  const t = await boot([pods.air()], { look: 'thermostat' });
+  assert.equal(t.svc('AIR00001', 'main').UUID, t.S.Thermostat.UUID);
+  await t.set('AIR00001', 'main', t.C.TargetHeatingCoolingState, 1);
+  assert.equal(t.cloud.calls.at(-1)[2].mode, 'heat');
+  const n = t.cloud.calls.length;
+  await t.set('AIR00001', 'fan', t.C.Active, 0);
+  assert.equal(t.cloud.calls.length, n);
+  await t.set('AIR00001', 'main', t.C.TargetHeatingCoolingState, 0);
+  assert.equal(t.cloud.calls.at(-1)[2].on, false);
+  t.stop();
+});
+
+test('a Pure switches on, changes speed and takes Pure Boost as its automatic mode', async () => {
+  const t = await boot([pods.pure()]);
+  await t.set('PURE0001', 'main', t.C.RotationSpeed, 100);
+  assert.deepEqual(t.cloud.calls.at(-1)[2], { on: true, mode: 'fan', fanLevel: 'high', light: 'on' });
+  await t.set('PURE0001', 'main', t.C.TargetAirPurifierState, 1);
+  assert.deepEqual(t.cloud.calls.at(-1), ['setPureBoost', 'PURE0001', true]);
+  t.stop();
+});
+
+test('a device that drops off shows No Response, and comes back by itself', async () => {
+  const t = await boot([pods.air()]);
+  t.cloud.fail = 'away';
+  await t.platform.poll(); await t.platform.poll(); await t.platform.poll();
+  await assert.rejects(t.get('AIR00001', 'main', t.C.Active));
+  await assert.rejects(t.set('AIR00001', 'main', t.C.Active, 1));
+  t.cloud.fail = null;
+  await t.platform.poll();
+  assert.equal(await t.get('AIR00001', 'main', t.C.Active), 0);
+  t.cloud.list[0].connectionStatus.isAlive = false;
+  await t.platform.poll();
+  await assert.rejects(t.get('AIR00001', 'main', t.C.Active));
+  assert.equal(t.log.lines.filter(([l]) => l === 'warn').length, 1, 'one line for the outage, not one per minute');
+  t.stop();
+});
+
+test('a change of options applies without a restart, and a removed device leaves HomeKit', async () => {
+  const t = await boot([pods.air(), pods.sky()]);
+  const configPath = path.join(t.api.user.storagePath(), 'config.json');
+  t.platform.overrides.configPath = configPath;
+  t.platform.config = { ...t.platform.config, devices: [{ id: 'AIR00001', name: 'Majlis', features: { dry: false, climateReact: true } }] };
+  await t.platform.reload();
+  assert.equal(t.svc('AIR00001', 'dry'), undefined);
+  assert.ok(t.svc('AIR00001', 'climateReact'));
+  assert.equal(t.svc('AIR00001', 'light').getCharacteristic(t.C.Name).value, 'Majlis Light Display');
+  assert.equal(t.api.unregistered.length, 1);
+  assert.equal(t.platform.devices.size, 1);
+  t.stop();
+});
+
+test('a name changed in the Home app stays after a restart', async () => {
+  const t = await boot([pods.air()]);
+  const accessory = t.acc('AIR00001');
+  t.svc('AIR00001', 'dry').updateCharacteristic(t.C.ConfiguredName, 'My Dry');
+  t.stop();
+  const again = new SensiboEasyPlatform(makeLog(), t.platform.config, t.api, { createCloud: () => t.cloud, watch: false, pollMs: 3_600_000 });
+  again.configureAccessory(accessory);
+  await again.start();
+  assert.equal(accessory.services.find((s) => s.subtype === 'dry').getCharacteristic(t.C.ConfiguredName).value, 'My Dry');
+  again.stop();
+});
+
+test('without a key it says what to do once and adds nothing; the key is never logged', async () => {
+  const t = await boot([pods.air()], {}, { key: null });
+  assert.equal(t.platform.devices.size, 0);
+  assert.equal(t.log.lines.length, 1);
+  t.stop();
+  const k = await boot([pods.air()]);
+  assert.ok(!JSON.stringify(k.log.lines).includes('KEY-123456789'));
+  assert.ok(fs.existsSync(k.paths.devices));
+  assert.equal(fs.statSync(k.paths.account).mode & 0o777, 0o600);
+  k.stop();
+});

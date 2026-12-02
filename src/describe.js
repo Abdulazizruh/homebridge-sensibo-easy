@@ -1,0 +1,150 @@
+/**
+ * Turns what the account says about one device (a "pod") into what this plugin shows:
+ * its kind, and the list of parts the owner may tick, each offered only when the device reports it.
+ */
+
+const MODEL_LABELS = {
+  skyv1: 'Sensibo Sky', skyv2: 'Sensibo Sky', sky: 'Sensibo Sky',
+  skyplus: 'Sensibo Air', air: 'Sensibo Air',
+  airq: 'Sensibo Air Pro', airpro: 'Sensibo Air Pro',
+  pure: 'Sensibo Pure',
+  elements: 'Sensibo Elements',
+};
+
+/** Fan levels in the order of a slider, slowest first. "auto" is not a step: it is speed 0. */
+const FAN_ORDER = ['quiet', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'strong'];
+const HK_MODES = ['cool', 'heat', 'auto'];
+
+export function modelLabel(pod) {
+  return MODEL_LABELS[String(pod?.productModel ?? '').toLowerCase()] ?? `Sensibo (${pod?.productModel ?? 'unknown'})`;
+}
+
+export function kindOf(pod) {
+  const model = String(pod?.productModel ?? '').toLowerCase();
+  if (model === 'pure') {
+    return 'purifier';
+  }
+  const modes = Object.keys(pod?.remoteCapabilities?.modes ?? {});
+  if (model === 'elements' || modes.length === 0) {
+    return 'monitor';
+  }
+  return 'ac';
+}
+
+const has = (v) => v !== undefined && v !== null;
+const moving = (list) => (list ?? []).filter((v) => v !== 'stopped' && v !== 'fixedMiddle' && !/^fixed/i.test(v));
+
+/** Everything the modes of the device offer, put together. */
+export function capabilities(pod) {
+  const modes = pod?.remoteCapabilities?.modes ?? {};
+  const all = (key) => [...new Set(Object.values(modes).flatMap((m) => m?.[key] ?? []))];
+  const fanLevels = all('fanLevels');
+  const steps = FAN_ORDER.filter((l) => fanLevels.includes(l));
+  // A level this list does not know keeps its place at the end, so no speed is lost.
+  steps.push(...fanLevels.filter((l) => l !== 'auto' && !steps.includes(l)));
+  const temps = {};
+  for (const [mode, m] of Object.entries(modes)) {
+    const c = m?.temperatures?.C?.values;
+    const f = m?.temperatures?.F?.values;
+    const values = c?.length ? c : (f ?? []).map((v) => Math.round(((v - 32) * 5) / 9 * 2) / 2);
+    if (values.length) {
+      temps[mode] = { min: Math.min(...values), max: Math.max(...values), unit: c?.length ? 'C' : 'F' };
+    }
+  }
+  return {
+    modes: Object.keys(modes),
+    fanSteps: steps,
+    fanAuto: fanLevels.includes('auto'),
+    swing: all('swing'),
+    swingH: all('horizontalSwing'),
+    light: all('light'),
+    temps,
+  };
+}
+
+/**
+ * @returns {{id:string, kind:'ac'|'purifier'|'monitor', model:string, name:string, room:string|null,
+ *   caps:object, parts:{key:string, default:boolean, trial?:boolean}[], sensors:{id:string, main:boolean}[]}}
+ */
+export function describePod(pod) {
+  const kind = kindOf(pod);
+  const caps = capabilities(pod);
+  const m = pod?.measurements ?? {};
+  const parts = [];
+  const add = (key, on, def = true, trial = false) => {
+    if (on) {
+      parts.push({ key, default: def, ...(trial ? { trial: true } : {}) });
+    }
+  };
+  const airQuality = has(m.tvoc) || has(m.pm25) || has(m.airQuality);
+  if (kind === 'ac') {
+    add('fan', caps.fanSteps.length > 0);
+    add('swing', moving(caps.swing).length > 0);
+    add('swingH', moving(caps.swingH).length > 0, false);
+    add('dry', caps.modes.includes('dry'));
+    add('fanMode', caps.modes.includes('fan'));
+    add('light', caps.light.length > 1);
+    add('humidity', has(m.humidity));
+    add('filter', has(pod?.filtersCleaning));
+    add('climateReact', has(pod?.smartMode), false);
+    add('airQuality', airQuality);
+    add('co2', has(m.co2));
+    add('feelsLike', has(m.feelsLike), false);
+    add('motion', (pod?.motionSensors ?? []).length > 0);
+    add('roomTemp', (pod?.motionSensors ?? []).some((x) => has(x?.measurements?.temperature)), false);
+    add('occupancy', has(pod?.location?.occupancy), false);
+    add('timer', true, false, true);
+    add('sync', true, false, true);
+  } else if (kind === 'purifier') {
+    add('fan', caps.fanSteps.length > 0);
+    add('pureBoost', true);
+    add('light', caps.light.length > 1);
+    add('airQuality', airQuality);
+    add('filter', has(pod?.filtersCleaning));
+  } else {
+    add('temperature', has(m.temperature));
+    add('humidity', has(m.humidity));
+    add('airQuality', airQuality);
+    add('co2', has(m.co2));
+  }
+  return {
+    id: String(pod.id),
+    kind,
+    model: modelLabel(pod),
+    name: String(pod?.room?.name ?? '').trim() || modelLabel(pod),
+    room: pod?.room?.name ?? null,
+    caps: { ...caps, hkModes: HK_MODES.filter((x) => caps.modes.includes(x)) },
+    parts,
+    sensors: (pod?.motionSensors ?? []).map((s) => ({ id: String(s.id), main: Boolean(s.isMainSensor) })),
+  };
+}
+
+/** Whether a part is shown: the owner's tick when there is one, the part's own default otherwise. */
+export function partShown(desc, entry, key) {
+  const part = desc.parts.find((p) => p.key === key);
+  if (!part) {
+    return false;
+  }
+  const tick = entry?.features?.[key];
+  return typeof tick === 'boolean' ? tick : part.default;
+}
+
+/** Air quality on HomeKit's scale (1 excellent … 5 poor, 0 unknown), the worst of what is measured. */
+export function airQualityLevel(pod) {
+  const m = pod?.measurements ?? {};
+  const scale = (v, limits) => (has(v) ? limits.findIndex((l) => v <= l) + 1 || 5 : 0);
+  const levels = [];
+  if (kindOf(pod) === 'purifier' && has(m.pm25)) {
+    // Pure reports its own index: 1 good, 2 moderate, 3 bad.
+    levels.push({ 1: 1, 2: 3, 3: 5 }[m.pm25] ?? 0);
+  } else if (has(m.pm25)) {
+    levels.push(scale(m.pm25, [12, 35, 55, 150]));
+  }
+  if (has(m.tvoc)) {
+    levels.push(scale(m.tvoc, [220, 660, 1430, 2200]));
+  }
+  if (has(m.co2)) {
+    levels.push(scale(m.co2, [600, 1000, 1500, 2000]));
+  }
+  return levels.length ? Math.max(...levels) : 0;
+}

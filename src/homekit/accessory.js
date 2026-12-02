@@ -1,0 +1,381 @@
+import { airQualityLevel, partShown } from '../describe.js';
+import { targetC } from '../deviceLink.js';
+
+const LABELS = {
+  fan: 'Fan', dry: 'Dry', fanMode: 'Fan Only', swingH: 'Swing L-R', light: 'Light Display', humidity: 'Humidity',
+  filter: 'Filter', climateReact: 'Climate React', airQuality: 'Air Quality', co2: 'CO2', motion: 'Motion',
+  occupancy: 'Occupancy', feelsLike: 'Feels Like', roomTemp: 'Room Temp', timer: 'Timer', sync: 'Sync', pureBoost: 'Pure Boost', temperature: 'Temperature',
+};
+const MOVING = (list) => (list ?? []).filter((v) => v !== 'stopped' && !/^fixed/i.test(v));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * One Sensibo device as one HomeKit accessory. Built from the parts the owner ticked; calling
+ * build() again after a change of options adds and removes services without a restart.
+ */
+export class SensiboAccessory {
+  /** @param {{api: any, log: any, accessory: any, link: import('../deviceLink.js').DeviceLink, refreshSoon: Function}} deps */
+  constructor(deps) {
+    Object.assign(this, deps);
+    this.hap = this.api.hap;
+    this.binds = [];
+    this.link.on('change', () => this.refresh());
+  }
+
+  /** @param {object} desc from describePod @param {object} entry the device's settings @param {{look?: string}} options */
+  build(desc, entry, options = {}) {
+    const { Service, Characteristic: C } = this.hap;
+    this.desc = desc;
+    this.entry = entry;
+    this.binds = [];
+    this.wanted = new Set();
+    const name = entry.name || desc.name;
+    this.renamed = this.accessory.context.name !== name;
+    this.accessory.context.name = name;
+    this.name = name;
+    this.accessory.getService(Service.AccessoryInformation)
+      .setCharacteristic(C.Manufacturer, 'Sensibo')
+      .setCharacteristic(C.Model, desc.model)
+      .setCharacteristic(C.SerialNumber, desc.id)
+      .setCharacteristic(C.FirmwareRevision, cleanVersion(this.link.pod?.firmwareVersion));
+    const shown = (key) => partShown(desc, entry, key);
+
+    if (desc.kind === 'ac') {
+      const main = options.look === 'thermostat' ? this.#thermostat(shown) : this.#heaterCooler(shown);
+      main.setPrimaryService(true);
+      for (const mode of ['dry', 'fanMode']) {
+        if (shown(mode)) {
+          const real = mode === 'dry' ? 'dry' : 'fan';
+          this.#switch(mode, () => Boolean(this.link.ac.on) && this.link.ac.mode === real,
+            (on) => (on ? this.link.setAc({ on: true, mode: real }) : this.link.ac.mode === real ? this.link.setAc({ on: false }) : null));
+        }
+      }
+      if (shown('swingH')) {
+        const list = desc.caps.swingH;
+        this.#switch('swingH', () => Boolean(this.link.ac.on) && MOVING(list).includes(this.link.ac.horizontalSwing),
+          (on) => this.link.setAc(on ? { on: true, horizontalSwing: preferred(list) } : { horizontalSwing: list.includes('stopped') ? 'stopped' : list[0] }));
+      }
+      if (shown('climateReact')) {
+        this.#switch('climateReact', () => Boolean(this.link.pod?.smartMode?.enabled),
+          (on) => this.link.run((c) => c.setClimateReact(desc.id, on), (pod) => ({ ...pod, smartMode: { ...pod.smartMode, enabled: on } })));
+      }
+      if (shown('timer')) {
+        const minutes = clamp(Number(entry.timerMinutes) || 60, 1, 1440);
+        this.#switch('timer', () => Boolean(this.link.pod?.timer?.isEnabled),
+          (on) => this.link.run((c) => (on ? c.setTimer(desc.id, minutes, { ...this.link.ac, on: !this.link.ac.on }) : c.clearTimer(desc.id)),
+            (pod) => ({ ...pod, timer: on ? { isEnabled: true } : null })));
+      }
+      if (shown('sync')) {
+        // A press, not a state: it tells Sensibo the AC is really the other way round, and springs back.
+        const s = this.#switch('sync', () => false, async (on) => {
+          if (on) {
+            const to = !this.link.ac.on;
+            await this.link.run((c) => c.assumePower(desc.id, this.link.ac, to), (pod) => ({ ...pod, acState: { ...pod.acState, on: to } }));
+            setTimeout(() => s.updateCharacteristic(C.On, false), 1000).unref?.();
+          }
+        });
+      }
+      if (shown('motion')) {
+        desc.sensors.forEach((sensor, i) => {
+          const svc = this.#service(Service.MotionSensor, `motion-${sensor.id}`, i ? `Motion ${i + 1}` : 'Motion');
+          const read = () => (this.link.pod?.motionSensors ?? []).find((x) => String(x.id) === sensor.id);
+          this.#bind(svc, C.MotionDetected, () => Boolean(read()?.measurements?.motion));
+          this.#bind(svc, C.StatusActive, () => read()?.connectionStatus?.isAlive !== false);
+        });
+      }
+      if (shown('feelsLike')) {
+        const svc = this.#service(Service.TemperatureSensor, 'feelsLike', LABELS.feelsLike);
+        this.#bind(svc, C.CurrentTemperature, () => this.#measure('feelsLike', 0));
+      }
+      if (shown('roomTemp')) {
+        desc.sensors.forEach((sensor, i) => {
+          const svc = this.#service(Service.TemperatureSensor, `roomTemp-${sensor.id}`, i ? `${LABELS.roomTemp} ${i + 1}` : LABELS.roomTemp);
+          const read = () => Number((this.link.pod?.motionSensors ?? []).find((x) => String(x.id) === sensor.id)?.measurements?.temperature);
+          this.#bind(svc, C.CurrentTemperature, () => (Number.isFinite(read()) ? read() : 0));
+        });
+      }
+      if (shown('occupancy')) {
+        const svc = this.#service(Service.OccupancySensor, 'occupancy', LABELS.occupancy);
+        this.#bind(svc, C.OccupancyDetected, () => (['none', 'away'].includes(String(this.link.pod?.location?.occupancy ?? 'none')) ? 0 : 1));
+      }
+    } else if (desc.kind === 'purifier') {
+      this.#purifier(shown).setPrimaryService(true);
+    } else if (shown('temperature')) {
+      const svc = this.#service(Service.TemperatureSensor, 'temperature', '');
+      this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+      svc.setPrimaryService(true);
+    }
+
+    if (shown('light')) {
+      this.#switch('light', () => Boolean(this.link.ac.on) && this.link.ac.light !== 'off',
+        (on) => this.link.setAc({ light: on ? (desc.caps.light.includes('on') ? 'on' : desc.caps.light.find((v) => v !== 'off')) : 'off' }));
+    }
+    if (shown('humidity')) {
+      const svc = this.#service(Service.HumiditySensor, 'humidity', LABELS.humidity);
+      this.#bind(svc, C.CurrentRelativeHumidity, () => clamp(Math.round(this.#measure('humidity', 0)), 0, 100));
+    }
+    if (shown('airQuality')) {
+      const svc = this.#service(Service.AirQualitySensor, 'airQuality', LABELS.airQuality);
+      const m = () => this.link.pod?.measurements ?? {};
+      this.#bind(svc, C.AirQuality, () => airQualityLevel(this.link.pod));
+      if (m().tvoc !== undefined && m().tvoc !== null) {
+        // Sensibo reports parts per billion; HomeKit wants µg/m³.
+        this.#bind(svc, C.VOCDensity, () => clamp(Math.round(m().tvoc * 4.57), 0, 1000));
+      }
+      if (desc.kind !== 'purifier' && m().pm25 !== undefined && m().pm25 !== null) {
+        this.#bind(svc, C.PM2_5Density, () => clamp(Math.round(m().pm25), 0, 1000));
+      }
+    }
+    if (shown('co2')) {
+      const limit = Number(entry.co2Alert) || 1500;
+      const svc = this.#service(Service.CarbonDioxideSensor, 'co2', LABELS.co2);
+      this.#bind(svc, C.CarbonDioxideLevel, () => clamp(Math.round(this.#measure('co2', 0)), 0, 100000));
+      this.#bind(svc, C.CarbonDioxideDetected, () => (this.#measure('co2', 0) > limit ? 1 : 0));
+    }
+    if (shown('filter')) {
+      const svc = this.#service(Service.FilterMaintenance, 'filter', LABELS.filter);
+      const f = () => this.link.pod?.filtersCleaning ?? {};
+      this.#bind(svc, C.FilterChangeIndication, () => (f().shouldCleanFilters ? 1 : 0));
+      this.#bind(svc, C.FilterLifeLevel, () => {
+        const total = Number(f().filtersCleanSecondsThreshold);
+        const used = Number(f().acOnSecondsSinceLastFiltersClean);
+        return total > 0 && Number.isFinite(used) ? clamp(Math.round(100 - (used / total) * 100), 0, 100) : 100;
+      });
+      this.#bind(svc, C.ResetFilterIndication, null,
+        () => this.link.run((c) => c.resetFilter(desc.id), (pod) => ({ ...pod, filtersCleaning: { ...pod.filtersCleaning, shouldCleanFilters: false, acOnSecondsSinceLastFiltersClean: 0 } })));
+    }
+
+    for (const svc of [...this.accessory.services]) {
+      if (svc.UUID !== Service.AccessoryInformation.UUID && !this.wanted.has(svc)) {
+        this.accessory.removeService(svc);
+      }
+    }
+    this.refresh();
+  }
+
+  // ---- the main tiles ----
+
+  #heaterCooler(shown) {
+    const { Service, Characteristic: C } = this.hap;
+    const { caps } = this.desc;
+    const svc = this.#service(Service.HeaterCooler, 'main', '');
+    const hk = caps.hkModes;
+    const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
+    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => this.#power(Boolean(v)));
+    this.#bind(svc, C.CurrentHeaterCoolerState, () => {
+      if (!active()) {
+        return 0;
+      }
+      const mode = this.link.ac.mode;
+      const warmer = this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0);
+      return mode === 'cool' ? 3 : mode === 'heat' ? 2 : warmer ? 3 : 2;
+    });
+    const targets = { auto: 0, heat: 1, cool: 2 };
+    svc.getCharacteristic(C.TargetHeaterCoolerState).setProps({ validValues: hk.map((m) => targets[m]).sort() });
+    this.#bind(svc, C.TargetHeaterCoolerState, () => targets[hk.includes(this.link.ac.mode) ? this.link.ac.mode : this.#lastMode()] ?? targets[hk[0]],
+      (v) => this.#mode(Object.keys(targets).find((k) => targets[k] === v)));
+    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+    for (const [mode, char] of [['cool', C.CoolingThresholdTemperature], ['heat', C.HeatingThresholdTemperature]]) {
+      const range = caps.temps[mode] ?? (mode === 'cool' ? caps.temps.auto : null);
+      if (range) {
+        svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
+        this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }));
+      }
+    }
+    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
+    this.#fanOn(svc, shown);
+    return svc;
+  }
+
+  #thermostat(shown) {
+    const { Service, Characteristic: C } = this.hap;
+    const { caps } = this.desc;
+    const svc = this.#service(Service.Thermostat, 'main', '');
+    const hk = caps.hkModes;
+    const states = { heat: 1, cool: 2, auto: 3 };
+    const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
+    this.#bind(svc, C.CurrentHeatingCoolingState, () => {
+      if (!active()) {
+        return 0;
+      }
+      const mode = this.link.ac.mode;
+      return mode === 'heat' ? 1 : mode === 'cool' ? 2 : this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0) ? 2 : 1;
+    });
+    svc.getCharacteristic(C.TargetHeatingCoolingState).setProps({ validValues: [0, ...hk.map((m) => states[m])].sort() });
+    this.#bind(svc, C.TargetHeatingCoolingState, () => (active() ? states[this.link.ac.mode] : 0),
+      (v) => (v === 0 ? this.#power(false) : this.#mode(Object.keys(states).find((k) => states[k] === v))));
+    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+    const all = Object.values(caps.temps);
+    const range = all.length ? { min: Math.min(...all.map((r) => r.min)), max: Math.max(...all.map((r) => r.max)), unit: all[0].unit } : { min: 16, max: 30, unit: 'C' };
+    svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
+    this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }));
+    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
+    if (shown('fan') || shown('swing')) {
+      const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
+      // The fan tile shows whether the AC runs; it never switches the AC off.
+      this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.());
+      this.#fanOn(fan, shown);
+    }
+    return svc;
+  }
+
+  #purifier(shown) {
+    const { Service, Characteristic: C } = this.hap;
+    const svc = this.#service(Service.AirPurifier, 'main', '');
+    this.#bind(svc, C.Active, () => (this.link.ac.on ? 1 : 0), (v) => (Boolean(v) === Boolean(this.link.ac.on) ? null : this.link.setAc({ on: Boolean(v) })));
+    this.#bind(svc, C.CurrentAirPurifierState, () => (this.link.ac.on ? 2 : 0));
+    const boost = () => Boolean(this.link.pod?.pureBoostConfig?.enabled);
+    this.#bind(svc, C.TargetAirPurifierState, () => (boost() ? 1 : 0), (v) => {
+      const on = v === 1;
+      if (!shown('pureBoost') || on === boost()) {
+        return null;
+      }
+      return this.link.run((c) => c.setPureBoost(this.desc.id, on), (pod) => ({ ...pod, pureBoostConfig: { ...pod.pureBoostConfig, enabled: on } }));
+    });
+    this.#fanOn(svc, shown);
+    return svc;
+  }
+
+  /** Fan speed (0 is Auto where the device has it) and up-down swing, on the given service. */
+  #fanOn(svc, shown) {
+    const { Characteristic: C } = this.hap;
+    const { caps } = this.desc;
+    const steps = caps.fanSteps;
+    if (shown('fan') && steps.length) {
+      const n = steps.length;
+      const toSpeed = (level) => (steps.includes(level) ? Math.round(((steps.indexOf(level) + 1) * 100) / n) : 0);
+      this.#bind(svc, C.RotationSpeed, () => toSpeed(this.link.ac.fanLevel), (v) => {
+        const level = v <= 0 ? (caps.fanAuto ? 'auto' : steps[0]) : steps[clamp(Math.ceil((v * n) / 100) - 1, 0, n - 1)];
+        // The slider settles on the step that was really chosen.
+        setTimeout(() => svc.updateCharacteristic(C.RotationSpeed, toSpeed(level)), 600).unref?.();
+        return level === this.link.ac.fanLevel ? null : this.link.setAc({ fanLevel: level });
+      });
+    } else if (svc.testCharacteristic(C.RotationSpeed)) {
+      svc.removeCharacteristic(svc.getCharacteristic(C.RotationSpeed));
+    }
+    if (shown('swing')) {
+      const list = caps.swing;
+      this.#bind(svc, C.SwingMode, () => (MOVING(list).includes(this.link.ac.swing) ? 1 : 0),
+        (v) => this.link.setAc({ swing: v ? preferred(list) : list.includes('stopped') ? 'stopped' : list[0] }));
+    } else if (svc.testCharacteristic(C.SwingMode)) {
+      svc.removeCharacteristic(svc.getCharacteristic(C.SwingMode));
+    }
+  }
+
+  // ---- helpers ----
+
+  #lastMode() {
+    const hk = this.desc.caps.hkModes;
+    const last = this.accessory.context.lastMode;
+    return hk.includes(last) ? last : hk.includes('cool') ? 'cool' : hk[0];
+  }
+
+  /** Switching on from the tile resumes the last cooling or heating mode, in one command. */
+  #power(on) {
+    const hk = this.desc.caps.hkModes;
+    const { ac } = this.link;
+    if (on) {
+      if (ac.on && hk.includes(ac.mode)) {
+        return null;
+      }
+      return this.link.setAc({ on: true, mode: hk.includes(ac.mode) ? ac.mode : this.#lastMode() });
+    }
+    // Off from the main tile leaves Dry and Fan Only alone: they have their own switches.
+    return ac.on && hk.includes(ac.mode) ? this.link.setAc({ on: false }) : null;
+  }
+
+  #mode(mode) {
+    if (!mode) {
+      return null;
+    }
+    this.accessory.context.lastMode = mode;
+    return mode === this.link.ac.mode ? null : this.link.setAc({ mode });
+  }
+
+  #measure(key, fallback) {
+    const v = Number(this.link.pod?.measurements?.[key]);
+    return Number.isFinite(v) ? v : fallback;
+  }
+
+  #switch(key, get, set) {
+    const { Service, Characteristic: C } = this.hap;
+    const svc = this.#service(Service.Switch, key, LABELS[key]);
+    this.#bind(svc, C.On, get, (v) => set(Boolean(v)));
+    return svc;
+  }
+
+  /** Gets or adds a service. Its name is the device's name, then a short label; set once, so a name changed in the Home app stays. */
+  #service(type, subtype, label) {
+    const { Characteristic: C } = this.hap;
+    const full = label ? `${this.name} ${label}` : this.name;
+    let svc = this.accessory.getServiceById(type, subtype);
+    const fresh = !svc;
+    if (!svc) {
+      svc = this.accessory.addService(type, full, subtype);
+    }
+    if (fresh || this.renamed) {
+      svc.setCharacteristic(C.Name, full);
+      if (!svc.testCharacteristic(C.ConfiguredName)) {
+        svc.addOptionalCharacteristic(C.ConfiguredName);
+      }
+      svc.setCharacteristic(C.ConfiguredName, full);
+    }
+    this.wanted.add(svc);
+    return svc;
+  }
+
+  #bind(svc, char, get, set) {
+    const { HapStatusError, HAPStatus } = this.hap;
+    const c = svc.getCharacteristic(char);
+    c.removeOnGet().removeOnSet();
+    if (get) {
+      c.onGet(() => {
+        this.refreshSoon();
+        if (!this.link.reachable) {
+          throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
+        return get();
+      });
+      this.binds.push({ svc, char, get });
+    }
+    if (set) {
+      c.onSet(async (value) => {
+        if (!this.link.reachable) {
+          throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
+        try {
+          await set(value);
+        } catch (err) {
+          this.log.warn(`${this.name}: the command was not accepted (${err.message}).`);
+          throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
+      });
+    }
+  }
+
+  /** Pushes the current state to HomeKit; a device that dropped off shows "No Response". */
+  refresh() {
+    const { HapStatusError, HAPStatus } = this.hap;
+    const ok = this.link.reachable;
+    if (ok && this.desc?.caps.hkModes.includes(this.link.ac.mode)) {
+      this.accessory.context.lastMode = this.link.ac.mode;
+    }
+    for (const { svc, char, get } of this.binds) {
+      try {
+        svc.updateCharacteristic(char, ok ? get() : new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+      } catch (err) {
+        this.log.debug?.(`${this.name}: ${err.message}`);
+      }
+    }
+  }
+}
+
+function preferred(list) {
+  return list.includes('rangeFull') ? 'rangeFull' : MOVING(list)[0] ?? list[0];
+}
+
+/** HomeKit wants x.y.z; Sensibo gives names like SKY30046. */
+function cleanVersion(v) {
+  const digits = String(v ?? '').match(/\d+/g);
+  return digits ? digits.slice(0, 3).map(Number).join('.') : '1.0.0';
+}

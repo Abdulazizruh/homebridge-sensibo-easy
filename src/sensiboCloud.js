@@ -1,0 +1,104 @@
+import { API_BASE } from './settings.js';
+import { redact } from './redact.js';
+
+/** An error the owner can act on. `kind`: key (wrong or revoked key), busy (asked too often), away (no answer). */
+export class CloudError extends Error {
+  constructor(message, kind, status = 0) {
+    super(message);
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+const POD_FIELDS = '*';
+
+/**
+ * Sensibo's cloud API. One instance per API key. Every call has a time limit and never puts
+ * the key in an error message.
+ */
+export class SensiboCloud {
+  /** @param {string} apiKey @param {{fetch?: typeof fetch, base?: string, timeoutMs?: number}} [options] */
+  constructor(apiKey, options = {}) {
+    this.apiKey = String(apiKey ?? '').trim();
+    this.fetch = options.fetch ?? globalThis.fetch;
+    this.base = options.base ?? API_BASE;
+    this.timeoutMs = options.timeoutMs ?? 15_000;
+  }
+
+  async #call(method, path, body, query = {}) {
+    if (!this.apiKey) {
+      throw new CloudError('No API key yet.', 'key');
+    }
+    const url = new URL(this.base + path);
+    for (const [k, v] of Object.entries(query)) {
+      url.searchParams.set(k, v);
+    }
+    url.searchParams.set('apiKey', this.apiKey);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    let res;
+    try {
+      res = await this.fetch(url, {
+        method,
+        signal: ctrl.signal,
+        headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (err) {
+      throw new CloudError(`Sensibo did not answer (${redact(err?.cause?.code ?? err?.name ?? err?.message, [this.apiKey])}).`, 'away');
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new CloudError('Sensibo refused the API key.', 'key', res.status);
+    }
+    if (res.status === 429) {
+      throw new CloudError('Sensibo is asked too often; waiting.', 'busy', 429);
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch { /* not JSON: handled below */ }
+    if (!res.ok || !data || data.status !== 'success') {
+      const why = data?.reason ?? data?.message ?? data?.failureReason ?? `HTTP ${res.status}`;
+      throw new CloudError(`Sensibo answered: ${redact(why, [this.apiKey])}`, res.status >= 500 ? 'away' : 'refused', res.status);
+    }
+    return data.result;
+  }
+
+  /** Every device of the account with everything about it. */
+  pods() {
+    return this.#call('GET', '/users/me/pods', null, { fields: POD_FIELDS });
+  }
+
+  /** The whole state of the air conditioner in one command (one beep). */
+  setAcState(id, acState) {
+    return this.#call('POST', `/pods/${id}/acStates`, { acState });
+  }
+
+  /** Tell Sensibo the AC is really on or off, without sending it a command. */
+  assumePower(id, currentAcState, on) {
+    return this.#call('PATCH', `/pods/${id}/acStates/on`, { currentAcState, newValue: on, reason: 'StateCorrectionByUser' });
+  }
+
+  setClimateReact(id, enabled) {
+    return this.#call('PUT', `/pods/${id}/smartmode`, { enabled });
+  }
+
+  setPureBoost(id, enabled) {
+    return this.#call('PUT', `/pods/${id}/pureboost`, { enabled });
+  }
+
+  /** A timer that flips the AC's power after some minutes. */
+  setTimer(id, minutesFromNow, acState) {
+    return this.#call('PUT', `/pods/${id}/timer/`, { minutesFromNow, acState });
+  }
+
+  clearTimer(id) {
+    return this.#call('DELETE', `/pods/${id}/timer/`);
+  }
+
+  resetFilter(id) {
+    return this.#call('DELETE', `/pods/${id}/cleanFiltersNotification`);
+  }
+}

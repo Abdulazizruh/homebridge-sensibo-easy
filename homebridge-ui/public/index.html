@@ -1,0 +1,317 @@
+<style>
+  .se-wrap { font-size: 0.92rem; }
+  .se-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .se-head img { width: 52px; height: 52px; border-radius: 12px; display: block; flex: none; }
+  .se-lang { margin-inline-start: auto; }
+  .se-card { border: 1px solid rgba(128,128,128,.3); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .se-card h6 { font-weight: 700; margin-bottom: 8px; }
+  .se-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .se-row input[type=text] { flex: 1 1 160px; min-width: 0; }
+  .se-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; background: rgba(128,128,128,.18); white-space: nowrap; }
+  .se-ok { background: rgba(40,167,69,.2); } .se-warn { background: rgba(255,193,7,.25); } .se-bad { background: rgba(220,53,69,.2); }
+  .se-muted { opacity: .7; }
+  /* A choice to make stands out from the notes around it. */
+  .se-pick, .se-pick:focus { background-color: #fff8db !important; color: #0b57b0 !important; font-weight: 600; border: 2px solid #f1c75a !important; border-radius: 8px; }
+  .se-pick option { color: #0b57b0; background: #fff; }
+  select.se-pick { max-width: 100%; }
+  .se-tick { display: inline-block; font-size: .8rem; font-weight: 600; color: #0b57b0; background: #fff8db; border: 2px solid #f1c75a; border-radius: 6px; padding: 0 6px; margin: 2px 0; }
+  .se-step { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,.15); }
+  .se-step:last-child { border-bottom: 0; }
+  .se-num { flex: 0 0 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .82rem; background: rgba(128,128,128,.2); }
+  .se-qr { background: #fff; border-radius: 8px; padding: 6px; margin: 8px 0; width: 260px; max-width: 100%; } .se-qr svg { display: block; width: 100%; height: auto; }
+  .se-pg { border: 1px solid rgba(43,179,192,.45); background: rgba(43,179,192,.08); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .se-pg-bar { height: 8px; border-radius: 6px; background: rgba(43,179,192,.2); overflow: hidden; margin: 6px 0; }
+  .se-pg-bar > div { height: 100%; border-radius: 6px; background: #2bb3c0; transition: width .5s linear; }
+  .se-pg-steps { display: flex; gap: 4px; font-size: .74rem; }
+  .se-pg-steps > span { flex: 1; text-align: center; padding: 2px; border-radius: 6px; background: rgba(128,128,128,.14); }
+  .se-pg-steps .se-pg-done { background: rgba(40,167,69,.22); }
+  .se-pg-steps .se-pg-now { background: #2bb3c0; color: #fff; font-weight: 700; }
+  .se-spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(43,179,192,.3); border-top-color: #2bb3c0; border-radius: 50%; vertical-align: -2px; animation: se-spin .9s linear infinite; }
+  @keyframes se-spin { to { transform: rotate(360deg); } }
+  .se-found { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.15); }
+  .se-found:last-of-type { border-bottom: 0; }
+  .se-found .se-grow { flex: 1; min-width: 150px; } .se-found input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  .se-group { border: 1px solid rgba(43,179,192,.45); border-radius: 8px; padding: 0 10px 4px; overflow: hidden; margin-top: 10px; }
+  .se-group-title { margin: 0 -10px 4px; padding: 6px 10px; font-weight: 700; color: #157a85; background: rgba(43,179,192,.14); border-bottom: 1px solid rgba(43,179,192,.3); display: flex; justify-content: space-between; }
+  .se-dev { padding: 10px 0; border-bottom: 1px solid rgba(128,128,128,.25); } .se-dev:last-child { border-bottom: 0; }
+  .se-dev-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .se-dev-head .se-grow { flex: 1; min-width: 0; }
+  .se-ico { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .7rem; line-height: 1.2; min-width: 60px; padding: 4px 6px; text-transform: none; }
+  .se-ico svg { width: 18px; height: 18px; flex: none; }
+  .se-inline { border: 2px solid rgba(43,179,192,.55); border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .se-confirm { border: 2px solid #ffc107; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255,193,7,.08); display: grid; gap: 6px; }
+  .se-note { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #856404; border: 1px solid #ffe08a; }
+  .se-safe { background: rgba(40,167,69,.1); border: 1px solid rgba(40,167,69,.35); border-radius: 10px; padding: 8px 10px; font-size: .84rem; }
+  .se-danger { border-color: rgba(220,53,69,.5); }
+  .se-alert-warn { padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #7a5200; border: 1px solid #f1c75a; font-size: .84rem; }
+  .se-way { border-top: 1px solid rgba(128,128,128,.2); padding-top: 10px; margin-top: 10px; }
+  details.se-more > summary { cursor: pointer; font-weight: 700; }
+</style>
+
+<div class="se-wrap" id="se-root">
+  <div class="se-head">
+    <img src="icon.png" alt="">
+    <div><strong>Sensibo Easy</strong><div class="se-muted"><span data-t="subtitle"></span> · <span dir="ltr" id="se-version"></span></div></div>
+    <button class="btn btn-sm btn-outline-secondary se-lang" id="se-lang"></button>
+  </div>
+  <div class="se-card">
+    <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
+    <select class="form-control se-pick" id="se-mode" aria-label="mode"></select>
+    <div class="se-muted mt-2" id="se-mode-note"></div>
+  </div>
+  <div id="se-after-mode" style="display:none">
+    <div class="se-card"><h6><span dir="ltr">2</span> · <span data-t="linkTitle"></span></h6><div id="se-link"></div></div>
+    <div class="se-card" id="se-mine-card" style="display:none"><h6><span dir="ltr">3</span> · <span data-t="mineTitle"></span></h6><div id="se-mine"></div></div>
+    <div class="se-card"><h6 data-t="generalTitle"></h6>
+      <label for="se-look" data-t="lookLabel"></label>
+      <select class="form-control se-pick" id="se-look"></select>
+      <div class="se-muted mt-2" data-t="lookNote"></div>
+    </div>
+    <div class="se-card"><details class="se-more"><summary data-t="moreTitle"></summary>
+      <div class="se-way"><strong data-t="diagTitle"></strong><div class="se-muted" data-t="diagNote"></div>
+        <button class="btn btn-secondary mt-2" id="se-diag" data-t="diagBtn"></button></div>
+      <div class="se-way"><strong data-t="wipeTitle"></strong><div class="se-muted" data-t="wipeNote"></div>
+        <button class="btn btn-outline-danger mt-2" id="se-wipe"></button></div>
+    </details></div>
+  </div>
+  <div class="se-note" id="se-note" style="display:none"></div>
+</div>
+<script>
+(async () => {
+  const T = {
+    en: {
+      subtitle: 'Sensibo devices in Apple Home', modeTitle: 'How your devices are reached', choose: 'Choose…',
+      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback', m_local: 'Local only', later: 'in a coming trial version',
+      n_cloud: 'Every feature of every device. Commands go out at once; a change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app.',
+      linkTitle: 'Link your Sensibo account', linked: 'Linked ✓', unlink: 'Unlink this account',
+      safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
+      step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
+      keyPh: 'API key', bring: 'Bring my devices', bringAgain: 'Bring again (new devices or new abilities)', bringing: 'Bringing…',
+      mineTitle: 'My devices', none: 'The account has no devices yet.', readAt: 'Read from the account',
+      g_ac: 'Air conditioners', g_purifier: 'Air purifiers', g_monitor: 'Air quality monitors',
+      added: 'In HomeKit', notAdded: 'Not added', offline: 'Offline', sensors: 'room sensor(s)',
+      add: 'Add', options: 'Options', rename: 'Rename', remove: 'Remove', removeSure: 'Press again to remove', done: 'Done',
+      shown: 'Shown in HomeKit', shownNote: 'Only what this device reports is listed. Tick what you want to see.', trial: 'trial',
+      timerMin: 'Timer length (minutes)', co2Alert: 'CO2 alert above (ppm)', nameLabel: 'Name in HomeKit',
+      apply: 'Update configuration', addNow: 'Add to HomeKit', confirmQ: 'Apply these changes now?', yes: 'Yes, apply', cancel: 'Cancel',
+      saved: 'Saved. It applies within a few seconds, no restart needed.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
+      generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner (fan speed, swing and modes on one page)', look_thermostat: 'Thermostat (with a separate fan tile)',
+      lookNote: 'Only the look changes. Changing it later makes the Home app set the tile up again.',
+      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Download diagnostics',
+      wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes only this plugin\'s own folder (the key and what was brought). Other plugins are never touched.', wipe: 'Delete data', wipeSure: 'Press again to delete', wiped: 'Deleted.',
+      e_nokey: 'Paste the API key first.', e_badkey: 'Sensibo refused this key. Copy it again from the page.', e_away: 'Sensibo did not answer. Check the internet and try again.',
+      p_fan: 'Fan speed (0 = Auto)', p_swing: 'Swing up-down', p_swingH: 'Swing left-right (switch)', p_dry: 'Dry mode (switch)', p_fanMode: 'Fan only mode (switch)',
+      p_light: 'Light Display (switch)', p_humidity: 'Humidity', p_filter: 'Filter cleaning', p_climateReact: 'Climate React (switch)', p_airQuality: 'Air quality',
+      p_co2: 'CO2', p_motion: 'Room sensor motion', p_occupancy: 'Home / Away', p_timer: 'Timer (switch)', p_sync: 'Sync: correct the on/off state without a command (press)',
+      p_pureBoost: 'Pure Boost', p_temperature: 'Temperature', p_feelsLike: 'Feels-like temperature', p_roomTemp: 'Room sensor temperature',
+    },
+    ar: {
+      subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
+      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة', m_local: 'محلي فقط', later: 'في نسخة تجريبية قادمة',
+      n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال دقيقة، وفورًا عند فتح تطبيق المنزل.',
+      linkTitle: 'اربط حسابك في سينسبو', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
+      safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
+      step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
+      keyPh: 'مفتاح API', bring: 'اسحب أجهزتي', bringAgain: 'اسحب من جديد (أجهزة أو قدرات جديدة)', bringing: 'جارٍ السحب…',
+      mineTitle: 'أجهزتي', none: 'الحساب خالٍ من الأجهزة حتى الآن.', readAt: 'آخر قراءة من الحساب',
+      g_ac: 'المكيفات', g_purifier: 'منقيات الهواء', g_monitor: 'حساسات جودة الهواء',
+      added: 'في HomeKit', notAdded: 'غير مضاف', offline: 'غير متصل', sensors: 'حساس غرفة',
+      add: 'إضافة', options: 'خيارات', rename: 'تسمية', remove: 'إزالة', removeSure: 'اضغط مرة أخرى للإزالة', done: 'تم',
+      shown: 'يظهر في HomeKit', shownNote: 'تُعرض هنا فقط القدرات التي يبلّغ بها هذا الجهاز. اختر ما تريد ظهوره.', trial: 'تجريبي',
+      timerMin: 'مدة المؤقت (بالدقائق)', co2Alert: 'تنبيه ثاني أكسيد الكربون فوق (ppm)', nameLabel: 'الاسم في HomeKit',
+      apply: 'تحديث الإعدادات', addNow: 'أضف إلى HomeKit', confirmQ: 'هل تطبّق هذه التغييرات الآن؟', yes: 'نعم، طبّق', cancel: 'إلغاء',
+      saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
+      generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف (السرعة والتأرجح والأوضاع في صفحة واحدة)', look_thermostat: 'ثرموستات (مع مربع مروحة مستقل)',
+      lookNote: 'يتغير المظهر فقط. تغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
+      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'تنزيل التشخيص',
+      wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يُحذف مجلد هذه الإضافة فقط (المفتاح وما سُحب)، وتبقى الإضافات الأخرى كما هي.', wipe: 'حذف البيانات', wipeSure: 'اضغط مرة أخرى للحذف', wiped: 'تم الحذف.',
+      e_nokey: 'الصق مفتاح API أولًا.', e_badkey: 'رفضت سينسبو هذا المفتاح. انسخه من الصفحة مرة أخرى.', e_away: 'لم تُجب سينسبو. تحقق من الإنترنت وحاول ثانية.',
+      p_fan: 'سرعة المروحة (0 = Auto)', p_swing: 'التأرجح أعلى-أسفل', p_swingH: 'التأرجح يمين-يسار (مفتاح)', p_dry: 'وضع Dry (مفتاح)', p_fanMode: 'وضع المروحة فقط (مفتاح)',
+      p_light: 'Light Display (مفتاح)', p_humidity: 'الرطوبة', p_filter: 'تنظيف الفلتر', p_climateReact: 'Climate React (مفتاح)', p_airQuality: 'جودة الهواء',
+      p_co2: 'ثاني أكسيد الكربون', p_motion: 'حركة حساس الغرفة', p_occupancy: 'في المنزل / خارجه', p_timer: 'المؤقت (مفتاح)', p_sync: 'المزامنة: تصحيح حالة التشغيل دون إرسال أمر (ضغطة)',
+      p_pureBoost: 'Pure Boost', p_temperature: 'الحرارة', p_feelsLike: 'الحرارة المحسوسة', p_roomTemp: 'حرارة حساس الغرفة',
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lang = 'en';
+  try { lang = (localStorage.getItem('se-lang') || (navigator.language || 'en')).startsWith('ar') ? 'ar' : 'en'; } catch { /* stays English */ }
+  const t = (k) => T[lang][k] ?? T.en[k] ?? k;
+
+  let config = (await homebridge.getPluginConfig())[0] ?? { platform: 'SensiboEasy', name: 'Sensibo Easy' };
+  config.platform = 'SensiboEasy';
+  config.name ??= 'Sensibo Easy';
+  config.devices = Array.isArray(config.devices) ? config.devices : [];
+  let status = { linked: false, devices: [], modes: ['cloud', 'hybrid', 'local'], modesReady: ['cloud'], running: false };
+  let busy = false;
+  let open = null; // {id, name, features, timerMinutes, co2Alert, adding, confirm}
+  let removing = null;
+  let wiping = false;
+
+  const entryOf = (id) => config.devices.find((e) => String(e.id) === String(id) && e.enabled !== false);
+  const tick = (d, feats, p) => (typeof feats?.[p.key] === 'boolean' ? feats[p.key] : p.default);
+
+  async function save() {
+    await homebridge.updatePluginConfig([config]);
+    await homebridge.savePluginConfig();
+    homebridge.toast.success(t(status.running ? 'saved' : 'savedFirst'));
+    render();
+  }
+  async function ask(path, payload) {
+    try {
+      status = await homebridge.request(path, payload);
+      return true;
+    } catch (err) {
+      const code = err?.message ?? '';
+      homebridge.toast.error(T[lang][`e_${code}`] ?? T.en[`e_${code}`] ?? String(code));
+      return false;
+    }
+  }
+
+  function renderLink() {
+    if (status.linked) {
+      $('se-link').innerHTML = `<span class="se-pill se-ok">${t('linked')}</span>
+        <div class="se-safe mt-2">${t('safe')}</div>
+        <div class="se-row mt-2"><button class="btn btn-outline-primary" id="se-again" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bringAgain')}</button></div>
+        <div class="mt-2"><a href="#" id="se-unlink">${t('unlink')}</a></div>`;
+      $('se-again').onclick = () => bring('');
+      $('se-unlink').onclick = async (e) => { e.preventDefault(); await ask('/unlink'); render(); };
+      return;
+    }
+    $('se-link').innerHTML = `
+      <div class="se-step"><div class="se-num">1</div><div>${t('step1')}<div><a href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('step1b')}</a></div></div></div>
+      <div class="se-step"><div class="se-num">2</div><div>${t('step2')}</div></div>
+      <div class="se-step"><div class="se-num">3</div><div style="flex:1">${t('step3')}
+        <div class="se-row mt-2"><input type="password" class="form-control" id="se-key" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${t('keyPh')}">
+        <button class="btn btn-primary" id="se-bring" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bring')}</button></div></div></div>
+      <div class="se-safe mt-2">${t('safe')}</div>`;
+    $('se-bring').onclick = () => {
+      const key = $('se-key').value.trim();
+      if (!key) { homebridge.toast.error(t('e_nokey')); return; }
+      bring(key);
+    };
+  }
+  async function bring(apiKey) {
+    busy = true; render();
+    await ask('/bring', { apiKey });
+    busy = false; render();
+  }
+
+  function optionsPanel(d) {
+    const o = open;
+    return `<div class="se-inline">
+      <label class="mb-1"><strong>${t('nameLabel')}</strong></label>
+      <input type="text" class="form-control" id="se-o-name" dir="auto" value="${esc(o.name)}">
+      <div class="mt-2"><strong>${t('shown')}</strong><div class="se-muted">${t('shownNote')}</div>
+      ${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
+      ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
+      ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
+      ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
+        : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
+    </div>`;
+  }
+  function readPanel() {
+    if (!open || !$('se-o-name')) { return; }
+    open.name = $('se-o-name').value.trim();
+    document.querySelectorAll('#se-mine [data-part]').forEach((box) => { open.features[box.dataset.part] = box.checked; });
+    if ($('se-o-timer')) { open.timerMinutes = Math.min(1440, Math.max(1, Number($('se-o-timer').value) || 60)); }
+    if ($('se-o-co2')) { open.co2Alert = Math.min(10000, Math.max(400, Number($('se-o-co2').value) || 1500)); }
+  }
+  function openFor(d, adding) {
+    const e = entryOf(d.id);
+    open = { id: d.id, adding, confirm: false, name: e?.name ?? d.name, features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert };
+    removing = null;
+    render();
+  }
+  async function applyPanel(d) {
+    const entry = { id: d.id, name: open.name || d.name, enabled: true, features: {} };
+    // Only ticks that differ from the device's own defaults are stored, so a later default still reaches it.
+    for (const p of d.parts) {
+      if (typeof open.features[p.key] === 'boolean' && open.features[p.key] !== p.default) { entry.features[p.key] = open.features[p.key]; }
+    }
+    if (open.timerMinutes && open.timerMinutes !== 60) { entry.timerMinutes = open.timerMinutes; }
+    if (open.co2Alert && open.co2Alert !== 1500) { entry.co2Alert = open.co2Alert; }
+    config.devices = config.devices.filter((e) => String(e.id) !== String(d.id)).concat(entry);
+    open = null;
+    await save();
+  }
+
+  function renderMine() {
+    $('se-mine-card').style.display = status.linked || status.devices.length ? '' : 'none';
+    if (!status.devices.length) { $('se-mine').innerHTML = `<div class="se-muted">${t('none')}</div>`; return; }
+    const groups = ['ac', 'purifier', 'monitor'].map((kind) => [kind, status.devices.filter((d) => d.kind === kind)]).filter(([, list]) => list.length);
+    $('se-mine').innerHTML = groups.map(([kind, list]) => `<details class="se-group" open><summary class="se-group-title"><span>${t(`g_${kind}`)}</span><span dir="ltr">${list.length}</span></summary>
+      ${list.map((d) => {
+        const e = entryOf(d.id);
+        return `<div class="se-dev" data-dev="${esc(d.id)}"><div class="se-dev-head">
+          <div class="se-grow"><strong dir="auto">${esc(e?.name ?? d.name)}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}
+            <div class="se-muted"><span dir="ltr">${esc(d.model)}</span>${d.room && d.room !== (e?.name ?? d.name) ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
+          ${e ? `<button class="btn btn-sm btn-outline-secondary se-ico" data-act="options">⚙<span>${t('options')}</span></button>
+                 <button class="btn btn-sm btn-outline-danger se-ico" data-act="remove">✕<span>${t(removing === d.id ? 'removeSure' : 'remove')}</span></button>`
+              : `<button class="btn btn-sm btn-primary" data-act="add">${t('add')}</button>`}
+        </div>${open?.id === d.id ? optionsPanel(d) : ''}</div>`;
+      }).join('')}</details>`).join('')
+      + (status.readAt ? `<div class="se-muted mt-2">${t('readAt')}: <span dir="ltr">${new Date(status.readAt).toLocaleString()}</span></div>` : '');
+    document.querySelectorAll('#se-mine [data-act]').forEach((btn) => {
+      const d = status.devices.find((x) => x.id === btn.closest('[data-dev]').dataset.dev);
+      btn.onclick = async () => {
+        const act = btn.dataset.act;
+        if (act === 'add') { openFor(d, true); }
+        if (act === 'options') { if (open?.id === d.id) { open = null; render(); } else { openFor(d, false); } }
+        if (act === 'remove') {
+          if (removing !== d.id) { removing = d.id; open = null; render(); return; }
+          removing = null;
+          config.devices = config.devices.filter((e) => String(e.id) !== String(d.id));
+          await save();
+        }
+      };
+    });
+    if (open) {
+      const d = status.devices.find((x) => x.id === open.id);
+      if ($('se-o-apply')) { $('se-o-apply').onclick = () => { readPanel(); open.confirm = true; render(); }; }
+      if ($('se-o-yes')) { $('se-o-yes').onclick = () => { readPanel(); applyPanel(d); }; }
+      if ($('se-o-no')) { $('se-o-no').onclick = () => { if (open.confirm) { readPanel(); open.confirm = false; } else { open = null; } render(); }; }
+    }
+  }
+
+  function render() {
+    document.documentElement.setAttribute('lang', lang);
+    $('se-root').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    $('se-lang').textContent = lang === 'ar' ? 'English' : 'العربية';
+    $('se-version').textContent = status.version ? `v${status.version}` : '';
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+    const mode = status.modes.includes(config.mode) ? config.mode : '';
+    $('se-mode').innerHTML = `<option value="" disabled ${mode ? '' : 'selected'}>${t('choose')}</option>` + status.modes.map((m) => {
+      const ready = status.modesReady.includes(m);
+      return `<option value="${m}" ${ready ? '' : 'disabled'} ${m === mode ? 'selected' : ''}>${t(`m_${m}`)}${ready ? '' : ` (${t('later')})`}</option>`;
+    }).join('');
+    $('se-mode-note').textContent = mode ? t(`n_${mode}`) : '';
+    $('se-after-mode').style.display = mode ? '' : 'none';
+    $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
+    $('se-wipe').textContent = t(wiping ? 'wipeSure' : 'wipe');
+    renderLink();
+    renderMine();
+  }
+
+  $('se-lang').onclick = () => { readPanel(); lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('se-lang', lang); } catch { /* not kept */ } render(); };
+  $('se-mode').onchange = async () => { config.mode = $('se-mode').value; await save(); };
+  $('se-look').onchange = async () => { config.look = $('se-look').value; await save(); };
+  $('se-diag').onclick = async () => {
+    try {
+      const { text } = await homebridge.request('/diagnostics', { config });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.download = `sensibo-easy-diagnostics-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+    } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
+  };
+  $('se-wipe').onclick = async () => {
+    if (!wiping) { wiping = true; render(); return; }
+    wiping = false;
+    try { await homebridge.request('/wipe'); homebridge.toast.success(t('wiped')); } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
+    await ask('/status'); render();
+  };
+
+  await ask('/status');
+  render();
+})();
+</script>

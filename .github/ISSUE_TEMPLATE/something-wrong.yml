@@ -1,0 +1,44 @@
+name: Something does not work
+description: A command, a tile or a connection that does not behave as it should. / أمر أو مربع أو اتصال يتصرف بغير ما ينبغي.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before pasting a log, remove the HomeKit setup code (the "Setup Payload" and the boxed number Homebridge prints at start), your Sensibo API key, and any names you prefer to keep private.
+        قبل لصق السجل احذف رمز إقران HomeKit (سطر «Setup Payload» والرقم داخل الإطار) ومفتاح API الخاص بسينسبو وأي أسماء تفضّل إخفاءها.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: "0.1.0-beta.1"
+    validations:
+      required: true
+  - type: input
+    id: homebridge
+    attributes:
+      label: Homebridge version, and how it runs
+      placeholder: "2.5.1 in Docker on a Raspberry Pi"
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of device
+      options: [Sensibo Sky, Sensibo Air, Sensibo Air Pro, Sensibo Pure, Sensibo Elements, Room sensor, More than one]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Air conditioner brand and model
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines of this plugin around that time
+      render: text

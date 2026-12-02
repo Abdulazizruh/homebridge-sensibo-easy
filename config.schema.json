@@ -1,0 +1,55 @@
+{
+  "pluginAlias": "SensiboEasy",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Sensibo devices in Apple Home. Use the form above to paste your API key once and bring your devices.",
+  "footerDisplay": "Unofficial project, not affiliated with Sensibo. Run this plugin as a child bridge.",
+  "schema": {
+    "type": "object",
+    "required": ["name"],
+    "properties": {
+      "name": { "title": "Name", "type": "string", "default": "Sensibo Easy" },
+      "mode": {
+        "title": "How the devices are reached",
+        "type": "string",
+        "description": "Chosen on the settings page.",
+        "oneOf": [
+          { "title": "Through Sensibo's cloud", "enum": ["cloud"] },
+          { "title": "Local first, cloud as a fallback (coming)", "enum": ["hybrid"] },
+          { "title": "Local only (coming)", "enum": ["local"] }
+        ]
+      },
+      "look": {
+        "title": "How an air conditioner looks",
+        "type": "string",
+        "default": "ac",
+        "oneOf": [
+          { "title": "Air conditioner", "enum": ["ac"] },
+          { "title": "Thermostat", "enum": ["thermostat"] }
+        ]
+      },
+      "devices": {
+        "title": "Devices",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "title": "Device ID (filled from the account)", "type": "string", "description": "Stable ID of the device. Do not edit." },
+            "name": { "title": "Name", "type": "string", "description": "Shown in HomeKit exactly as typed." },
+            "enabled": { "title": "Enabled", "type": "boolean", "default": true },
+            "features": {
+              "title": "Shown in HomeKit",
+              "type": "object",
+              "description": "One entry per part of the device (for example fan, swing, dry, light, climateReact). Set on the settings page, where only what the device reports is offered.",
+              "additionalProperties": { "type": "boolean" }
+            },
+            "timerMinutes": { "title": "Timer length (minutes)", "type": "integer", "minimum": 1, "maximum": 1440 },
+            "co2Alert": { "title": "CO2 alert above (ppm)", "type": "integer", "minimum": 400, "maximum": 10000 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+# Publishes to npm when a GitHub release is published.
+# Full releases go to "latest"; pre-releases go to "beta".
+# Signs in to npm by Trusted Publishing; the repository secret NPM_TOKEN is the fallback.
+name: Release
+on:
+  release:
+    types: [published]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install --no-audit --no-fund
+      - run: npm run check && npm test
+      - name: Check tag matches package version
+        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name }}"
+      # The channel follows the kind of release and nothing else: a pre-release goes to "beta", a full
+      # release to "latest". A version number and a release kind that disagree stop the job.
+      - name: Choose npm tag
+        id: tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "$version" in *-*) trial=true ;; *) trial=false ;; esac
+          if [ "$trial" != "${{ github.event.release.prerelease }}" ]; then
+            echo "Version $version and the release's pre-release tick disagree: nothing is published." >&2
+            exit 1
+          fi
+          if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
+      # Trusted Publishing first (no stored secret; needs npm 11.5.1 or later, which Node 24 carries).
+      # Until the package has a trusted publisher on npmjs.com, the NPM_TOKEN secret is used instead.
+      - name: Publish
+        run: |
+          npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }} && exit 0
+          echo "Trusted Publishing did not go through; publishing with NPM_TOKEN." >&2
+          NODE_AUTH_TOKEN="$NPM_TOKEN" npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

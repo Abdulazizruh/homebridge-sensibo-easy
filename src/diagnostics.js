@@ -1,0 +1,29 @@
+import { describePod } from './describe.js';
+import { redact, shortId } from './redact.js';
+import { bridgeRunning, readJson } from './storage.js';
+
+/** A text the owner can attach to a report. No API key, no location, no address, short IDs only. */
+export function buildReport({ paths, version, config }) {
+  const key = readJson(paths.account)?.apiKey ?? null;
+  const pods = readJson(paths.devices)?.pods ?? {};
+  const lines = [
+    `homebridge-sensibo-easy ${version}`,
+    `node ${process.version} on ${process.platform}/${process.arch}`,
+    `bridge running: ${bridgeRunning(paths)}`,
+    `api key saved: ${Boolean(key)}`,
+    `mode: ${config?.mode ?? 'not chosen'}, look: ${config?.look ?? 'ac'}`,
+    `devices in account: ${Object.keys(pods).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
+    '',
+  ];
+  for (const pod of Object.values(pods)) {
+    const d = describePod(pod);
+    const entry = (config?.devices ?? []).find((e) => String(e.id) === d.id);
+    lines.push(`- ${shortId(d.id)} ${d.model} [${pod.productModel}] kind=${d.kind} alive=${pod.connectionStatus?.isAlive} fw=${pod.firmwareVersion ?? '?'}`);
+    lines.push(`  modes=${d.caps.modes.join(',')} fan=${d.caps.fanSteps.join(',')}${d.caps.fanAuto ? '+auto' : ''} swing=${d.caps.swing.join(',')} swingH=${d.caps.swingH.join(',')} light=${d.caps.light.join(',')}`);
+    lines.push(`  temps=${JSON.stringify(d.caps.temps)}`);
+    lines.push(`  state=${JSON.stringify(pod.acState ?? null)}`);
+    lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
+    lines.push(`  parts=${d.parts.map((p) => p.key).join(',')} ticks=${JSON.stringify(entry?.features ?? {})} added=${Boolean(entry && entry.enabled !== false)}`);
+  }
+  return redact(lines.join('\n'), [key]);
+}
