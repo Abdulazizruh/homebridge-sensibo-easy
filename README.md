@@ -59,7 +59,7 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 3. Under **How to connect**, pick a way:
    - **API key** (the official way): the button opens [home.sensibo.com/me/api](https://home.sensibo.com/me/api); create a key, paste it, and press **Bring my devices**.
    - **Email and password** (trial): signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
-   - **HomeKit code only, no account** (trial): for an Air, Air Pro or Pure. Search your network, type the device's HomeKit code (or read it from a photo of its QR code), and press **Link and add**. No Sensibo account is needed; the device carries the basics (power, mode, target and room temperature).
+   - **HomeKit code only, no account** (trial): for an Air, Air Pro or Pure. Search your network, type the device's HomeKit code (or read it from a photo of its QR code), and press **Link and add**. No account needed; basics only (power, mode, temperature). Internet still required.
 
    Once linked, the section folds itself away to keep the page short.
 4. Press **Add** on each device, tick what you want, and confirm.
@@ -72,14 +72,12 @@ You choose one of three ways on the settings page.
 | Way | What it does |
 |---|---|
 | Through Sensibo's cloud | Every feature of every device. A command goes out at once, and a change made on the remote or in the Sensibo app shows within seconds through Sensibo's event stream. |
-| Local first, cloud as a fallback (trial) | Power, cooling or heating mode and temperature go straight to the device on your home network, faster than through the cloud. Everything else comes through the cloud, which also takes over if the local link fails. |
-| Local only (trial) | Nothing is asked of Sensibo. Only linked devices work, with their basics alone. |
+| Local first, cloud as a fallback (trial) | Optional: speeds up commands. Power, mode and temperature go straight to the device; the rest through the cloud. Internet still required. |
+| Local only (trial) | Commands on the home network only; basics only. Internet still required. |
 
 ### The local link
 
-**Its benefit: faster commands.** Power, mode and temperature go straight to the device on your home network instead of through Sensibo's cloud.
-
-> **Internet still needed by the device.** In tests with their internet cut, a Sensibo Air and an Air Pro each accepted every command on the home network (power, mode, temperature) but did not send them to the air conditioner. The local link makes commands faster and keeps them off Sensibo's cloud, but the Sensibo device itself still needs the internet to carry them out. The same happened with the device added to the Home app directly, so this is how Sensibo devices behave, whatever controls them.
+**Optional: it speeds up commands. Internet still required:** Sensibo Air and Air Pro carry out commands only while online (tested with the plugin and with the Home app directly).
 
 Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app), then shows it in Apple Home with this plugin's names and parts.
 
