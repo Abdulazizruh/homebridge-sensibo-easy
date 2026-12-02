@@ -23,6 +23,12 @@ Paste your Sensibo API key once; the plugin brings every device, its name and wh
 - **Honest state.** A device that drops off shows "No Response"; the light never reads as on while the air conditioner is off.
 - **Its own files only.** Everything is kept in `sensibo-easy/` inside the Homebridge storage folder; other plugins are never read or touched. The API key is never written to the log or to `config.json`.
 
+## The settings page
+
+A real setup: five air conditioners (Air and Air Pro), a Pure and an Elements, brought from the account and added with a press each.
+
+<img src="assets/screenshots/settings-page.jpg" width="360" alt="The settings page with the account linked and seven devices added">
+
 ## Devices
 
 | Device | In Apple Home |
