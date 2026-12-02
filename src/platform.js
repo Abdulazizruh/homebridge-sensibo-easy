@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { describePod } from './describe.js';
+import { describePod, nameFor } from './describe.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
 import { LocalLink } from './localLink.js';
@@ -97,6 +97,12 @@ export class SensiboEasyPlatform {
     }
     const key = readJson(this.paths.account)?.apiKey ?? null;
     if (!key) {
+      // Unlinked: nothing of the account stays in use, not the open stream, not the client, not the key in memory.
+      this.stream?.stop();
+      this.stream = null;
+      this.cloud = null;
+      this.key = null;
+      this.devices.forEach((d) => { d.link.cloud = null; });
       this.#once('nokey', () => this.log.info('Open this plugin\'s settings and paste your Sensibo API key to bring your devices.'));
       this.#sync({});
       return;
@@ -149,10 +155,9 @@ export class SensiboEasyPlatform {
       if (!d?.link.pod || !e.measurements) {
         return;
       }
-      const pod = d.link.pod;
-      d.link.apply(e.podId
+      d.link.measured((pod) => (e.podId
         ? { ...pod, motionSensors: (pod.motionSensors ?? []).map((s) => (String(s.id) === String(e.id) ? { ...s, measurements: { ...s.measurements, ...e.measurements } } : s)) }
-        : { ...pod, measurements: { ...pod.measurements, ...e.measurements } });
+        : { ...pod, measurements: { ...pod.measurements, ...e.measurements } }));
     });
     stream.on('changed', async (e) => {
       const d = this.devices.get(String(e.id));
@@ -250,7 +255,7 @@ export class SensiboEasyPlatform {
         continue;
       }
       const desc = describePod(pod ?? d.link.pod);
-      const name = entry.name || desc.name;
+      const name = nameFor(desc, entry);
       if (!d) {
         let accessory = this.cached.get(uuid);
         const isNew = !accessory;

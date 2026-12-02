@@ -109,6 +109,21 @@ export class DeviceLink extends EventEmitter {
     this.emit('change');
   }
 
+  /**
+   * New readings alone (temperature, humidity, a room sensor). They say nothing about the air conditioner's
+   * state, so what is known to be true about it is left exactly as it was.
+   * @param {(pod: object) => object} update returns the device with the new readings in place
+   */
+  measured(update) {
+    if (!this.pod) {
+      return;
+    }
+    const acState = this.pod.acState;
+    this.pod = { ...update(this.pod), acState };
+    this.#overlay();
+    this.emit('change');
+  }
+
   /** The account could not be read this time. */
   missed() {
     this.misses += 1;

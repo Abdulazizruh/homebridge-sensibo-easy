@@ -222,3 +222,46 @@ test('settings kept at Sensibo: only what changed is sent, each answer is report
   await cloud.clearTimer('AIR00001');
   assert.deepEqual(sent.map((s) => `${s[0]} ${s[1]}`), ['PUT /v1/pods/AIR00001/timer/', 'DELETE /v1/pods/AIR00001/timer/']);
 });
+
+test('a reading that arrives while a command travels does not confirm it: a refusal still goes back to the truth', async () => {
+  const cloud = new FakeCloud([pods.air()]);
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  link.apply(pods.air());
+  let refuse;
+  cloud.setAcState = () => new Promise((_, reject) => { refuse = () => reject(new Error('refused')); });
+  const asked = link.setAc({ on: true });
+  await waitFor(() => refuse);
+  link.measured((pod) => ({ ...pod, measurements: { ...pod.measurements, temperature: 27.3 } }));
+  assert.equal(link.pod.measurements.temperature, 27.3);
+  assert.equal(link.ac.on, true, 'still shown as asked while the command travels');
+  refuse();
+  await assert.rejects(asked);
+  assert.equal(link.ac.on, false, 'back to off: the reading did not make the wish true');
+  assert.equal(link.sure.on, false);
+});
+
+test('unlinking the account stops the cloud at once: no stream, no client, no key left in memory', async () => {
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.account, { apiKey: 'KEY-123456789' });
+  const cloud = new FakeCloud([pods.air()]);
+  let reads = 0;
+  const pods0 = cloud.pods.bind(cloud);
+  cloud.pods = async () => { reads += 1; return pods0(); };
+  let stopped = 0;
+  const stream = Object.assign(new EventEmitter(), { up: true, start() { return this; }, stop() { stopped += 1; } });
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIR00001' }] }, api,
+    { createCloud: () => cloud, createStream: () => stream, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+  await platform.start();
+  const link = platform.devices.get('AIR00001').link;
+  writeJson(paths.account, {});
+  await platform.reload();
+  const before = reads;
+  assert.equal(stopped, 1);
+  assert.deepEqual([platform.stream, platform.cloud, platform.key, link.cloud], [null, null, null, null]);
+  await platform.poll();
+  stream.emit('hello', {});
+  await sleep(20);
+  assert.equal(reads, before, 'nothing is read after the account was unlinked');
+  platform.stop();
+});

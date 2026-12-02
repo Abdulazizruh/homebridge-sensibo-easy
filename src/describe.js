@@ -140,6 +140,14 @@ export function describePod(pod) {
 }
 
 /** Whether a part is shown: the owner's tick when there is one, the part's own default otherwise. */
+/**
+ * The name a device goes by. A name the owner typed wins. A saved name that is only the room's name is the
+ * earlier default (the settings page used to save it), so the device's own name applies.
+ */
+export function nameFor(desc, entry) {
+  return entry?.name && entry.name !== desc.room ? entry.name : desc.name;
+}
+
 export function partShown(desc, entry, key) {
   const part = desc.parts.find((p) => p.key === key);
   if (!part) {

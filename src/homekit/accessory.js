@@ -1,4 +1,4 @@
-import { airQualityLevel, partShown } from '../describe.js';
+import { airQualityLevel, nameFor, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
 import { History } from '../history.js';
 
@@ -30,7 +30,7 @@ export class SensiboAccessory {
     this.entry = entry;
     this.binds = [];
     this.wanted = new Set();
-    const name = entry.name || desc.name;
+    const name = nameFor(desc, entry);
     this.renamed = this.accessory.context.name !== name;
     this.accessory.context.name = name;
     this.name = name;

@@ -5,7 +5,7 @@ import { buildReport } from '../src/diagnostics.js';
 import { HapClient } from '../src/hap/client.js';
 import { discover, ownAddresses } from '../src/hap/discover.js';
 import { readShape } from '../src/localLink.js';
-import { SensiboCloud } from '../src/sensiboCloud.js';
+import { SensiboCloud, signIn } from '../src/sensiboCloud.js';
 import { API_KEY_PAGE, MODES, MODES_READY } from '../src/settings.js';
 import { bridgeRunning, ensureDir, pluginPaths, readJson, wipePluginData, writeJson } from '../src/storage.js';
 
@@ -96,6 +96,8 @@ export class UiServer extends HomebridgePluginUiServer {
     return {
       version: PLUGIN_VERSION,
       linked: Boolean(readJson(this.paths.account)?.apiKey),
+      // How the account was linked: 'key' or 'password'. Never the key or the token itself.
+      via: readJson(this.paths.account)?.apiKey ? (readJson(this.paths.account).via ?? 'key') : null,
       running,
       readAt: stored?.at ?? null,
       modes: MODES,
@@ -107,24 +109,40 @@ export class UiServer extends HomebridgePluginUiServer {
     };
   }
 
-  /** Checks the key with Sensibo, keeps it in this plugin's own folder, and brings every device. */
+  /**
+   * Links the account and brings every device. Either an API key, or the account's email and password:
+   * the password is used once to sign in and is kept nowhere; only the token it gives is kept, in this
+   * plugin's own folder, as the key is.
+   */
   async bring(payload) {
-    const typed = String(payload?.apiKey ?? '').trim();
+    let typed = String(payload?.apiKey ?? '').trim();
+    let via = 'key';
+    let until = null;
+    if (!typed && payload?.email && payload?.password) {
+      try {
+        const signed = await (this.signIn ?? signIn)(payload.email, payload.password);
+        typed = signed.credential;
+        until = signed.until;
+        via = 'password';
+      } catch (err) {
+        throw new RequestError(err.kind === 'login' ? 'badlogin' : 'away', { status: 502 });
+      }
+    }
     const apiKey = typed || readJson(this.paths.account)?.apiKey;
     if (!apiKey) {
       throw new RequestError('nokey', { status: 400 });
     }
     let list;
     try {
-      list = await new SensiboCloud(apiKey).pods();
+      list = await (this.makeCloud ? this.makeCloud(apiKey) : new SensiboCloud(apiKey)).pods();
     } catch (err) {
-      throw new RequestError(err.kind === 'key' ? 'badkey' : 'away', { status: 502 });
+      throw new RequestError(err.kind === 'key' ? (/^Bearer /.test(apiKey) ? 'expired' : 'badkey') : 'away', { status: 502 });
     }
     const pods = Object.fromEntries((list ?? []).map((p) => [String(p.id), p]));
     ensureDir(this.paths.credentials);
     writeJson(this.paths.devices, { at: Date.now(), pods });
     if (typed) {
-      writeJson(this.paths.account, { apiKey, at: Date.now() });
+      writeJson(this.paths.account, { apiKey, via, ...(until ? { until } : {}), at: Date.now() });
     }
     return this.status();
   }

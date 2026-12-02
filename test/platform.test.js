@@ -231,3 +231,14 @@ test('"Filter cleaned" is a press: it resets the count at Sensibo and springs ba
   assert.equal(await t.get('AIR00001', 'filterReset', t.C.On), false);
   t.stop();
 });
+
+test('a saved name that is only the room\'s name is the old default: the device takes its new name; a typed name stays', async () => {
+  const air = { ...pods.air(), room: { name: 'Living Door' } };
+  const t = await boot([air], { devices: [{ id: 'AIR00001', name: 'Living Door' }] });
+  assert.equal(t.acc('AIR00001').context.name, 'Living Door AC');
+  assert.equal(t.svc('AIR00001', 'fan').getCharacteristic(t.C.Name).value, 'Living Door AC Fan');
+  t.stop();
+  const mine = await boot([air], { devices: [{ id: 'AIR00001', name: 'Salon' }] });
+  assert.equal(mine.acc('AIR00001').context.name, 'Salon');
+  mine.stop();
+});

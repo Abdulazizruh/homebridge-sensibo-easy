@@ -46,3 +46,23 @@ test('a command the device did not take is a refusal, and the light is changed o
   assert.match(answer.last.url, /\/pods\/A\/acStates\/light$/);
   assert.deepEqual(JSON.parse(answer.last.init.body), { newValue: 'off' });
 });
+
+test('signing in with email and password: sent as a form, the token comes back as a Bearer credential and travels in Authorization', async () => {
+  const { signIn, authHeaders } = await import('../src/sensiboCloud.js');
+  let seen;
+  const ok = async (url, init) => { seen = { url: String(url), init }; return { status: 200, ok: true, json: async () => ({ access_token: 'TOK123', expires_in: 3600 }) }; };
+  const signed = await signIn(' me@example.com ', 'p@ss word', { fetch: ok });
+  assert.equal(signed.credential, 'Bearer TOK123');
+  assert.ok(signed.until > Date.now());
+  assert.equal(seen.url, 'https://home.sensibo.com/o/token/');
+  const form = new URLSearchParams(seen.init.body);
+  assert.deepEqual([form.get('username'), form.get('password'), form.get('grant_type')], ['me@example.com', 'p@ss word', 'password']);
+  assert.ok(!seen.url.includes('p@ss'));
+  await assert.rejects(signIn('a', 'b', { fetch: async () => ({ status: 400, ok: false, json: async () => ({ error: 'invalid_grant' }) }) }), (e) => e.kind === 'login');
+  assert.deepEqual(authHeaders('Bearer TOK123'), { Authorization: 'Bearer TOK123' });
+  assert.deepEqual(authHeaders('abc'), { 'X-Api-Key': 'abc' });
+  const cloud = new SensiboCloud('Bearer TOK123', { fetch: answer(200, { status: 'success', result: [] }) });
+  await cloud.pods();
+  assert.equal(answer.last.init.headers.Authorization, 'Bearer TOK123');
+  assert.equal(answer.last.init.headers['X-Api-Key'], undefined);
+});

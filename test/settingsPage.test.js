@@ -41,3 +41,22 @@ test('diagnostics carry no key, and wiping removes only this plugin\'s folder', 
   assert.deepEqual(wipePluginData(storage), ['sensibo-easy']);
   assert.ok(fs.existsSync(path.join(storage, 'config.json')));
 });
+
+test('linking by email and password keeps the token and how it was linked, never the password', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const storage = tmpDir();
+  const paths = pluginPaths(storage);
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  ui.signIn = async (email, password) => {
+    if (password !== 'right') { throw Object.assign(new Error('no'), { kind: 'login' }); }
+    return { credential: 'Bearer TOK123', until: 9_999_999_999_999 };
+  };
+  ui.makeCloud = () => ({ pods: async () => [pods.air()] });
+  await assert.rejects(ui.bring({ email: 'me@example.com', password: 'wrong' }), (e) => e.message === 'badlogin');
+  const status = await ui.bring({ email: 'me@example.com', password: 'right' });
+  assert.deepEqual([status.linked, status.via, status.devices.length], [true, 'password', 1]);
+  const kept = fs.readFileSync(paths.account, 'utf8');
+  assert.ok(kept.includes('Bearer TOK123') && !kept.includes('right') && !kept.includes('me@example.com'));
+  assert.ok(!JSON.stringify(status).includes('TOK123'));
+});

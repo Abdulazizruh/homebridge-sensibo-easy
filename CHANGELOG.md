@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.11
+
+- The new names now reach devices added earlier: a saved name that is only the room's name was the old default, so the device takes its new name ("Living Door AC") and every part inside follows ("Living Door AC Fan"). A name you typed yourself stays.
+- "How to connect" is folded once the account is linked, and offers the ways to connect: API key (the official way), or email and password (trial; the password is used once and kept nowhere, only the sign-in token is kept). Linking by HomeKit code alone, without an account, is listed as coming.
+- Each device shows whether it is linked on the home network, supports a local link, or is cloud only.
+- A reading that arrives while a command is on its way no longer confirms that command: if Sensibo refuses it, the tile goes back to the truth.
+- Unlinking the account stops everything at once: the live stream, the cloud client and the key in memory.
+
 ## 0.1.0-beta.10
 
 - Devices are named as the Sensibo app names them: the room's name followed by what the device is ("Living Door AC", "Bed Pure", "Bed Elements"). A name set in the device's Options still wins.

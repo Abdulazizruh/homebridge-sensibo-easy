@@ -24,6 +24,55 @@ function taken(result) {
   return result;
 }
 
+/**
+ * How a credential travels. An API key goes in Sensibo's own header; a sign-in token (kept as
+ * "Bearer …") goes the way Sensibo's apps send theirs. Neither is ever put in an address.
+ */
+export function authHeaders(credential) {
+  return /^Bearer /.test(credential) ? { Authorization: credential } : { 'X-Api-Key': credential };
+}
+
+const SIGN_IN_URL = 'https://home.sensibo.com/o/token/';
+// The public client id of Sensibo's own apps, as other open-source integrations use it. Not a secret.
+const SIGN_IN_CLIENT = 'bcrEwCG2mZTvm1vFJOD51DNdJHEaRemMitH1gCWc';
+
+/**
+ * Signs in with the account's email and password, the way Sensibo's apps do. Sensibo documents API keys
+ * only, so this way may stop working if Sensibo changes it. The password is used for this one request
+ * and kept nowhere; what comes back is a token.
+ * @returns {Promise<{credential: string, until: number|null}>}
+ */
+export async function signIn(email, password, options = {}) {
+  const doFetch = options.fetch ?? globalThis.fetch;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), options.timeoutMs ?? 15_000);
+  let res;
+  try {
+    res = await doFetch(SIGN_IN_URL, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams({ username: String(email).trim(), password: String(password), grant_type: 'password', client_id: SIGN_IN_CLIENT, scope: 'read write' }).toString(),
+    });
+  } catch {
+    throw new CloudError('Sensibo did not answer the sign-in.', 'away');
+  } finally {
+    clearTimeout(timer);
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch { /* handled below */ }
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    throw new CloudError('Sensibo did not accept the email and password.', 'login', res.status);
+  }
+  if (!res.ok || !data?.access_token) {
+    throw new CloudError(`Sensibo's sign-in answered HTTP ${res.status}.`, res.status === 429 ? 'busy' : 'away', res.status);
+  }
+  const seconds = Number(data.expires_in);
+  return { credential: `Bearer ${data.access_token}`, until: Number.isFinite(seconds) && seconds > 0 ? Date.now() + seconds * 1000 : null };
+}
+
 export class SensiboCloud {
   /** @param {string} apiKey @param {{fetch?: typeof fetch, base?: string, timeoutMs?: number}} [options] */
   constructor(apiKey, options = {}) {
@@ -50,11 +99,11 @@ export class SensiboCloud {
         method,
         signal: ctrl.signal,
         // The key travels in a header, as Sensibo recommends, so it never appears in an address.
-        headers: { 'X-Api-Key': this.apiKey, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        headers: { ...authHeaders(this.apiKey), Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
-      throw new CloudError(`Sensibo did not answer (${redact(err?.cause?.code ?? err?.name ?? err?.message, [this.apiKey])}).`, 'away');
+      throw new CloudError(`Sensibo did not answer (${redact(err?.cause?.code ?? err?.name ?? err?.message, [this.apiKey, this.apiKey.replace(/^Bearer /, '')])}).`, 'away');
     } finally {
       clearTimeout(timer);
     }
@@ -72,7 +121,7 @@ export class SensiboCloud {
     } catch { /* not JSON: handled below */ }
     if (!res.ok || !data || data.status !== 'success') {
       const why = data?.reason ?? data?.message ?? data?.failureReason ?? `HTTP ${res.status}`;
-      throw new CloudError(`Sensibo answered: ${redact(why, [this.apiKey])}`, res.status >= 500 ? 'away' : 'refused', res.status);
+      throw new CloudError(`Sensibo answered: ${redact(why, [this.apiKey, this.apiKey.replace(/^Bearer /, '')])}`, res.status >= 500 ? 'away' : 'refused', res.status);
     }
     return data.result;
   }

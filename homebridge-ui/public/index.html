@@ -4,6 +4,7 @@
   .se-head img { width: 52px; height: 52px; border-radius: 12px; display: block; flex: none; }
   .se-lang { margin-inline-start: auto; }
   .se-card { border: 1px solid rgba(128,128,128,.3); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .se-pill.se-way-pill { background: rgba(55,138,221,.15); color: #185FA5; }
   .se-card h6 { font-weight: 700; margin-bottom: 8px; }
   .se-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .se-row input[type=text] { flex: 1 1 160px; min-width: 0; }
@@ -59,7 +60,7 @@
     <div class="se-muted mt-2" id="se-mode-note"></div>
   </div>
   <div id="se-after-mode" style="display:none">
-    <div class="se-card"><h6><span dir="ltr">2</span> · <span data-t="linkTitle"></span></h6><div id="se-link"></div></div>
+    <div class="se-card"><details class="se-more" id="se-link-fold"><summary><strong><span dir="ltr">2</span> · <span data-t="linkTitle"></span></strong> <span id="se-link-sum"></span></summary><div id="se-link" class="mt-2"></div></details></div>
     <div class="se-card" id="se-mine-card" style="display:none"><h6><span dir="ltr">3</span> · <span data-t="mineTitle"></span></h6><div id="se-mine"></div></div>
     <div class="se-card"><h6 data-t="generalTitle"></h6>
       <label for="se-look" data-t="lookLabel"></label>
@@ -92,7 +93,7 @@
       l_pick: 'Which one is this device?', l_mine: 'This device, found on the network', l_unsure: 'None of these was recognised as this device by its address. Compare the name with "Accessory name" in the Sensibo app before linking.', l_looked: 'Looked for', l_notSeen: 'It is not announcing itself on the network. In the Sensibo app open this device, then Apple HomeKit, and check that "Accessory name" there is the same name; then unplug the Sensibo device, plug it back in, and search again as soon as it is back online: it is ready for linking after it restarts, and that readiness closes after a while. It must be on the same network as Homebridge and not added to the Home app.', l_others: 'Seen on the network and belonging to other devices of yours', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
       l_only: 'Not available for this model: it carries no HomeKit.',
       e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.', e_otherDevice: 'That one is another of your devices. Open that device and link it there.',
-      linkTitle: 'Link your Sensibo account', linked: 'Linked ✓', unlink: 'Unlink this account',
+      linkTitle: 'How to connect', notLinked: 'not linked yet', via_key: 'API key', via_password: 'Email and password', w_pick: 'Way to connect', w_key: 'API key (the official way)', w_password: 'Email and password (trial)', w_homekit: 'HomeKit code only, no account (coming)', pw_note: 'Signs in the way the Sensibo app does. Sensibo documents API keys only, so this way may stop working one day. Your password is used once and kept nowhere; only the sign-in token is kept, in this plugin\'s own folder.', pw_email: 'Email', pw_password: 'Password', pw_go: 'Sign in and bring my devices', safePw: 'The sign-in token is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file, and the password is kept nowhere.', hk_note: 'Not built yet. For now: bring your devices with the account once, then link each device on the home network from its Options; after that "Local only" needs no internet.', b_local: 'Supports local link', b_cloud: 'Cloud only', e_badlogin: 'Sensibo did not accept the email and password.', e_expired: 'The sign-in has ended. Sign in again.', e_nologin: 'Type the email and the password.', linked: 'Linked ✓', unlink: 'Unlink this account',
       safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
       step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', keyLink: 'Open Sensibo\'s API key page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
       keyPh: 'API key', bring: 'Bring my devices', bringAgain: 'Bring again (new devices or new abilities)', bringing: 'Bringing…',
@@ -133,7 +134,7 @@
       l_pick: 'أي واحد هو هذا الجهاز؟', l_mine: 'هذا الجهاز كما ظهر في الشبكة', l_unsure: 'لم يُعرف أيٌّ من هذه بأنه هذا الجهاز من عنوانه. قارن الاسم بما يظهر تحت «Accessory name» في تطبيق سينسبو قبل الربط.', l_looked: 'بحثنا عن', l_notSeen: 'لم يعلن الجهاز عن نفسه في الشبكة. افتح هذا الجهاز في تطبيق سينسبو ثم Apple HomeKit، وتأكد أن «Accessory name» هناك هو الاسم نفسه، ثم افصل جهاز سينسبو عن الكهرباء وأعد وصله، وابحث من جديد فور عودته للاتصال: الجهاز يكون جاهزًا للربط بعد إعادة تشغيله، وتُقفل هذه الجاهزية إذا طال الوقت. يلزم أن يكون على شبكة Homebridge نفسها وغير مضاف إلى تطبيق المنزل.', l_others: 'ظهرت في الشبكة وتخص أجهزة أخرى لك', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
       l_only: 'غير متاح لهذا الموديل، فهو بلا HomeKit.',
       e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.', e_otherDevice: 'ذاك جهاز آخر من أجهزتك. افتح ذلك الجهاز واربطه من هناك.',
-      linkTitle: 'اربط حسابك في سينسبو', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
+      linkTitle: 'طريقة الاتصال', notLinked: 'لم يُربط بعد', via_key: 'مفتاح API', via_password: 'البريد وكلمة المرور', w_pick: 'طريقة الربط', w_key: 'مفتاح API (الطريقة الرسمية)', w_password: 'البريد وكلمة المرور (تجريبي)', w_homekit: 'رمز HomeKit فقط بدون حساب (قريبًا)', pw_note: 'يسجّل الدخول بطريقة تطبيق سينسبو. سينسبو توثّق مفتاح API فقط، فقد تتوقف هذه الطريقة يومًا. تُستعمل كلمة المرور مرة واحدة ولا تُحفظ في أي مكان؛ يُحفظ رمز الدخول فقط في مجلد الإضافة.', pw_email: 'البريد', pw_password: 'كلمة المرور', pw_go: 'سجّل الدخول واجلب أجهزتي', safePw: 'رمز الدخول محفوظ في مجلد الإضافة على Homebridge. لن يُكتب في السجل أو في ملف الإعدادات، وكلمة المرور غير محفوظة في أي مكان.', hk_note: 'لم تُبنَ بعد. حاليًّا: اجلب أجهزتك بالحساب مرة واحدة، ثم اربط كل جهاز على الشبكة المنزلية من خياراته؛ بعدها يعمل وضع «محلي فقط» بدون إنترنت.', b_local: 'يدعم الربط المحلي', b_cloud: 'سحابة فقط', e_badlogin: 'لم تقبل سينسبو البريد وكلمة المرور.', e_expired: 'انتهى تسجيل الدخول. سجّل الدخول من جديد.', e_nologin: 'اكتب البريد وكلمة المرور.', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
       safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
       step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', keyLink: 'افتح صفحة مفتاح API في سينسبو', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
       keyPh: 'مفتاح API', bring: 'اسحب أجهزتي', bringAgain: 'اسحب من جديد (أجهزة أو قدرات جديدة)', bringing: 'جارٍ السحب…',
@@ -177,6 +178,8 @@
   let removing = null;
   let wiping = false;
   let sending = false;
+  let way = null; // the way to connect shown in section 2
+  let foldSet = false;
   let scan = null; // {busy, found, linkedElsewhere, linking, unlinkSure}
 
   const entryOf = (id) => config.devices.find((e) => String(e.id) === String(id) && e.enabled !== false);
@@ -199,34 +202,61 @@
     }
   }
 
+  // A name typed by the owner wins; a saved name that is only the room's name is the old default, not a choice.
+  const nameOf = (e, d) => (e?.name && e.name !== d.room ? e.name : d.name);
+
   function renderLink() {
-    if (status.linked) {
-      $('se-link').innerHTML = `<span class="se-pill se-ok">${t('linked')}</span>
-        <div class="se-safe mt-2">${t('safe')}</div>
-        <div class="se-row mt-2"><button class="btn btn-outline-primary" id="se-again" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bringAgain')}</button></div>
-        <div class="mt-2"><a class="btn btn-sm btn-outline-secondary" href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div>
+    // Folded once the account is linked, so the page stays short; open while there is something to do here.
+    if (!foldSet) { $('se-link-fold').open = !status.linked; foldSet = true; }
+    way ??= status.via ?? 'key';
+    $('se-link-sum').innerHTML = status.linked ? `<span class="se-pill se-ok">${t(`via_${status.via ?? 'key'}`)} ✓</span>` : `<span class="se-pill">${t('notLinked')}</span>`;
+    const keyPage = esc(status.keyPage ?? 'https://home.sensibo.com/me/api');
+    const spin = (label) => (busy ? `<span class="se-spin"></span> ${t('bringing')}` : t(label));
+    let body;
+    if (status.linked && way === (status.via ?? 'key')) {
+      body = `<span class="se-pill se-ok">${t('linked')}</span>
+        <div class="se-safe mt-2">${t(status.via === 'password' ? 'safePw' : 'safe')}</div>
+        <div class="se-row mt-2"><button class="btn btn-outline-primary" id="se-again" ${busy ? 'disabled' : ''}>${spin('bringAgain')}</button></div>
+        ${status.via === 'password' ? '' : `<div class="mt-2"><a class="btn btn-sm btn-outline-secondary" href="${keyPage}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div>`}
         <div class="mt-2"><a href="#" id="se-unlink">${t('unlink')}</a></div>`;
-      $('se-again').onclick = () => bring('');
-      $('se-unlink').onclick = async (e) => { e.preventDefault(); await ask('/unlink'); render(); };
-      return;
+    } else if (way === 'password') {
+      body = `<div class="se-muted">${t('pw_note')}</div>
+        <div class="mt-2"><label class="mb-1" for="se-email">${t('pw_email')}</label><input type="email" class="form-control" id="se-email" dir="ltr" autocomplete="username" spellcheck="false" placeholder="name@example.com"></div>
+        <div class="mt-2"><label class="mb-1" for="se-pass">${t('pw_password')}</label><input type="password" class="form-control" id="se-pass" dir="ltr" autocomplete="current-password"></div>
+        <div class="mt-2"><button class="btn btn-primary" id="se-signin" ${busy ? 'disabled' : ''}>${spin('pw_go')}</button></div>`;
+    } else if (way === 'homekit') {
+      body = `<div class="se-muted">${t('hk_note')}</div>`;
+    } else {
+      body = `<div class="se-step"><div class="se-num">1</div><div>${t('step1')}<div class="mt-1"><a class="btn btn-sm btn-outline-primary" href="${keyPage}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div></div></div>
+        <div class="se-step"><div class="se-num">2</div><div>${t('step2')}</div></div>
+        <div class="se-step"><div class="se-num">3</div><div style="flex:1">${t('step3')}
+          <div class="se-row mt-2"><input type="password" class="form-control" id="se-key" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${t('keyPh')}">
+          <button class="btn btn-primary" id="se-bring" ${busy ? 'disabled' : ''}>${spin('bring')}</button></div></div></div>
+        <div class="se-safe mt-2">${t('safe')}</div>`;
     }
-    $('se-link').innerHTML = `
-      <div class="se-step"><div class="se-num">1</div><div>${t('step1')}<div class="mt-1"><a class="btn btn-sm btn-outline-primary" href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div></div></div>
-      <div class="se-step"><div class="se-num">2</div><div>${t('step2')}</div></div>
-      <div class="se-step"><div class="se-num">3</div><div style="flex:1">${t('step3')}
-        <div class="se-row mt-2"><input type="password" class="form-control" id="se-key" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${t('keyPh')}">
-        <button class="btn btn-primary" id="se-bring" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bring')}</button></div></div></div>
-      <div class="se-safe mt-2">${t('safe')}</div>`;
-    $('se-bring').onclick = () => {
+    $('se-link').innerHTML = `<label class="mb-1" for="se-way">${t('w_pick')}</label>
+      <select class="form-control mb-2" id="se-way">${['key', 'password', 'homekit'].map((w) => `<option value="${w}" ${w === way ? 'selected' : ''}>${t(`w_${w}`)}</option>`).join('')}</select>${body}`;
+    $('se-way').onchange = () => { way = $('se-way').value; renderLink(); };
+    if ($('se-again')) { $('se-again').onclick = () => bring({}); }
+    if ($('se-unlink')) { $('se-unlink').onclick = async (e) => { e.preventDefault(); await ask('/unlink'); way = null; render(); }; }
+    if ($('se-bring')) { $('se-bring').onclick = () => {
       const key = $('se-key').value.trim();
       if (!key) { homebridge.toast.error(t('e_nokey')); return; }
-      bring(key);
-    };
+      bring({ apiKey: key });
+    }; }
+    if ($('se-signin')) { $('se-signin').onclick = () => {
+      const email = $('se-email').value.trim();
+      const password = $('se-pass').value;
+      if (!email || !password) { homebridge.toast.error(t('e_nologin')); return; }
+      bring({ email, password });
+    }; }
   }
-  async function bring(apiKey) {
+  async function bring(payload) {
     busy = true; render();
-    await ask('/bring', { apiKey });
-    busy = false; render();
+    const ok = await ask('/bring', payload);
+    busy = false;
+    if (ok && (payload.apiKey || payload.email)) { way = null; }
+    render();
   }
 
   function optionsPanel(d) {
@@ -379,13 +409,13 @@
   }
   function openFor(d, adding) {
     const e = entryOf(d.id);
-    open = { id: d.id, adding, confirm: false, name: e?.name ?? d.name, features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert };
+    open = { id: d.id, adding, confirm: false, name: nameOf(e, d), features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert };
     removing = null;
     scan = null;
     render();
   }
   async function applyPanel(d) {
-    const entry = { id: d.id, name: open.name || d.name, enabled: true, features: {} };
+    const entry = { id: d.id, ...(open.name && open.name !== d.name && open.name !== d.room ? { name: open.name } : {}), enabled: true, features: {} };
     // Only ticks that differ from the device's own defaults are stored, so a later default still reaches it.
     for (const p of d.parts) {
       if (typeof open.features[p.key] === 'boolean' && open.features[p.key] !== p.default) { entry.features[p.key] = open.features[p.key]; }
@@ -405,8 +435,8 @@
       ${list.map((d) => {
         const e = entryOf(d.id);
         return `<div class="se-dev" data-dev="${esc(d.id)}"><div class="se-dev-head">
-          <div class="se-grow"><strong dir="auto">${esc(e?.name ?? d.name)}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}${status.local?.[d.id] && (config.mode ?? 'cloud') !== 'cloud' ? ` <span class="se-pill se-ok">${t('l_linked')}</span>` : ''}
-            <div class="se-muted"><span dir="ltr">${esc(d.model)}</span>${d.room && d.room !== (e?.name ?? d.name) ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
+          <div class="se-grow"><strong dir="auto">${esc(nameOf(e, d))}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}${status.local?.[d.id] ? ` <span class="se-pill se-ok">${t('l_linked')}</span>` : d.kind === 'monitor' ? ` <span class="se-pill">${t('b_cloud')}</span>` : d.homekit ? ` <span class="se-pill se-way-pill">${t('b_local')}</span>` : ''}
+            <div class="se-muted"><span dir="ltr">${esc(d.model)}</span>${d.room && d.room !== nameOf(e, d) ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
           ${e ? `<button class="btn btn-sm btn-outline-secondary se-ico" data-act="options">⚙<span>${t('options')}</span></button>
                  <button class="btn btn-sm btn-outline-danger se-ico" data-act="remove">✕<span>${t(removing === d.id ? 'removeSure' : 'remove')}</span></button>`
               : `<button class="btn btn-sm btn-primary" data-act="add">${t('add')}</button>`}

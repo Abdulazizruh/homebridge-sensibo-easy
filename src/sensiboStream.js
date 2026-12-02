@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { authHeaders } from './sensiboCloud.js';
 import { API_BASE } from './settings.js';
 
 const MAX_WAIT_MS = 5 * 60_000;
@@ -54,7 +55,7 @@ export class SensiboStream extends EventEmitter {
     this.ctrl = new AbortController();
     try {
       const res = await this.fetch(`${this.base}/stream`, {
-        headers: { 'X-Api-Key': this.apiKey, Accept: 'text/event-stream' },
+        headers: { ...authHeaders(this.apiKey), Accept: 'text/event-stream' },
         signal: this.ctrl.signal,
       });
       if (res.status === 401 || res.status === 403) {
