@@ -84,13 +84,15 @@ Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such
 **Linking a device, step by step.** A Sensibo device can be linked only while it is in pairing mode, which it enters for a short while after it restarts.
 
 1. **Restart the device:** unplug the Sensibo, plug it back in, and wait until it is online again. It is now in pairing mode.
-2. **Get its code from the Sensibo app:** open the device, then its settings, then **Apple HomeKit**. The page shows the **Accessory name** (for example `Sensibo-414C70`), the **Setup code** (8 digits) and a QR code.
+2. **Get its code from the Sensibo app:** open the device, then its settings, then **Apple HomeKit**. The page shows the **Accessory name** (for example `Sensibo-A1B2C3`), the **Setup code** (8 digits) and a QR code.
+
+   <img src="assets/screenshots/homekit-code.jpg" width="240" alt="The Sensibo app's Apple HomeKit page: accessory name, setup code and QR code (hidden here)">
 3. **Link it in the plugin:** under the device's **Options** (or under **How to connect → HomeKit code only**), press **Search my network**. The device shows with the same name as **Accessory name**; each device's Options offer only that device, recognised by its address.
 4. **Type the code**, or press **Read the code with the camera** and take a photo of the QR code, then press **Link**.
 
 Do steps 3 and 4 soon after the restart: pairing mode closes after a while. If the device is not found, restart it again and search as soon as it is online.
 
-- Each device in the list shows **Linked on the home network**, **Supports local link**, or **Cloud only**.
+- Each device in the list shows **home network** (linked), **Supports local link**, or **Cloud only**.
 - A HomeKit device accepts one controller. Link it here **or** add it to the Home app directly, not both.
 - Sensibo Sky and Elements carry no HomeKit, so they are reached through the cloud.
 - Fan speed, swing, Climate React, filter and air quality always need the cloud.
