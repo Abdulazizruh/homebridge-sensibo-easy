@@ -76,6 +76,7 @@ export class SensiboEasyPlatform {
 
   stop() {
     this.stopping = true;
+    clearTimeout(this.beatTimer);
     this.timers.forEach((t) => clearInterval(t));
     this.unwatch?.();
     this.devices.forEach((d) => d.local?.stop());
@@ -285,6 +286,7 @@ export class SensiboEasyPlatform {
         }
         const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode, speed: () => this.speed });
         link.pod = pod;
+        link.on('change', () => this.#beatSoon());
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
           t.unref?.();
@@ -388,8 +390,27 @@ export class SensiboEasyPlatform {
         offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
         routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])),
-        speed: this.speed?.report() ?? null, liveOptions: true });
+        speed: this.speed?.report() ?? null, liveOptions: true,
+        // A short state per device for the settings page's list: on or off, mode, set and room temperature.
+        states: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => {
+          const ac = d.link.ac;
+          return [id, { on: Boolean(ac.on), mode: ac.mode ?? null, target: ac.targetTemperature ?? null, unit: ac.temperatureUnit ?? 'C', temp: d.link.pod.measurements?.temperature ?? null }];
+        })) });
     } catch { /* the next beat tries again */ }
+  }
+
+  /** A heartbeat a few seconds after a change, so the settings page shows the device as it is now. */
+  #beatSoon() {
+    if (this.beatTimer || this.stopping) {
+      return;
+    }
+    this.beatTimer = setTimeout(() => {
+      this.beatTimer = null;
+      if (!this.stopping) {
+        this.#beat();
+      }
+    }, 3000);
+    this.beatTimer.unref?.();
   }
 
   #every(ms, fn) {

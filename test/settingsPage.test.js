@@ -24,9 +24,12 @@ test('the settings page has every text in both languages, and a label for every 
   }
 });
 
-test('the page shows a device without its state or location', () => {
+test('the page shows a device without its location, and its state only as the bridge shows it', () => {
   const v = deviceView(pods.air());
-  assert.deepEqual(Object.keys(v).sort(), ['alive', 'expect', 'hkOnly', 'homekit', 'id', 'kind', 'model', 'name', 'parts', 'room', 'sensors', 'settings']);
+  assert.deepEqual(Object.keys(v).sort(), ['alive', 'expect', 'hkOnly', 'homekit', 'id', 'kind', 'model', 'name', 'now', 'parts', 'room', 'sensors', 'settings']);
+  assert.equal(v.now, null, 'nothing from the account\'s copy, which may be old');
+  const live = deviceView(pods.air(), true, { on: true, mode: 'cool', target: 22, unit: 'C', temp: 25.5 });
+  assert.deepEqual(live.now, { on: true, mode: 'cool', target: 22, unit: 'C', temp: 25.5 });
 });
 
 test('diagnostics carry no key, and wiping removes only this plugin\'s folder', () => {

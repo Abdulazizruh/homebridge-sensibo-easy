@@ -52,12 +52,14 @@ export function pickDevices(all, taken, mine) {
 }
 
 /** What the settings page shows for one device. */
-export function deviceView(pod, reachable) {
+export function deviceView(pod, reachable, now = null) {
   const d = describePod(pod);
   return {
     id: d.id, kind: d.kind, model: d.model, name: d.name, room: d.room, parts: d.parts,
     sensors: d.sensors.length,
     alive: reachable ?? pod.connectionStatus?.isAlive !== false,
+    // As the bridge last showed it: on or off, mode, set and room temperature. Null while the bridge has not read it.
+    now,
     // What can be set at Sensibo itself from this page.
     settings: {
       calTemp: Number(pod.sensorsCalibration?.temperature) || 0,
@@ -109,7 +111,7 @@ export class UiServer extends HomebridgePluginUiServer {
       modes: MODES,
       modesReady: MODES_READY,
       keyPage: API_KEY_PAGE,
-      devices: [...Object.values(stored?.pods ?? {}), ...Object.values(readJson(this.paths.homekit)?.pods ?? {})].map((pod) => deviceView(pod, live[String(pod.id)])),
+      devices: [...Object.values(stored?.pods ?? {}), ...Object.values(readJson(this.paths.homekit)?.pods ?? {})].map((pod) => deviceView(pod, live[String(pod.id)], beat.states?.[String(pod.id)] ?? null)),
       // Which devices are linked on the home network, and whether that link answers now. Never the keys.
       local: Object.fromEntries(Object.entries(records).map(([id, r]) => [id, { name: r.name ?? r.hapId, ready: beat.local?.[id] ?? null }])),
     };

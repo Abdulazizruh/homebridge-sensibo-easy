@@ -46,23 +46,70 @@
   .se-alert-warn { padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #7a5200; border: 1px solid #f1c75a; font-size: .84rem; }
   .se-way { border-top: 1px solid rgba(128,128,128,.2); padding-top: 10px; margin-top: 10px; }
   details.se-more > summary { cursor: pointer; font-weight: 700; }
+  /* The look of the Samsung plugin's page, in this plugin's teal. */
+  .se-logo { position: relative; flex: none; }
+  .se-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+  .se-badges .se-pill { font-size: .82rem; padding: 2px 10px; }
+  .se-st { margin-bottom: 12px; }
+  .se-st > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.3); border-radius: 10px; }
+  .se-st > summary::-webkit-details-marker, .se-sec > summary::-webkit-details-marker { display: none; }
+  .se-st > summary .se-st-head { flex: 1; } .se-st > summary .se-st-head strong { display: block; font-size: 1rem; } .se-st > summary .se-st-head small { display: block; opacity: .75; }
+  .se-st > summary svg, .se-sec > summary svg, .se-exp svg { width: 18px; height: 18px; flex: none; transition: transform .15s; }
+  .se-st[open] > summary .se-arrow { transform: rotate(180deg); }
+  .se-st[open] > summary { border-radius: 10px 10px 0 0; border-bottom-color: transparent; }
+  .se-st-body { border: 1px solid rgba(128,128,128,.3); border-top: 0; border-radius: 0 0 10px 10px; padding: 4px 14px 12px; }
+  .se-st-body .se-sub { padding-top: 10px; } .se-st-body .se-sub + .se-sub { border-top: 1px solid rgba(128,128,128,.2); margin-top: 10px; }
+  .se-st-body h6 { font-weight: 700; margin-bottom: 8px; }
+  .se-sec { border: 1px solid rgba(43,179,192,.45); border-radius: 8px; overflow: hidden; margin-top: 10px; }
+  .se-sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 700; color: #157a85; background: rgba(43,179,192,.14); }
+  .se-sec > summary span { flex: 1; } .se-sec > summary small { font-weight: 400; white-space: nowrap; }
+  .se-sec:not([open]) > summary .se-arrow { transform: rotate(-90deg); } [dir="rtl"] .se-sec:not([open]) > summary .se-arrow { transform: rotate(90deg); }
+  .se-sec-body { padding: 0 10px; }
+  /* One line on a wide screen: name and room temperature, then the pills, then the button. On a phone the
+     button keeps its own column on the side, and the pills go under the name. */
+  .se-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; }
+  .se-who { display: flex; align-items: baseline; gap: 10px; min-width: 0; } .se-who .se-name { flex: 1; min-width: 0; font-size: 1rem; }
+  .se-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  @media (max-width: 600px) {
+    .se-line { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+    .se-who { grid-column: 1; grid-row: 1; } .se-tags { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+    .se-line > .btn { grid-column: 2; grid-row: 1 / span 2; }
+  }
+  .se-temp { opacity: .75; font-variant-numeric: tabular-nums; }
+  .se-now { background: #e3f4f6; color: #0f6e78; } .se-off { background: rgba(128,128,128,.16); }
+  .se-exp { width: 44px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  [dir="rtl"] .se-exp[aria-expanded="false"] svg { transform: scaleX(-1); } .se-exp[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .se-dev.se-open { background: rgba(43,179,192,.05); margin: 0 -10px; padding: 10px; }
+  .se-pill svg { width: 13px; height: 13px; vertical-align: -2px; }
+  .se-rm { margin-top: 22px; padding-top: 12px; border-top: 1px dashed rgba(220,53,69,.35); }
+  /* Buttons stay apart, so a finger never presses one for another. */
+  .se-wrap .btn { min-height: 40px; }
+  .se-wrap .se-row { gap: 12px; }
+  .se-line .se-exp { margin-inline-start: 6px; }
+  .se-inline .se-row.mt-3 { margin-top: 20px !important; }
 </style>
 
 <div class="se-wrap" id="se-root">
   <div class="se-head">
-    <img src="icon.png" alt="">
-    <div><strong>Sensibo Easy</strong><div class="se-muted"><span data-t="subtitle"></span> · <span dir="ltr" id="se-version"></span></div></div>
+    <div class="se-logo"><img src="icon.png" alt=""></div>
+    <div><strong>Sensibo Easy</strong><div class="se-muted" data-t="subtitle"></div></div>
     <button class="btn btn-sm btn-outline-secondary se-lang" id="se-lang"></button>
   </div>
-  <div class="se-card">
-    <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
-    <select class="form-control se-pick" id="se-mode" aria-label="mode"></select>
-    <div class="se-muted mt-2" id="se-mode-note"></div>
-    <label id="se-measure-row" style="display:none;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="se-measure"> <span style="flex:1"><span data-t="measure"></span><div class="se-muted" data-t="measureNote"></div></span></label>
-  </div>
+  <div class="se-badges" id="se-badges"></div>
+  <details class="se-st" id="se-setup">
+    <summary><span class="se-st-head"><strong id="se-setup-title"></strong><small id="se-setup-sub"></small></span><svg class="se-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="se-st-body">
+      <div class="se-sub">
+        <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
+        <select class="form-control se-pick" id="se-mode" aria-label="mode"></select>
+        <div class="se-muted mt-2" id="se-mode-note"></div>
+        <label id="se-measure-row" style="display:none;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="se-measure"> <span style="flex:1"><span data-t="measure"></span><div class="se-muted" data-t="measureNote"></div></span></label>
+      </div>
+      <div class="se-sub" id="se-link-box" style="display:none"><details class="se-more" id="se-link-fold"><summary><strong><span dir="ltr">2</span> · <span data-t="linkTitle"></span></strong> <span id="se-link-sum"></span></summary><div id="se-link" class="mt-2"></div></details></div>
+    </div>
+  </details>
   <div id="se-after-mode" style="display:none">
-    <div class="se-card"><details class="se-more" id="se-link-fold"><summary><strong><span dir="ltr">2</span> · <span data-t="linkTitle"></span></strong> <span id="se-link-sum"></span></summary><div id="se-link" class="mt-2"></div></details></div>
-    <div class="se-card" id="se-mine-card" style="display:none"><h6><span dir="ltr">3</span> · <span data-t="mineTitle"></span></h6><div id="se-mine"></div></div>
+    <div class="se-card" id="se-mine-card" style="display:none"><h6 data-t="mineTitle"></h6><div id="se-mine"></div></div>
     <div class="se-card"><h6 data-t="generalTitle"></h6>
       <label for="se-look" data-t="lookLabel"></label>
       <select class="form-control se-pick" id="se-look"></select>
@@ -100,7 +147,10 @@
       safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
       step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', keyLink: 'Open Sensibo\'s API key page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
       keyPh: 'API key', bring: 'Bring my devices', bringAgain: 'Bring again (new devices or new abilities)', bringing: 'Bringing…',
-      mineTitle: 'My devices', none: 'The account has no devices yet.', readAt: 'Read from the account',
+      mineTitle: 'My devices', setupDone: 'Setup complete', setupTodo: 'Setup', setupTodoSub: 'Choose how devices are reached, then connect.', version: 'Version',
+      devicesPill: 'Devices: {a} of {n} connected', devicesNone: 'No devices yet', nDevices: '{n} devices', oneDevice: '1 device', allOn: 'all connected', someOn: '{a} of {n} connected',
+      onNow: 'on now', off: 'off', st_cool: 'Cool', st_heat: 'Heat', st_fan: 'Fan', st_dry: 'Dry', st_auto: 'Auto', b_home: 'home network', ms_cloud: 'Cloud', ms_hybrid: 'Local first', ms_local: 'Local only', modePill: 'Mode', hk_way: 'HomeKit code',
+      removeTitle: 'Remove from Apple Home', none: 'The account has no devices yet.', readAt: 'Read from the account',
       g_ac: 'Air conditioners', g_purifier: 'Air purifiers', g_monitor: 'Air quality monitors',
       added: 'In HomeKit', notAdded: 'Not added', offline: 'Offline', sensors: 'room sensor(s)',
       add: 'Add', options: 'Options', rename: 'Rename', remove: 'Remove', removeSure: 'Press again to remove', done: 'Done',
@@ -143,7 +193,10 @@
       safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
       step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', keyLink: 'افتح صفحة مفتاح API في سينسبو', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
       keyPh: 'مفتاح API', bring: 'اسحب أجهزتي', bringAgain: 'اسحب من جديد (أجهزة أو قدرات جديدة)', bringing: 'جارٍ السحب…',
-      mineTitle: 'أجهزتي', none: 'الحساب خالٍ من الأجهزة حتى الآن.', readAt: 'آخر قراءة من الحساب',
+      mineTitle: 'أجهزتي', setupDone: 'اكتمل الإعداد', setupTodo: 'الإعداد', setupTodoSub: 'اختر طريقة الوصول إلى الأجهزة، ثم اربط.', version: 'الإصدار',
+      devicesPill: 'الأجهزة: {a} من {n} متصلة', devicesNone: 'لم تُضف أجهزة بعد', nDevices: '{n} أجهزة', oneDevice: 'جهاز واحد', allOn: 'كلها متصلة', someOn: '{a} من {n} متصلة',
+      onNow: 'يعمل الآن', off: 'مطفأ', st_cool: 'تبريد', st_heat: 'تدفئة', st_fan: 'مروحة', st_dry: 'تجفيف', st_auto: 'تلقائي', b_home: 'الشبكة المنزلية', ms_cloud: 'السحابة', ms_hybrid: 'محلي أولًا', ms_local: 'محلي فقط', modePill: 'الوضع', hk_way: 'رمز HomeKit',
+      removeTitle: 'إزالة من تطبيق المنزل', none: 'الحساب خالٍ من الأجهزة حتى الآن.', readAt: 'آخر قراءة من الحساب',
       g_ac: 'المكيفات', g_purifier: 'منقيات الهواء', g_monitor: 'حساسات جودة الهواء',
       added: 'في HomeKit', notAdded: 'غير مضاف', offline: 'غير متصل', sensors: 'حساس غرفة',
       add: 'إضافة', options: 'خيارات', rename: 'تسمية', remove: 'إزالة', removeSure: 'اضغط مرة أخرى للإزالة', done: 'تم',
@@ -186,6 +239,7 @@
   let way = null; // the way to connect shown in section 2
   let hkScan = null; // the network search for linking by HomeKit code alone
   let foldSet = false;
+  let setupSet = false;
   let scan = null; // {busy, found, linkedElsewhere, linking, unlinkSure}
 
   const entryOf = (id) => config.devices.find((e) => String(e.id) === String(id) && e.enabled !== false);
@@ -346,6 +400,7 @@
       ${localBlock(d)}
       ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
+      ${o.adding ? '' : `<div class="se-rm"><div class="se-muted mb-1"><span dir="ltr">${esc(d.model)}</span>${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div><button class="btn btn-sm btn-outline-danger" data-act="remove">✕ ${t(removing === d.id ? 'removeSure' : 'removeTitle')}</button></div>`}
     </div>`;
   }
   function sensiboBlock(d) {
@@ -508,17 +563,41 @@
     $('se-mine-card').style.display = status.linked || status.devices.length ? '' : 'none';
     if (!status.devices.length) { $('se-mine').innerHTML = `<div class="se-muted">${t('none')}</div>`; return; }
     const groups = ['ac', 'purifier', 'monitor'].map((kind) => [kind, status.devices.filter((d) => d.kind === kind)]).filter(([, list]) => list.length);
-    $('se-mine').innerHTML = groups.map(([kind, list]) => `<details class="se-group" open><summary class="se-group-title"><span>${t(`g_${kind}`)}</span><span dir="ltr">${list.length}</span></summary>
+    const arrow = '<svg class="se-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+    const chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>';
+    const house = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
+    const count = (n) => (n === 1 ? t('oneDevice') : t('nDevices').replace('{n}', `<span dir="ltr">${n}</span>`));
+    const deg = (v) => `<span dir="ltr">${Math.round(Number(v) * 10) / 10}°</span>`;
+    // What the device is doing now, in one short pill, as the bridge last showed it.
+    const nowPill = (d) => {
+      if (!d.alive) { return `<span class="se-pill se-bad">${t('offline')}</span>`; }
+      const n = d.now;
+      if (!n || d.kind === 'monitor') { return ''; }
+      if (!n.on) { return `<span class="se-pill se-off">${t('off')}</span>`; }
+      const bits = [t('onNow')];
+      if (d.kind === 'ac' && n.mode) { bits.push(t(`st_${n.mode}`) ?? n.mode); }
+      if (d.kind === 'ac' && Number.isFinite(Number(n.target)) && n.target !== null) { bits.push(deg(n.target)); }
+      return `<span class="se-pill se-now">${bits.join(' · ')}</span>`;
+    };
+    const linkPill = (d) => (status.local?.[d.id] ? `<span class="se-pill se-ok" title="${esc(t('l_linked'))}">${house} ${t('b_home')}</span>`
+      : d.kind === 'monitor' ? `<span class="se-pill">${t('b_cloud')}</span>` : d.homekit ? `<span class="se-pill se-way-pill">${t('b_local')}</span>` : '');
+    $('se-mine').innerHTML = groups.map(([kind, list]) => {
+      const added = list.filter((d) => entryOf(d.id));
+      const on = added.filter((d) => d.alive).length;
+      const state = added.length ? ` · ${on === added.length ? t('allOn') : t('someOn').replace('{a}', `<span dir="ltr">${on}</span>`).replace('{n}', `<span dir="ltr">${added.length}</span>`)}` : '';
+      return `<details class="se-sec" open><summary>${arrow}<span>${t(`g_${kind}`)}</span><small>${count(list.length)}${state}</small></summary><div class="se-sec-body">
       ${list.map((d) => {
         const e = entryOf(d.id);
-        return `<div class="se-dev" data-dev="${esc(d.id)}"><div class="se-dev-head">
-          <div class="se-grow"><strong dir="auto">${esc(nameOf(e, d))}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}${status.local?.[d.id] ? ` <span class="se-pill se-ok">${t('l_linked')}</span>` : d.kind === 'monitor' ? ` <span class="se-pill">${t('b_cloud')}</span>` : d.homekit ? ` <span class="se-pill se-way-pill">${t('b_local')}</span>` : ''}
-            <div class="se-muted"><span dir="ltr">${esc(d.model)}</span>${d.room && d.room !== nameOf(e, d) ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
-          ${e ? `<button class="btn btn-sm btn-outline-secondary se-ico" data-act="options">⚙<span>${t('options')}</span></button>
-                 <button class="btn btn-sm btn-outline-danger se-ico" data-act="remove">✕<span>${t(removing === d.id ? 'removeSure' : 'remove')}</span></button>`
-              : `<button class="btn btn-sm btn-primary" data-act="add">${t('add')}</button>`}
-        </div>${open?.id === d.id ? optionsPanel(d) : ''}</div>`;
-      }).join('')}</details>`).join('')
+        const isOpen = open?.id === d.id;
+        const temp = d.now && Number.isFinite(Number(d.now.temp)) && d.now.temp !== null ? `<span class="se-temp">${deg(d.now.temp)}</span>` : '';
+        return `<div class="se-dev ${isOpen ? 'se-open' : ''}" data-dev="${esc(d.id)}"><div class="se-line">
+          <span class="se-who"><span class="se-name" dir="auto">${esc(nameOf(e, d))}</span>${e ? temp : ''}</span>
+          <span class="se-tags">${e ? `${linkPill(d)}${nowPill(d)}` : `<span class="se-pill">${t('notAdded')}</span>`}</span>
+          ${e ? `<button class="btn btn-outline-secondary se-exp" data-act="options" aria-expanded="${isOpen}" aria-label="${esc(t('options'))}">${chevron}</button>`
+            : `<button class="btn btn-sm btn-primary se-addbtn" data-act="add">${t('add')}</button>`}
+        </div>${isOpen ? optionsPanel(d) : ''}</div>`;
+      }).join('')}</div></details>`;
+    }).join('')
       + (status.readAt ? `<div class="se-muted mt-2">${t('readAt')}: <span dir="ltr">${new Date(status.readAt).toLocaleString()}</span></div>` : '');
     document.querySelectorAll('#se-mine [data-act]').forEach((btn) => {
       const d = status.devices.find((x) => x.id === btn.closest('[data-dev]').dataset.dev);
@@ -527,8 +606,9 @@
         if (act === 'add') { openFor(d, true); }
         if (act === 'options') { if (open?.id === d.id) { open = null; render(); } else { openFor(d, false); } }
         if (act === 'remove') {
-          if (removing !== d.id) { removing = d.id; open = null; render(); return; }
+          if (removing !== d.id) { removing = d.id; readPanel(); render(); return; }
           removing = null;
+          open = null;
           config.devices = config.devices.filter((e) => String(e.id) !== String(d.id));
           await save();
         }
@@ -548,7 +628,6 @@
     document.documentElement.setAttribute('lang', lang);
     $('se-root').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
     $('se-lang').textContent = lang === 'ar' ? 'English' : 'العربية';
-    $('se-version').textContent = status.version ? `v${status.version}` : '';
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     const mode = status.modes.includes(config.mode) ? config.mode : '';
     $('se-mode').innerHTML = `<option value="" disabled ${mode ? '' : 'selected'}>${t('choose')}</option>` + status.modes.map((m) => {
@@ -557,6 +636,20 @@
     }).join('');
     $('se-mode-note').textContent = mode ? t(`n_${mode}`) : '';
     $('se-after-mode').style.display = mode ? '' : 'none';
+    $('se-link-box').style.display = mode ? '' : 'none';
+    // Badges: version, mode, and how many of the added devices answer now.
+    const added = status.devices.filter((d) => entryOf(d.id));
+    const on = added.filter((d) => d.alive).length;
+    $('se-badges').innerHTML = [
+      status.version ? `<span class="se-pill">${t('version')} <span dir="ltr">${esc(status.version)}</span></span>` : '',
+      mode ? `<span class="se-pill">${t('modePill')}: ${t(`ms_${mode}`)}</span>` : '',
+      added.length ? `<span class="se-pill ${on === added.length ? 'se-ok' : 'se-warn'}">${t('devicesPill').replace('{a}', `<span dir="ltr">${on}</span>`).replace('{n}', `<span dir="ltr">${added.length}</span>`)}</span>` : `<span class="se-pill">${t('devicesNone')}</span>`,
+    ].join('');
+    // Setup folds away once a mode is chosen and a way to connect is in place, as on the Samsung page.
+    const done = Boolean(mode) && (status.linked || status.devices.some((d) => d.hkOnly));
+    $('se-setup-title').innerHTML = done ? `${t('setupDone')} <span class="se-pill se-ok">✓</span>` : t('setupTodo');
+    $('se-setup-sub').textContent = done ? `${t(`ms_${mode}`)} · ${status.linked ? t(`via_${status.via ?? 'key'}`) : t('hk_way')}` : t('setupTodoSub');
+    if (!setupSet) { $('se-setup').open = !done; setupSet = true; }
     $('se-measure-row').style.display = mode === 'hybrid' ? 'flex' : 'none';
     $('se-measure').checked = config.measure === true;
     $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
