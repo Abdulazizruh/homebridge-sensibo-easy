@@ -183,8 +183,24 @@ export class SensiboAccessory {
       }
     }
     this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
-    this.#fanOn(svc, shown);
+    this.#fanOn(svc, shown, false);
+    if (shown('swing')) {
+      this.#fanStrip(shown);
+    }
     return svc;
+  }
+
+  /**
+   * The fan strip: speed and the up-down swing. The swing is here and never on the main tile,
+   * so a tap on the air conditioner or thermostat tile cannot move the vanes.
+   */
+  #fanStrip(shown) {
+    const { Service, Characteristic: C } = this.hap;
+    const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
+    // The strip shows whether the AC runs; it never switches the AC off.
+    this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.());
+    this.#fanOn(fan, shown, true);
+    return fan;
   }
 
   #thermostat(shown) {
@@ -211,10 +227,7 @@ export class SensiboAccessory {
     this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }));
     this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
     if (shown('fan') || shown('swing')) {
-      const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
-      // The fan tile shows whether the AC runs; it never switches the AC off.
-      this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.());
-      this.#fanOn(fan, shown);
+      this.#fanStrip(shown);
     }
     return svc;
   }
@@ -232,12 +245,12 @@ export class SensiboAccessory {
       }
       return this.link.run((c) => c.setPureBoost(this.desc.id, on), (pod) => ({ ...pod, pureBoostConfig: { ...pod.pureBoostConfig, enabled: on } }));
     });
-    this.#fanOn(svc, shown);
+    this.#fanOn(svc, shown, false);
     return svc;
   }
 
-  /** Fan speed (0 is Auto where the device has it) and up-down swing, on the given service. */
-  #fanOn(svc, shown) {
+  /** Fan speed (0 is Auto where the device has it) on the given service, and the up-down swing when asked. */
+  #fanOn(svc, shown, withSwing) {
     const { Characteristic: C } = this.hap;
     const { caps } = this.desc;
     const steps = caps.fanSteps;
@@ -253,10 +266,11 @@ export class SensiboAccessory {
     } else if (svc.testCharacteristic(C.RotationSpeed)) {
       svc.removeCharacteristic(svc.getCharacteristic(C.RotationSpeed));
     }
-    if (shown('swing')) {
+    if (withSwing && shown('swing')) {
       const list = caps.swing;
+      // Like left-right: starting the swing while the AC is off switches it on.
       this.#bind(svc, C.SwingMode, () => (MOVING(list).includes(this.link.ac.swing) ? 1 : 0),
-        (v) => this.link.setAc({ swing: v ? preferred(list) : list.includes('stopped') ? 'stopped' : list[0] }));
+        (v) => this.link.setAc(v ? { on: true, swing: preferred(list) } : { swing: list.includes('stopped') ? 'stopped' : list[0] }));
     } else if (svc.testCharacteristic(C.SwingMode)) {
       svc.removeCharacteristic(svc.getCharacteristic(C.SwingMode));
     }

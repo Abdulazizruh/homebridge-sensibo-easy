@@ -17,7 +17,7 @@ Paste your Sensibo API key once; the plugin brings every device, its name and wh
 - **One page, no file editing.** Link the account, bring the devices, add the ones you want.
 - **You choose what shows.** Under each device, a list of ticks with only what that device reports: fan speed, swing, Dry, Fan Only, Light Display, humidity, filter, Climate React, air quality, CO2, room sensor motion, Home/Away, timer.
 - **One command, one beep.** Changes made together in the Home app (power, mode, temperature, fan) go out as one command.
-- **Two looks for an air conditioner:** an air conditioner page (fan speed with 0 = Auto, swing, modes) or a thermostat with a separate fan tile.
+- **Two looks for an air conditioner:** an air conditioner page (fan speed with 0 = Auto, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
 - **Names stay yours.** Each part carries the device's name first (`Majlis AC Dry`), and a name you change in the Home app stays after updates and restarts.
 - **Changes apply without a restart**, after you confirm them.
 - **Honest state.** A device that drops off shows "No Response"; the light never reads as on while the air conditioner is off.

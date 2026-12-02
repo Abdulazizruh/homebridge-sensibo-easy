@@ -30,7 +30,7 @@ test('each device becomes one accessory with the parts it reports', async () => 
   const t = await boot([pods.air(), pods.sky(), pods.pure(), pods.elements()]);
   assert.equal(t.api.registered.length, 4);
   const subs = (id) => t.acc(id).services.map((s) => s.subtype).filter(Boolean).sort();
-  assert.deepEqual(subs('AIR00001'), ['dry', 'fanMode', 'filter', 'humidity', 'light', 'main', 'motion-MS000001']);
+  assert.deepEqual(subs('AIR00001'), ['dry', 'fan', 'fanMode', 'filter', 'humidity', 'light', 'main', 'motion-MS000001']);
   assert.deepEqual(subs('SKY00001'), ['humidity', 'main']);
   assert.deepEqual(subs('PURE0001'), ['airQuality', 'filter', 'light', 'main']);
   assert.deepEqual(subs('ELEM0001'), ['airQuality', 'co2', 'humidity', 'temperature']);
@@ -71,6 +71,26 @@ test('fan speed 0 is Auto, Dry is a switch, and the main tile leaves Dry alone',
   await t.set('AIR00001', 'main', t.C.Active, 1);
   assert.equal(t.cloud.calls.at(-1)[2].mode, 'cool');
   t.stop();
+});
+
+test('the swing is on the fan strip, never on the main tile', async () => {
+  for (const look of ['ac', 'thermostat']) {
+    const t = await boot([pods.air()], { look });
+    assert.equal(t.svc('AIR00001', 'main').testCharacteristic(t.C.SwingMode), false, look);
+    assert.equal(t.svc('AIR00001', 'fan').UUID, t.S.Fanv2.UUID);
+    await t.set('AIR00001', 'fan', t.C.SwingMode, 1);
+    assert.equal(t.cloud.calls.at(-1)[2].swing, 'rangeFull');
+    assert.equal(t.cloud.calls.at(-1)[2].on, true, 'starting the swing switches the AC on');
+    await t.set('AIR00001', 'fan', t.C.RotationSpeed, 50);
+    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low');
+    const n = t.cloud.calls.length;
+    await t.set('AIR00001', 'fan', t.C.Active, 0);
+    assert.equal(t.cloud.calls.length, n, 'the strip cannot switch the AC off');
+    t.stop();
+  }
+  const sky = await boot([pods.sky()]);
+  assert.equal(sky.svc('SKY00001', 'fan'), undefined, 'no strip when the remote has no swing');
+  sky.stop();
 });
 
 test('the light does not read as on while the air conditioner is off', async () => {
