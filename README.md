@@ -29,17 +29,17 @@ Link your Sensibo account once (API key, or email and password); the plugin brin
 
 Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure and an Elements.
 
-**How devices are reached, and your devices.** Choose the way once; each device shows its name as in the Sensibo app and whether it is linked on your home network.
+**Your devices at a glance.** Version, mode and how many devices are connected at the top; setup folds away once complete. Each device shows its room temperature, whether it is linked on your home network, and what it is doing now.
 
-<img src="assets/screenshots/settings-overview.jpg" width="360" alt="The way devices are reached, and the list of air conditioners linked on the home network">
+<img src="assets/screenshots/settings-overview.jpg" width="360" alt="Badges for version, mode and connected devices, setup folded, and the devices in groups with their live state">
 
-**A device's Options.** Tick what shows in Apple Home; settings kept at Sensibo itself sit below.
+**A device's options.** Tick what shows in Apple Home; settings kept at Sensibo, the home-network link and Remove sit below, apart from each other.
 
-<img src="assets/screenshots/device-options.jpg" width="360" alt="A device's options: ticks for what shows, and settings kept at Sensibo">
+<img src="assets/screenshots/device-options.jpg" width="360" alt="A device's options: ticks for what shows, settings kept at Sensibo, the home-network link and Remove">
 
-**The account, once linked.** The key stays in the plugin's own folder; a button opens Sensibo's API key page.
+**Setup, opened.** The way devices are reached, the optional speed test, and the linked account with a button to Sensibo's API key page.
 
-<img src="assets/screenshots/account-linked.jpg" width="360" alt="The linked account, with buttons to bring devices again and to open Sensibo's API key page">
+<img src="assets/screenshots/settings-setup.jpg" width="360" alt="Setup opened: the reach mode, the speed test, and the linked account">
 
 ## Devices
 
