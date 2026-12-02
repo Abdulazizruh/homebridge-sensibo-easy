@@ -5,6 +5,12 @@ name: Release
 on:
   release:
     types: [published]
+  # By hand, for a release whose own signal never arrived: give the tag of a release that already exists.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release, for example v0.1.0-beta.9
+        required: true
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -13,6 +19,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -20,7 +28,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check && npm test
       - name: Check tag matches package version
-        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name }}"
+        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name || inputs.tag }}"
       # The channel follows the kind of release and nothing else: a pre-release goes to "beta", a full
       # release to "latest". A version number and a release kind that disagree stop the job.
       - name: Choose npm tag
@@ -28,11 +36,18 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           case "$version" in *-*) trial=true ;; *) trial=false ;; esac
-          if [ "$trial" != "${{ github.event.release.prerelease }}" ]; then
+          # Run by hand there is no release in the signal: ask GitHub what kind the release with that tag is.
+          kind="${{ github.event.release.prerelease }}"
+          if [ -z "$kind" ]; then
+            kind="$(gh api "repos/${{ github.repository }}/releases/tags/${{ inputs.tag }}" --jq .prerelease)"
+          fi
+          if [ "$trial" != "$kind" ]; then
             echo "Version $version and the release's pre-release tick disagree: nothing is published." >&2
             exit 1
           fi
           if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       # Trusted Publishing first (no stored secret; needs npm 11.5.1 or later, which Node 24 carries).
       # Until the package has a trusted publisher on npmjs.com, the NPM_TOKEN secret is used instead.
       - name: Publish
