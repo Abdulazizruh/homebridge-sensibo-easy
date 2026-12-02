@@ -2,10 +2,12 @@ import fs from 'node:fs';
 
 import { describePod } from './describe.js';
 import { DeviceLink } from './deviceLink.js';
+import { findAddress } from './hap/discover.js';
+import { LocalLink } from './localLink.js';
 import { SensiboAccessory } from './homekit/accessory.js';
 import { shortId } from './redact.js';
 import { SensiboCloud } from './sensiboCloud.js';
-import { FRESH_MS, MODES_READY, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, UUID_NAMESPACE } from './settings.js';
+import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 
 /**
@@ -53,7 +55,7 @@ export class SensiboEasyPlatform {
     await this.reload();
     this.#every(this.overrides.pollMs ?? POLL_MS, () => this.poll());
     if (this.overrides.watch !== false) {
-      const files = [this.overrides.configPath ?? this.api.user.configPath(), this.paths.account];
+      const files = [this.overrides.configPath ?? this.api.user.configPath(), this.paths.account, this.paths.local];
       const changed = () => {
         if (!this.stopping) {
           this.#fromFile();
@@ -69,6 +71,7 @@ export class SensiboEasyPlatform {
     this.stopping = true;
     this.timers.forEach((t) => clearInterval(t));
     this.unwatch?.();
+    this.devices.forEach((d) => d.local?.stop());
     try {
       fs.rmSync(this.paths.running, { force: true });
     } catch { /* nothing to remove */ }
@@ -76,6 +79,17 @@ export class SensiboEasyPlatform {
 
   /** Applies the settings as they are now: used at start and whenever the owner saves a change. */
   async reload() {
+    const mode = MODES.includes(this.config.mode) ? this.config.mode : 'cloud';
+    this.mode = mode;
+    if (mode === 'local') {
+      // Local only: nothing is asked of Sensibo. The devices are the ones brought earlier.
+      const pods = readJson(this.paths.devices)?.pods ?? {};
+      if (!Object.keys(pods).length) {
+        this.#once('nolocal', () => this.log.info('Bring your devices once in this plugin\'s settings; after that, local only needs no internet.'));
+      }
+      this.#sync(pods);
+      return;
+    }
     const key = readJson(this.paths.account)?.apiKey ?? null;
     if (!key) {
       this.#once('nokey', () => this.log.info('Open this plugin\'s settings and paste your Sensibo API key to bring your devices.'));
@@ -86,10 +100,6 @@ export class SensiboEasyPlatform {
       this.key = key;
       this.cloud = this.overrides.createCloud ? this.overrides.createCloud(key) : new SensiboCloud(key);
       this.devices.forEach((d) => { d.link.cloud = this.cloud; });
-    }
-    const mode = this.config.mode ?? 'cloud';
-    if (!MODES_READY.includes(mode)) {
-      this.#once(`mode:${mode}`, () => this.log.warn('The local link is not in this version yet; devices are reached through Sensibo\'s cloud.'));
     }
     let pods = readJson(this.paths.devices)?.pods ?? {};
     const fresh = await this.#read();
@@ -104,7 +114,7 @@ export class SensiboEasyPlatform {
 
   /** Reads every device from the account and shows what changed. */
   async poll() {
-    if (!this.cloud || this.stopping) {
+    if (!this.cloud || this.stopping || this.mode === 'local') {
       return;
     }
     const pods = await this.#read();
@@ -164,6 +174,7 @@ export class SensiboEasyPlatform {
   #sync(pods) {
     const { hap } = this.api;
     const wanted = new Set();
+    const records = this.mode === 'cloud' ? {} : readJson(this.paths.local) ?? {};
     let added = 0;
     for (const entry of this.config.devices ?? []) {
       const id = String(entry?.id ?? '');
@@ -186,7 +197,7 @@ export class SensiboEasyPlatform {
         if (isNew) {
           accessory = new this.api.platformAccessory(name, uuid);
         }
-        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs });
+        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: this.mode });
         link.pod = pod;
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
@@ -195,20 +206,25 @@ export class SensiboEasyPlatform {
         const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon() });
         d = { link, handler, accessory };
         this.devices.set(id, d);
-        if (isNew) {
-          handler.build(desc, entry, { look: this.config.look });
-          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-          this.cached.set(uuid, accessory);
-          added += 1;
-          d.built = JSON.stringify([entry, this.config.look, desc.parts]);
-          continue;
-        }
+        d.fresh = isNew;
       }
-      const signature = JSON.stringify([entry, this.config.look, desc.parts]);
+      d.link.mode = this.mode;
+      d.link.cloud = this.cloud;
+      this.#local(d, records[id], name);
+      // Local only shows the basics alone: every other part needs Sensibo's cloud.
+      const shown = this.mode === 'local' ? { ...entry, features: Object.fromEntries(desc.parts.map((p) => [p.key, false])) } : entry;
+      const signature = JSON.stringify([shown, this.config.look, desc.parts]);
       if (d.built !== signature) {
-        d.handler.build(desc, entry, { look: this.config.look });
+        d.handler.build(desc, shown, { look: this.config.look });
         d.built = signature;
-        this.api.updatePlatformAccessories([d.accessory]);
+        if (d.fresh) {
+          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [d.accessory]);
+          this.cached.set(uuid, d.accessory);
+          added += 1;
+          d.fresh = false;
+        } else {
+          this.api.updatePlatformAccessories([d.accessory]);
+        }
       }
     }
     const gone = [...this.cached.values()].filter((a) => !wanted.has(a.UUID));
@@ -218,6 +234,7 @@ export class SensiboEasyPlatform {
         this.cached.delete(a.UUID);
         for (const [id, d] of this.devices) {
           if (d.accessory === a) {
+            d.local?.stop();
             d.link.removeAllListeners();
             this.devices.delete(id);
           }
@@ -233,6 +250,20 @@ export class SensiboEasyPlatform {
     missing.forEach((e) => this.#once(`missing:${e.id}`, () => this.log.warn(`${e.name ?? shortId(e.id)} is not in the Sensibo account any more.`)));
   }
 
+  /** Starts, replaces or stops the link on the home network for one device, to match the settings. */
+  #local(d, record, name) {
+    const key = record ? JSON.stringify(record.pairing) : null;
+    if (d.localKey === key) {
+      return;
+    }
+    d.local?.stop();
+    d.localKey = key;
+    d.local = record
+      ? new LocalLink(record, { log: this.log, name, findAddress: this.overrides.findAddress ?? findAddress, retryMs: this.overrides.retryMs }).start()
+      : null;
+    d.link.setLocal(d.local);
+  }
+
   /** The settings as saved on disk now, so a change applies without restarting the bridge. */
   #fromFile() {
     const file = readJson(this.overrides.configPath ?? this.api.user.configPath());
@@ -244,7 +275,8 @@ export class SensiboEasyPlatform {
 
   #beat() {
     try {
-      writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, d.link.reachable])) });
+      writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, d.link.reachable])),
+        local: Object.fromEntries([...this.devices].filter(([, d]) => d.local).map(([id, d]) => [id, d.local.ready])) });
     } catch { /* the next beat tries again */ }
   }
 

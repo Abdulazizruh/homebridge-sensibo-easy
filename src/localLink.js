@@ -1,0 +1,229 @@
+import { EventEmitter } from 'node:events';
+import { HapClient } from './hap/client.js';
+
+const short = (type) => String(type).split('-')[0].replace(/^0+/, '').toUpperCase();
+const SHAPES = { BC: 'heaterCooler', '4A': 'thermostat', BB: 'purifier' };
+const THERMO = { 1: 'heat', 2: 'cool', 3: 'auto' };
+const COOLER = { 0: 'auto', 1: 'heat', 2: 'cool' };
+const back = (map, mode) => Number(Object.keys(map).find((k) => map[k] === mode));
+const RETRY_MS = [5_000, 15_000, 30_000, 60_000];
+
+/** Finds what the linked accessory is and where its basic controls are. */
+export function readShape(db) {
+  for (const acc of db?.accessories ?? []) {
+    for (const svc of acc.services ?? []) {
+      const shape = SHAPES[short(svc.type)];
+      if (shape) {
+        const chars = {};
+        for (const other of acc.services) {
+          for (const c of other.characteristics ?? []) {
+            const key = short(c.type);
+            // The main service's own characteristics win over the same kind elsewhere (a separate sensor).
+            if (other === svc || !chars[key]) {
+              chars[key] = { aid: acc.aid, iid: c.iid, value: c.value, min: c.minValue, max: c.maxValue, own: other === svc };
+            }
+          }
+        }
+        return { shape, chars };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The link on the home network to one Sensibo device that carries HomeKit itself. It gives the
+ * basics (power, cooling/heating mode, target temperature, room temperature) with no internet.
+ */
+export class LocalLink extends EventEmitter {
+  /**
+   * @param {{hapId: string, address: string, port: number, pairing: object}} record
+   * @param {{log: any, name?: string, findAddress?: Function, createClient?: Function, retryMs?: number[]}} deps
+   */
+  constructor(record, deps) {
+    super();
+    this.record = record;
+    this.log = deps.log;
+    this.name = deps.name ?? record.hapId;
+    this.findAddress = deps.findAddress ?? (async () => null);
+    this.createClient = deps.createClient ?? ((where) => new HapClient(where));
+    this.retryMs = deps.retryMs ?? RETRY_MS;
+    this.where = { address: record.address, port: record.port };
+    this.client = null;
+    this.info = null;
+    this.ready = false;
+    this.unlinked = false;
+    this.stopped = false;
+    this.tries = 0;
+  }
+
+  start() {
+    this.#open();
+    return this;
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    this.client?.removeAllListeners();
+    this.client?.close();
+    this.ready = false;
+  }
+
+  async #open() {
+    if (this.stopped) {
+      return;
+    }
+    const client = this.createClient(this.where);
+    this.client = client;
+    try {
+      await client.verify(this.record.pairing);
+      const info = readShape(await client.accessories());
+      if (!info) {
+        throw new Error('it offers no air conditioner or purifier over HomeKit');
+      }
+      this.info = info;
+      const wanted = ['B0', 'B2', '33', '35', '0D', '12', '11', '10'].map((k) => info.chars[k]).filter(Boolean);
+      await client.subscribe(wanted).catch(() => {});
+      client.on('event', (list) => this.#events(list));
+      client.once('close', () => this.#lost('the connection closed'));
+      this.tries = 0;
+      if (!this.ready) {
+        this.ready = true;
+        this.log.info(`${this.name}: linked on the home network.`);
+      }
+      this.emit('change');
+    } catch (err) {
+      client.removeAllListeners();
+      client.close();
+      if (err.kind === 'unlinked') {
+        this.unlinked = true;
+        this.ready = false;
+        this.log.warn(`${this.name}: the device no longer accepts the local link. Link it again in the settings.`);
+        this.emit('change');
+        return;
+      }
+      this.#lost(err.message);
+    }
+  }
+
+  #lost(why) {
+    if (this.stopped) {
+      return;
+    }
+    if (this.ready) {
+      this.ready = false;
+      this.log.warn(`${this.name}: the local link dropped (${why}); trying again.`);
+      this.emit('change');
+    }
+    const wait = this.retryMs[Math.min(this.tries, this.retryMs.length - 1)];
+    this.tries += 1;
+    this.timer = setTimeout(async () => {
+      // After a few misses the device may have a new address: ask the network where it is.
+      if (this.tries >= 2) {
+        const found = await this.findAddress(this.record.hapId).catch(() => null);
+        if (found) {
+          this.where = found;
+        }
+      }
+      this.#open();
+    }, wait);
+    this.timer.unref?.();
+  }
+
+  #events(list) {
+    let changed = false;
+    for (const e of list) {
+      const c = Object.values(this.info?.chars ?? {}).find((x) => x.aid === e.aid && x.iid === e.iid);
+      if (c && c.value !== e.value) {
+        c.value = e.value;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.emit('change');
+    }
+  }
+
+  /** What the device says now: {on, mode, targetTemperature, temperature, humidity}; a missing key is unknown. */
+  get state() {
+    const c = this.info?.chars;
+    if (!this.ready || !c) {
+      return null;
+    }
+    const out = {};
+    const num = (k) => (Number.isFinite(Number(c[k]?.value)) && c[k]?.value !== null ? Number(c[k].value) : undefined);
+    if (this.info.shape === 'thermostat') {
+      const target = num('33');
+      if (target !== undefined) {
+        out.on = target !== 0;
+        if (THERMO[target]) {
+          out.mode = THERMO[target];
+        }
+      }
+      out.targetTemperature = num('35');
+    } else {
+      if (num('B0') !== undefined) {
+        out.on = num('B0') === 1;
+      }
+      if (this.info.shape === 'heaterCooler') {
+        out.mode = COOLER[num('B2')];
+        out.targetTemperature = out.mode === 'heat' ? num('12') ?? num('0D') : num('0D') ?? num('12');
+      }
+    }
+    out.temperature = num('11');
+    out.humidity = num('10');
+    return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
+  }
+
+  /** Whether this change is one of the basics the local link carries. */
+  canDo(patch) {
+    if (!this.ready) {
+      return false;
+    }
+    const keys = Object.keys(patch).filter((k) => k !== 'temperatureUnit');
+    if (this.info.shape === 'purifier') {
+      return keys.every((k) => k === 'on');
+    }
+    return keys.every((k) => ['on', 'mode', 'targetTemperature'].includes(k)) && (!patch.mode || ['cool', 'heat', 'auto'].includes(patch.mode));
+  }
+
+  /** Sends a change of the basics to the device. `ac` is the state before the change. */
+  async set(patch, ac = {}) {
+    const c = this.info.chars;
+    const writes = [];
+    const put = (key, value) => {
+      if (c[key]) {
+        const v = typeof value === 'number' && Number.isFinite(c[key].min) ? Math.min(c[key].max ?? value, Math.max(c[key].min, value)) : value;
+        writes.push({ aid: c[key].aid, iid: c[key].iid, value: v, key });
+      }
+    };
+    const on = 'on' in patch ? Boolean(patch.on) : Boolean(ac.on);
+    const mode = patch.mode ?? ac.mode;
+    if (this.info.shape === 'thermostat') {
+      if ('on' in patch || 'mode' in patch) {
+        put('33', on ? back(THERMO, mode) || 2 : 0);
+      }
+      if ('targetTemperature' in patch) {
+        put('35', Number(patch.targetTemperature));
+      }
+    } else {
+      if ('on' in patch) {
+        put('B0', on ? 1 : 0);
+      }
+      if (this.info.shape === 'heaterCooler') {
+        if ('mode' in patch) {
+          put('B2', back(COOLER, mode));
+        }
+        if ('targetTemperature' in patch) {
+          put(mode === 'heat' ? '12' : '0D', Number(patch.targetTemperature));
+        }
+      }
+    }
+    if (!writes.length) {
+      return;
+    }
+    await this.client.write(writes.map(({ aid, iid, value }) => ({ aid, iid, value })));
+    writes.forEach((w) => { c[w.key].value = w.value; });
+  }
+}

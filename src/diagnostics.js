@@ -6,6 +6,8 @@ import { bridgeRunning, readJson } from './storage.js';
 export function buildReport({ paths, version, config }) {
   const key = readJson(paths.account)?.apiKey ?? null;
   const pods = readJson(paths.devices)?.pods ?? {};
+  const local = readJson(paths.local) ?? {};
+  const beat = readJson(paths.running);
   const lines = [
     `homebridge-sensibo-easy ${version}`,
     `node ${process.version} on ${process.platform}/${process.arch}`,
@@ -24,7 +26,9 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  state=${JSON.stringify(pod.acState ?? null)}`);
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
+    lines.push(`  localLink=${local[d.id] ? `${local[d.id].shape ?? '?'} answering=${beat?.local?.[d.id] ?? '?'}` : 'none'} homekit=${Boolean(pod.homekitSupported)}`);
     lines.push(`  parts=${d.parts.map((p) => p.key).join(',')} ticks=${JSON.stringify(entry?.features ?? {})} added=${Boolean(entry && entry.enabled !== false)}`);
   }
-  return redact(lines.join('\n'), [key]);
+  // A local link's keys never go into the report.
+  return redact(lines.join('\n'), [key, ...Object.values(local).flatMap((r) => [r.pairing?.ltsk, r.pairing?.ltpk, r.pairing?.accessoryLtpk])]);
 }

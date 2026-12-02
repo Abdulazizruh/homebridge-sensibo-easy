@@ -115,3 +115,41 @@ for (const name of ['assumePower', 'setClimateReact', 'setPureBoost', 'setTimer'
     return {};
   };
 }
+
+// ---- a real HomeKit accessory on this machine, standing in for a Sensibo that carries HomeKit ----
+const hap = (await import(pathToFileURL(path.join(root, 'node_modules/@homebridge/hap-nodejs/dist/index.js')).href)).default;
+let hapStorageSet = false;
+let nextPort = 52100 + Math.floor(Math.random() * 400);
+
+/** @param {'thermostat'|'heaterCooler'|'purifier'} shape */
+export async function fakeHomeKitDevice(shape = 'thermostat') {
+  const { Accessory, Service, Characteristic: C, uuid, HAPStorage, Categories } = hap;
+  if (!hapStorageSet) {
+    HAPStorage.setCustomStoragePath(tmpDir('se-hap-'));
+    hapStorageSet = true;
+  }
+  const port = nextPort++;
+  const mac = `AA:BB:CC:${String(port).padStart(6, '0').match(/../g).join(':')}`;
+  const acc = new Accessory('Sensibo Air 0001', uuid.generate(`fake-${port}`));
+  const wrote = [];
+  let main;
+  if (shape === 'thermostat') {
+    main = acc.addService(Service.Thermostat, 'AC');
+    main.getCharacteristic(C.TargetHeatingCoolingState).onSet((v) => { wrote.push(['mode', v]); });
+    main.getCharacteristic(C.TargetTemperature).updateValue(23).onSet((v) => { wrote.push(['target', v]); });
+    main.getCharacteristic(C.CurrentRelativeHumidity).updateValue(41);
+  } else if (shape === 'heaterCooler') {
+    main = acc.addService(Service.HeaterCooler, 'AC');
+    main.getCharacteristic(C.Active).onSet((v) => { wrote.push(['active', v]); });
+    main.getCharacteristic(C.TargetHeaterCoolerState).onSet((v) => { wrote.push(['mode', v]); });
+    main.getCharacteristic(C.CoolingThresholdTemperature).updateValue(23).onSet((v) => { wrote.push(['target', v]); });
+  } else {
+    main = acc.addService(Service.AirPurifier, 'Pure');
+    main.getCharacteristic(C.Active).onSet((v) => { wrote.push(['active', v]); });
+  }
+  if (shape !== 'purifier') {
+    main.getCharacteristic(C.CurrentTemperature).updateValue(24.5);
+  }
+  await acc.publish({ username: mac, pincode: '123-45-678', port, category: Categories.THERMOSTAT, bind: '127.0.0.1', advertiser: 'bonjour-hap' });
+  return { acc, main, C, wrote, port, address: '127.0.0.1', hapId: mac, pin: '12345678', stop: () => acc.unpublish() };
+}

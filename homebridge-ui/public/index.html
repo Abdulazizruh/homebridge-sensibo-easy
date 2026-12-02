@@ -80,8 +80,16 @@
   const T = {
     en: {
       subtitle: 'Sensibo devices in Apple Home', modeTitle: 'How your devices are reached', choose: 'Choose…',
-      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback', m_local: 'Local only', later: 'in a coming trial version',
+      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback (trial)', m_local: 'Local only (trial)',
       n_cloud: 'Every feature of every device. Commands go out at once; a change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app.',
+      n_hybrid: 'Power, cooling or heating mode and temperature go straight to each device linked on your home network, and keep working when the internet is down. Everything else comes through Sensibo\'s cloud, which also takes over if the local link fails. Link each Air, Air Pro or Pure under its Options.',
+      n_local: 'Nothing is asked of Sensibo. Only devices linked on your home network work, and only their basics show: power, cooling or heating mode, temperature. Bring your devices once first.',
+      l_title: 'Link on the home network', l_note: 'Uses the device\'s own HomeKit setup code (8 digits, in the Sensibo app or on the device). The device must not be added to the Home app directly.',
+      l_linked: 'Linked on the home network ✓', l_answers: 'answering', l_silent: 'not answering now', l_unlink: 'Remove the local link', l_unlinkSure: 'Press again to remove the link',
+      l_search: 'Search my network', l_searching: 'Searching…', l_none: 'No free HomeKit device was found. Check that it is on the same network and not added to the Home app.', l_elsewhere: 'Already linked to another controller',
+      l_pick: 'Which one is this device?', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
+      l_only: 'Not available for this model: it carries no HomeKit.',
+      e_code: 'The setup code is not right.', e_busy: 'The device is busy or asks to wait. Try again in a minute.', e_taken: 'The device is already linked to another controller. Remove it there first.', e_nothing: 'This HomeKit device has nothing this plugin can control.', e_refused: 'The device refused the link.',
       linkTitle: 'Link your Sensibo account', linked: 'Linked ✓', unlink: 'Unlink this account',
       safe: 'The key is kept in this plugin\'s own folder on your Homebridge. It is never written to the log or to the settings file.',
       step1: 'Open Sensibo\'s API key page and sign in', step1b: 'Open the page', step2: 'Create a key and copy it', step3: 'Paste it here and bring your devices',
@@ -106,8 +114,16 @@
     },
     ar: {
       subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
-      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة', m_local: 'محلي فقط', later: 'في نسخة تجريبية قادمة',
+      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة (تجريبي)', m_local: 'محلي فقط (تجريبي)',
       n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال دقيقة، وفورًا عند فتح تطبيق المنزل.',
+      n_hybrid: 'التشغيل ووضع التبريد أو التدفئة والحرارة تذهب مباشرة إلى كل جهاز مرتبط على شبكتك، وتبقى تعمل عند انقطاع الإنترنت. والباقي يأتي عبر سحابة سينسبو، وهي تتولى الأمر أيضًا إن فشل الربط المحلي. اربط كل جهاز Air أو Air Pro أو Pure من خياراته.',
+      n_local: 'لا يُطلب شيء من سينسبو. تعمل فقط الأجهزة المرتبطة على شبكتك، وتظهر أساسياتها وحدها: التشغيل ووضع التبريد أو التدفئة والحرارة. اسحب أجهزتك مرة واحدة أولًا.',
+      l_title: 'الربط على الشبكة المنزلية', l_note: 'يستخدم رمز إعداد HomeKit الخاص بالجهاز (8 أرقام، في تطبيق سينسبو أو على الجهاز). ويجب ألا يكون الجهاز مضافًا إلى تطبيق المنزل مباشرة.',
+      l_linked: 'مرتبط على الشبكة المنزلية ✓', l_answers: 'يستجيب', l_silent: 'لا يستجيب الآن', l_unlink: 'إزالة الربط المحلي', l_unlinkSure: 'اضغط مرة أخرى لإزالة الربط',
+      l_search: 'ابحث في شبكتي', l_searching: 'جارٍ البحث…', l_none: 'لم يُعثر على جهاز HomeKit متاح. تأكد أنه على الشبكة نفسها وغير مضاف إلى تطبيق المنزل.', l_elsewhere: 'مرتبط بمتحكم آخر',
+      l_pick: 'أي واحد هو هذا الجهاز؟', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
+      l_only: 'غير متاح لهذا الموديل، فهو بلا HomeKit.',
+      e_code: 'رمز الإعداد غير صحيح.', e_busy: 'الجهاز مشغول أو يطلب الانتظار. حاول بعد دقيقة.', e_taken: 'الجهاز مرتبط بمتحكم آخر. أزله من هناك أولًا.', e_nothing: 'جهاز HomeKit هذا ليس فيه ما تتحكم به الإضافة.', e_refused: 'رفض الجهاز الربط.',
       linkTitle: 'اربط حسابك في سينسبو', linked: 'مرتبط ✓', unlink: 'إلغاء ربط الحساب',
       safe: 'المفتاح محفوظ في مجلد هذه الإضافة داخل Homebridge، ولا يُكتب في السجل ولا يُحفظ في ملف الإعدادات.',
       step1: 'افتح صفحة مفتاح API في سينسبو وسجّل الدخول', step1b: 'افتح الصفحة', step2: 'أنشئ مفتاحًا وانسخه', step3: 'الصقه هنا واسحب أجهزتك',
@@ -146,6 +162,7 @@
   let open = null; // {id, name, features, timerMinutes, co2Alert, adding, confirm}
   let removing = null;
   let wiping = false;
+  let scan = null; // {busy, found, linkedElsewhere, linking, unlinkSure}
 
   const entryOf = (id) => config.devices.find((e) => String(e.id) === String(id) && e.enabled !== false);
   const tick = (d, feats, p) => (typeof feats?.[p.key] === 'boolean' ? feats[p.key] : p.default);
@@ -205,9 +222,55 @@
       ${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
       ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
       ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
+      ${localBlock(d)}
       ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
     </div>`;
+  }
+  function localBlock(d) {
+    if ((config.mode ?? 'cloud') === 'cloud' || d.kind === 'monitor') { return ''; }
+    const link = status.local?.[d.id];
+    const s = scan ?? {};
+    let inner;
+    if (link) {
+      inner = `<span class="se-pill se-ok">${t('l_linked')}</span> <span class="se-muted" dir="auto">${esc(link.name)}${link.ready === null ? '' : ` · ${t(link.ready ? 'l_answers' : 'l_silent')}`}</span>
+        <div class="mt-2"><button class="btn btn-sm btn-outline-danger" id="se-l-unlink">${t(s.unlinkSure ? 'l_unlinkSure' : 'l_unlink')}</button></div>`;
+    } else {
+      inner = `<div class="se-muted">${t('l_note')}</div>
+        <div class="mt-2"><button class="btn btn-sm btn-outline-primary" id="se-l-search" ${s.busy ? 'disabled' : ''}>${s.busy ? `<span class="se-spin"></span> ${t('l_searching')}` : t('l_search')}</button></div>`;
+      if (s.found && !s.busy) {
+        inner += s.found.length ? `<div class="mt-2"><label class="mb-1" for="se-l-pick">${t('l_pick')}</label>
+            <select class="form-control" id="se-l-pick">${s.found.map((f, i) => `<option value="${i}">${esc(f.name)} · ${esc(f.address)}</option>`).join('')}</select>
+            <div class="se-row mt-2"><input type="text" inputmode="numeric" class="form-control" style="max-width:170px" dir="ltr" id="se-l-code" autocomplete="off" placeholder="123-45-678" aria-label="${t('l_code')}">
+            <button class="btn btn-primary" id="se-l-link" ${s.linking ? 'disabled' : ''}>${s.linking ? `<span class="se-spin"></span> ${t('l_linking')}` : t('l_link')}</button></div></div>`
+          : `<div class="se-muted mt-2">${t('l_none')}</div>`;
+        if (s.linkedElsewhere?.length) { inner += `<div class="se-muted mt-1">${t('l_elsewhere')}: <span dir="auto">${s.linkedElsewhere.map(esc).join('، ')}</span></div>`; }
+      }
+    }
+    return `<div class="se-way mt-3"><strong>${t('l_title')}</strong> <span class="se-pill se-warn">${t('trial')}</span><div class="mt-1">${inner}</div></div>`;
+  }
+  function wireLocal(d) {
+    if ($('se-l-search')) { $('se-l-search').onclick = async () => {
+      readPanel(); scan = { busy: true }; render();
+      try { const r = await homebridge.request('/local-scan'); scan = { found: r.found, linkedElsewhere: r.linkedElsewhere }; } catch { scan = { found: [] }; }
+      render();
+    }; }
+    if ($('se-l-link')) { $('se-l-link').onclick = async () => {
+      const f = scan.found[Number($('se-l-pick').value)];
+      const pin = $('se-l-code').value;
+      if (pin.replace(/\D/g, '').length !== 8) { homebridge.toast.error(t('e_code')); return; }
+      readPanel(); scan.linking = true; render();
+      const ok = await ask('/local-pair', { deviceId: d.id, hapId: f.hapId, address: f.address, port: f.port, name: f.name, pin });
+      scan = null;
+      if (ok) { homebridge.toast.success(t('l_done')); }
+      render();
+    }; }
+    if ($('se-l-unlink')) { $('se-l-unlink').onclick = async () => {
+      readPanel();
+      if (!scan?.unlinkSure) { scan = { unlinkSure: true }; render(); return; }
+      scan = null;
+      await ask('/local-unpair', { deviceId: d.id }); render();
+    }; }
   }
   function readPanel() {
     if (!open || !$('se-o-name')) { return; }
@@ -220,6 +283,7 @@
     const e = entryOf(d.id);
     open = { id: d.id, adding, confirm: false, name: e?.name ?? d.name, features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert };
     removing = null;
+    scan = null;
     render();
   }
   async function applyPanel(d) {
@@ -243,7 +307,7 @@
       ${list.map((d) => {
         const e = entryOf(d.id);
         return `<div class="se-dev" data-dev="${esc(d.id)}"><div class="se-dev-head">
-          <div class="se-grow"><strong dir="auto">${esc(e?.name ?? d.name)}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}
+          <div class="se-grow"><strong dir="auto">${esc(e?.name ?? d.name)}</strong> <span class="se-pill ${e ? 'se-ok' : ''}">${t(e ? 'added' : 'notAdded')}</span>${d.alive ? '' : ` <span class="se-pill se-bad">${t('offline')}</span>`}${status.local?.[d.id] && (config.mode ?? 'cloud') !== 'cloud' ? ` <span class="se-pill se-ok">${t('l_linked')}</span>` : ''}
             <div class="se-muted"><span dir="ltr">${esc(d.model)}</span>${d.room && d.room !== (e?.name ?? d.name) ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div></div>
           ${e ? `<button class="btn btn-sm btn-outline-secondary se-ico" data-act="options">⚙<span>${t('options')}</span></button>
                  <button class="btn btn-sm btn-outline-danger se-ico" data-act="remove">✕<span>${t(removing === d.id ? 'removeSure' : 'remove')}</span></button>`
@@ -270,6 +334,7 @@
       if ($('se-o-apply')) { $('se-o-apply').onclick = () => { readPanel(); open.confirm = true; render(); }; }
       if ($('se-o-yes')) { $('se-o-yes').onclick = () => { readPanel(); applyPanel(d); }; }
       if ($('se-o-no')) { $('se-o-no').onclick = () => { if (open.confirm) { readPanel(); open.confirm = false; } else { open = null; } render(); }; }
+      wireLocal(d);
     }
   }
 
@@ -282,7 +347,7 @@
     const mode = status.modes.includes(config.mode) ? config.mode : '';
     $('se-mode').innerHTML = `<option value="" disabled ${mode ? '' : 'selected'}>${t('choose')}</option>` + status.modes.map((m) => {
       const ready = status.modesReady.includes(m);
-      return `<option value="${m}" ${ready ? '' : 'disabled'} ${m === mode ? 'selected' : ''}>${t(`m_${m}`)}${ready ? '' : ` (${t('later')})`}</option>`;
+      return `<option value="${m}" ${ready ? '' : 'disabled'} ${m === mode ? 'selected' : ''}>${t(`m_${m}`)}</option>`;
     }).join('');
     $('se-mode-note').textContent = mode ? t(`n_${mode}`) : '';
     $('se-after-mode').style.display = mode ? '' : 'none';

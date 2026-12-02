@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { DeviceLink } from '../src/deviceLink.js';
+import { HapClient, formatPin } from '../src/hap/client.js';
+import { decode, encode } from '../src/hap/tlv.js';
+import { LocalLink } from '../src/localLink.js';
+import { SensiboEasyPlatform } from '../src/platform.js';
+import { pluginPaths, writeJson } from '../src/storage.js';
+import { FakeCloud, fakeHomeKitDevice, makeApi, makeLog, pods, waitFor } from './support.js';
+
+const open = [];
+after(async () => {
+  for (const x of open) {
+    await x();
+  }
+  // The HomeKit test accessories keep the network announcer alive.
+  setTimeout(() => process.exit(process.exitCode ?? 0), 200).unref();
+});
+
+async function linked(shape) {
+  const dev = await fakeHomeKitDevice(shape);
+  open.push(dev.stop);
+  const pairing = await new HapClient(dev).pairSetup(dev.pin);
+  const record = { hapId: dev.hapId, address: dev.address, port: dev.port, pairing };
+  return { dev, record };
+}
+
+async function localLink(shape) {
+  const { dev, record } = await linked(shape);
+  const local = new LocalLink(record, { log: makeLog(), name: 'Majlis', retryMs: [50] }).start();
+  open.push(() => local.stop());
+  await waitFor(() => local.ready);
+  return { dev, record, local };
+}
+
+test('long values survive the pairing format, and the setup code is checked', () => {
+  const big = Buffer.alloc(384, 7);
+  const back = decode(encode([[6, 2], [3, big], [2, Buffer.from('salt')]]));
+  assert.equal(back.get(6)[0], 2);
+  assert.ok(back.get(3).equals(big));
+  assert.equal(formatPin('123 45-678'), '123-45-678');
+  assert.throws(() => formatPin('1234'), (e) => e.kind === 'code');
+});
+
+test('a wrong setup code is refused, the right one links, and a second controller is turned away', async () => {
+  const dev = await fakeHomeKitDevice('thermostat');
+  open.push(dev.stop);
+  await assert.rejects(new HapClient(dev).pairSetup('11122333'), (e) => e.kind === 'code');
+  const pairing = await new HapClient(dev).pairSetup(dev.pin);
+  assert.equal(pairing.accessoryId, dev.hapId);
+  await assert.rejects(new HapClient(dev).pairSetup(dev.pin), (e) => e.kind === 'taken');
+  const c = new HapClient(dev);
+  await c.verify(pairing);
+  await c.unpair(pairing);
+  await assert.rejects(c.verify(pairing), (e) => e.kind === 'unlinked');
+});
+
+test('a thermostat-shaped device: state is read, changes are written, events arrive', async () => {
+  const { dev, local } = await localLink('thermostat');
+  assert.deepEqual(local.state, { on: false, targetTemperature: 23, temperature: 24.5, humidity: 41 });
+  assert.equal(local.canDo({ on: true, mode: 'cool', targetTemperature: 21, temperatureUnit: 'C' }), true);
+  assert.equal(local.canDo({ fanLevel: 'high' }), false);
+  assert.equal(local.canDo({ on: true, mode: 'dry' }), false);
+  await local.set({ on: true, mode: 'cool', targetTemperature: 21 }, { on: false, mode: 'heat' });
+  assert.deepEqual(dev.wrote, [['mode', 2], ['target', 21]]);
+  assert.deepEqual({ on: local.state.on, mode: local.state.mode, t: local.state.targetTemperature }, { on: true, mode: 'cool', t: 21 });
+  let changes = 0;
+  local.on('change', () => { changes += 1; });
+  dev.main.getCharacteristic(dev.C.CurrentTemperature).updateValue(26);
+  await waitFor(() => local.state.temperature === 26);
+  assert.ok(changes >= 1);
+  await local.set({ on: false }, local.state);
+  assert.deepEqual(dev.wrote.at(-1), ['mode', 0]);
+});
+
+test('heater-cooler and purifier shapes use their own controls', async () => {
+  const hc = await localLink('heaterCooler');
+  await hc.local.set({ on: true, mode: 'heat' }, { on: false, mode: 'cool' });
+  assert.deepEqual(hc.dev.wrote, [['active', 1], ['mode', 1]]);
+  const pure = await localLink('purifier');
+  assert.equal(pure.local.canDo({ on: true }), true);
+  assert.equal(pure.local.canDo({ on: true, fanLevel: 'high' }), false);
+  await pure.local.set({ on: true }, { on: false });
+  assert.deepEqual(pure.dev.wrote, [['active', 1]]);
+});
+
+test('local first: the basics go to the device, the rest to the cloud, and a local failure falls back', async () => {
+  const { dev, local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  link.apply(pods.air());
+  link.setLocal(local);
+  assert.equal(link.pod.measurements.temperature, 24.5);
+  await link.setAc({ on: true, mode: 'cool', targetTemperature: 22, temperatureUnit: 'C' });
+  assert.equal(cloud.calls.length, 0, 'no cloud call for the basics');
+  assert.deepEqual(dev.wrote, [['mode', 2], ['target', 22]]);
+  assert.equal(link.ac.on, true);
+  await link.setAc({ fanLevel: 'high' });
+  assert.equal(cloud.calls.length, 1, 'fan speed needs the cloud');
+  assert.equal(cloud.calls[0][2].fanLevel, 'high');
+  local.client.write = async () => { throw new Error('boom'); };
+  await link.setAc({ on: false });
+  assert.equal(cloud.calls.length, 2, 'the cloud took over');
+  assert.equal(cloud.calls[1][2].on, false);
+});
+
+test('local first keeps working with the internet down; local only never calls Sensibo', async () => {
+  const { dev, local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  const hybrid = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  hybrid.apply(pods.air());
+  hybrid.setLocal(local);
+  hybrid.missed(); hybrid.missed(); hybrid.missed();
+  assert.equal(hybrid.cloudOk, false);
+  assert.equal(hybrid.reachable, true, 'still reachable through the home network');
+  await hybrid.setAc({ on: true, mode: 'heat' });
+  assert.deepEqual(dev.wrote.at(-1), ['mode', 1]);
+  hybrid.setLocal(null);
+  assert.equal(hybrid.reachable, false);
+
+  const only = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'local' });
+  only.pod = pods.air();
+  assert.equal(only.reachable, false, 'no link, no answer');
+  only.setLocal(local);
+  assert.equal(only.reachable, true);
+  await only.setAc({ targetTemperature: 25, temperatureUnit: 'C' });
+  await assert.rejects(only.setAc({ fanLevel: 'low' }));
+  await assert.rejects(only.run((c) => c.setClimateReact('AIR00001', true)));
+  assert.equal(cloud.calls.length, 0);
+});
+
+test('the platform in local only: no key needed, only the basics shown, commands go to the device', async () => {
+  const { dev, record } = await linked('thermostat');
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air(), SKY00001: pods.sky() } });
+  writeJson(paths.local, { AIR00001: record });
+  let clouds = 0;
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'local', devices: [{ id: 'AIR00001' }, { id: 'SKY00001' }] }, api,
+    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null });
+  await platform.start();
+  open.push(() => platform.stop());
+  const C = api.hap.Characteristic;
+  const air = platform.devices.get('AIR00001');
+  assert.deepEqual(air.accessory.services.map((s) => s.subtype).filter(Boolean), ['main']);
+  await waitFor(() => air.link.reachable);
+  const main = air.accessory.services.find((s) => s.subtype === 'main');
+  assert.equal(await main.getCharacteristic(C.CurrentTemperature).handleGetRequest(), 24.5);
+  await main.getCharacteristic(C.Active).handleSetRequest(1);
+  await waitFor(() => dev.wrote.length > 0);
+  assert.deepEqual(dev.wrote[0], ['mode', 2]);
+  assert.equal(clouds, 0, 'Sensibo is never contacted');
+  const sky = platform.devices.get('SKY00001');
+  await assert.rejects(sky.accessory.services.find((s) => s.subtype === 'main').getCharacteristic(C.Active).handleGetRequest(), 'a device without a link shows No Response');
+});
+
+test('a link the device no longer accepts is reported once and not retried', async () => {
+  const { dev, record } = await linked('thermostat');
+  const c = new HapClient(dev);
+  await c.verify(record.pairing);
+  await c.unpair(record.pairing);
+  const log = makeLog();
+  const local = new LocalLink(record, { log, name: 'Majlis', retryMs: [20] }).start();
+  open.push(() => local.stop());
+  await waitFor(() => local.unlinked);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(log.lines.filter(([l]) => l === 'warn').length, 1);
+});
+
+test('the settings page links a device with its code, shows no keys, and frees it again', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const dev = await fakeHomeKitDevice('thermostat');
+  open.push(dev.stop);
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air() } });
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  const ask = { deviceId: 'AIR00001', hapId: dev.hapId, address: dev.address, port: dev.port, name: 'Sensibo Air 0001' };
+  await assert.rejects(ui.localPair({ ...ask, pin: '11122333' }), (e) => e.message === 'code');
+  const status = await ui.localPair({ ...ask, pin: dev.pin });
+  assert.deepEqual(status.local, { AIR00001: { name: 'Sensibo Air 0001', ready: null } });
+  assert.ok(!JSON.stringify(status).includes('ltsk'));
+  const { buildReport } = await import('../src/diagnostics.js');
+  const { readJson } = await import('../src/storage.js');
+  const record = readJson(paths.local).AIR00001;
+  const report = buildReport({ paths, version: '0', config: {} });
+  assert.match(report, /localLink=thermostat/);
+  assert.ok(!report.includes(record.pairing.ltsk) && !report.includes(record.pairing.accessoryLtpk));
+  const after = await ui.localUnpair({ deviceId: 'AIR00001' });
+  assert.deepEqual(after.local, {});
+  // Free again: a new controller can link.
+  await new HapClient(dev).pairSetup(dev.pin);
+});

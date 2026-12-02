@@ -11,6 +11,8 @@ export function pluginPaths(homebridgeStoragePath) {
     credentials: path.join(root, 'credentials'),
     // The API key. Never in the settings, never in the log.
     account: path.join(root, 'credentials', 'account.json'),
+    // The local links: for each device linked on the home network, what is needed to talk to it.
+    local: path.join(root, 'credentials', 'local.json'),
     // What was brought from the account for each device: name, room, model, what it can do, last state.
     devices: path.join(root, 'devices.json'),
     // The last name given to each device in the settings, kept after it is removed.

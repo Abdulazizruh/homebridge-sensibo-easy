@@ -50,9 +50,25 @@ A real setup: five air conditioners (Air and Air Pro), a Pure and an Elements, b
 
 ## How devices are reached
 
-Sensibo devices are controlled through Sensibo's cloud. A command goes out at once. A change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app.
+You choose one of three ways on the settings page.
 
-A local link for the models that carry HomeKit themselves (Air, Air Pro, Pure) is planned as a trial in a coming version, with the cloud as a fallback.
+| Way | What it does |
+|---|---|
+| Through Sensibo's cloud | Every feature of every device. A command goes out at once; a change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app. |
+| Local first, cloud as a fallback (trial) | Power, cooling or heating mode and temperature go straight to the device on your home network and keep working when the internet is down. Everything else comes through the cloud, which also takes over if the local link fails. |
+| Local only (trial) | Nothing is asked of Sensibo. Only linked devices work, with their basics alone. |
+
+### The local link
+
+Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app or on the device), then shows it in Apple Home with this plugin's names and parts.
+
+- Under the device's **Options**, press **Search my network**, pick the device, type its code, press **Link**.
+- A HomeKit device accepts one controller. Link it here **or** add it to the Home app directly, not both.
+- Sensibo Sky and Elements carry no HomeKit, so they are reached through the cloud.
+- Fan speed, swing, Climate React, filter and air quality always need the cloud.
+- **Remove the local link** frees the device again.
+
+The link is written in plain JavaScript inside the plugin; nothing is compiled on your Homebridge machine.
 
 ## Running beside another Sensibo plugin
 

@@ -17,14 +17,66 @@ export class DeviceLink extends EventEmitter {
     this.cloud = deps.cloud;
     this.log = deps.log;
     this.gatherMs = deps.gatherMs ?? COMMAND_GATHER_MS;
+    this.mode = deps.mode ?? 'cloud'; // cloud | hybrid | local
+    this.local = null; // the link on the home network, when the device has one
     this.pod = null;
     this.misses = 0;
     this.pending = null; // {patch, timer, waiters}
     this.holdUntil = 0; // an answer older than our own command is not shown over it
   }
 
-  get reachable() {
+  get cloudOk() {
     return Boolean(this.pod) && this.misses <= MISSES_ALLOWED && this.pod.connectionStatus?.isAlive !== false;
+  }
+
+  get localOk() {
+    return Boolean(this.pod) && Boolean(this.local?.ready);
+  }
+
+  get reachable() {
+    return this.mode === 'local' ? this.localOk : this.mode === 'hybrid' ? this.cloudOk || this.localOk : this.cloudOk;
+  }
+
+  /** Attaches (or removes, with null) the link on the home network. */
+  setLocal(local) {
+    if (this.local === local) {
+      return;
+    }
+    this.local?.removeAllListeners('change');
+    this.local = local;
+    local?.on('change', () => {
+      this.#overlay();
+      this.emit('change');
+    });
+    this.#overlay();
+    this.emit('change');
+  }
+
+  /** What the device itself says on the home network is newer than what the account says. */
+  #overlay() {
+    const st = this.mode !== 'cloud' && this.pod ? this.local?.state : null;
+    if (!st) {
+      return;
+    }
+    const ac = { ...this.pod.acState };
+    if ('on' in st) {
+      ac.on = st.on;
+    }
+    if (st.mode && (st.on || !ac.mode)) {
+      ac.mode = st.mode;
+    }
+    if ('targetTemperature' in st && (this.mode === 'local' || st.on)) {
+      ac.targetTemperature = st.targetTemperature;
+      ac.temperatureUnit = 'C';
+    }
+    const measurements = { ...this.pod.measurements };
+    if ('temperature' in st) {
+      measurements.temperature = st.temperature;
+    }
+    if ('humidity' in st) {
+      measurements.humidity = st.humidity;
+    }
+    this.pod = { ...this.pod, acState: ac, measurements };
   }
 
   get ac() {
@@ -36,6 +88,7 @@ export class DeviceLink extends EventEmitter {
     const kept = now < this.holdUntil && this.pod ? this.pod.acState : null;
     this.pod = kept ? { ...pod, acState: kept } : pod;
     this.misses = 0;
+    this.#overlay();
     this.emit('change');
   }
 
@@ -56,7 +109,7 @@ export class DeviceLink extends EventEmitter {
       return Promise.reject(new Error('not ready'));
     }
     if (!this.pending) {
-      this.pending = { patch: {}, waiters: [], timer: null };
+      this.pending = { patch: {}, waiters: [], timer: null, before: this.ac };
     }
     const p = this.pending;
     Object.assign(p.patch, patch);
@@ -76,9 +129,27 @@ export class DeviceLink extends EventEmitter {
     const wanted = { ...before, ...p.patch };
     const acState = cleanState(wanted, this.pod);
     try {
-      const result = await this.cloud.setAcState(this.id, acState);
-      if (result?.acState) {
-        this.pod = { ...this.pod, acState: { ...this.ac, ...result.acState } };
+      let viaLocal = false;
+      if (this.mode !== 'cloud' && this.local?.canDo(p.patch)) {
+        try {
+          await this.local.set(p.patch, p.before);
+          viaLocal = true;
+        } catch (err) {
+          if (this.mode === 'local') {
+            throw err;
+          }
+          this.log.debug?.(`${this.id}: local command failed (${err.message}); using the cloud.`);
+        }
+      }
+      if (!viaLocal) {
+        if (this.mode === 'local' || !this.cloud) {
+          throw new Error('this change needs Sensibo\'s cloud');
+        }
+        const result = await this.cloud.setAcState(this.id, acState);
+        if (result?.acState) {
+          this.pod = { ...this.pod, acState: { ...this.ac, ...result.acState } };
+        }
+        this.usedCloud = true;
       }
       this.holdUntil = Date.now() + 4_000;
       p.waiters.forEach((w) => w.resolve());
@@ -88,11 +159,17 @@ export class DeviceLink extends EventEmitter {
       this.emit('failed', err);
     }
     this.emit('change');
-    this.emit('sent');
+    if (this.usedCloud) {
+      this.usedCloud = false;
+      this.emit('sent');
+    }
   }
 
   /** A command that is not part of the AC state (Climate React, timer, filter…). `after` adjusts what is shown. */
   async run(call, after) {
+    if (this.mode === 'local' || !this.cloud) {
+      throw new Error('this change needs Sensibo\'s cloud');
+    }
     await call(this.cloud);
     if (after && this.pod) {
       this.pod = after(this.pod);

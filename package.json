@@ -1,7 +1,7 @@
 {
   "name": "homebridge-sensibo-easy",
   "displayName": "Sensibo Easy",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Sensibo air conditioners, air purifiers and air quality monitors in Apple Home, set up from one page: paste your API key once and the plugin brings every device, its name and what it can do. Sky, Air, Air Pro, Pure, Elements and room sensors.",
   "type": "module",
   "main": "index.js",
@@ -32,6 +32,8 @@
     "air-purifier",
     "air-quality",
     "climate-react",
+    "local",
+    "offline",
     "thermostat",
     "سينسبو",
     "مكيف",
@@ -59,7 +61,9 @@
     "prepublishOnly": "npm run check && npm test"
   },
   "dependencies": {
-    "@homebridge/plugin-ui-utils": "^2.3.0"
+    "@homebridge/plugin-ui-utils": "^2.3.0",
+    "bonjour-service": "^1.4.4",
+    "fast-srp-hap": "^2.0.5"
   },
   "devDependencies": {
     "homebridge": "^2.5.0"

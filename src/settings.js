@@ -20,5 +20,5 @@ export const FRESH_MS = 5_000;
 export const COMMAND_GATHER_MS = 350;
 
 export const MODES = ['cloud', 'hybrid', 'local'];
-/** The modes that work in this version. The local link arrives in a later trial version. */
-export const MODES_READY = ['cloud'];
+/** The modes that work in this version. */
+export const MODES_READY = ['cloud', 'hybrid', 'local'];
