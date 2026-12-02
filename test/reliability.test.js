@@ -265,3 +265,21 @@ test('unlinking the account stops the cloud at once: no stream, no client, no ke
   assert.equal(reads, before, 'nothing is read after the account was unlinked');
   platform.stop();
 });
+
+test('the log as in the Samsung plugin: timed commands, how long a device was away, and a daily account', async () => {
+  const { DeviceStats, span } = await import('../src/stats.js');
+  assert.equal(span(7000), '7s');
+  assert.equal(span(221000), '3m 41s');
+  assert.equal(span(34920000), '9h 42m');
+  const s = new DeviceStats();
+  assert.equal(s.summary(), 'last 24 hours: no connection losses.');
+  s.command(0.6); s.command(1.0); s.command(2.6); s.gap(33000); s.gap(221000); s.homeDrops = 2;
+  assert.equal(s.summary(), 'last 24 hours: 2 connection losses, longest gap 3m 41s; home-network link renewed 2 times; commands answered: 3, on average in 1.4 s, the slowest 2.6 s (1 took 2 s or more).');
+  const log = makeLog();
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 5 });
+  link.name = 'Majlis AC';
+  link.apply(pods.air());
+  await link.setAc({ targetTemperature: 22, temperatureUnit: 'C' });
+  assert.match(log.lines.at(-1)[1], /^\[Majlis AC\] sent: 22° \(\d+\.\d s, cloud\)\.$/);
+  assert.equal(link.stats.times.length, 1);
+});

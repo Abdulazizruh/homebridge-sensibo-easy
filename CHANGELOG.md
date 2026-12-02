@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+
+The log, as in the Samsung plugin:
+- Each command says how long it took and which way it went: `[Hall General AC] sent: on, cool, 22° (0.8 s, home network).`
+- A line when a device stops answering (Apple Home shows No Response) and one when it answers again, with how long it was away.
+- Once a day, one line per device for the last 24 hours: connection losses and the longest gap, home-network link renewals, and the commands answered with their average and slowest time.
+
 ## 1.0.3
 
 - As in the Samsung plugin, an air conditioner's humidity and filter (condition, life left, reset) now sit inside its own tile instead of tiles of their own; a Pure's filter sits inside its tile too. They follow the tile's reach, so a slow cloud never turns the whole tile to No Response.

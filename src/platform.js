@@ -10,6 +10,7 @@ import { shortId } from './redact.js';
 import { SensiboCloud } from './sensiboCloud.js';
 import { SensiboStream } from './sensiboStream.js';
 import { SpeedTest } from './speedTest.js';
+import { span } from './stats.js';
 import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, SLOW_POLL_MS, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 
@@ -57,6 +58,7 @@ export class SensiboEasyPlatform {
     ensureDir(this.paths.history);
     this.#beat();
     this.#every(HEARTBEAT_MS, () => this.#beat());
+    this.#every(24 * 3600 * 1000, () => this.#daily());
     await this.reload();
     this.#beat(); // at once, so the settings page shows the devices as they are now
     this.#every(this.overrides.pollMs ?? POLL_MS, () => this.#tick());
@@ -286,7 +288,10 @@ export class SensiboEasyPlatform {
         }
         const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode, speed: () => this.speed });
         link.pod = pod;
-        link.on('change', () => this.#beatSoon());
+        link.on('change', () => {
+          this.#beatSoon();
+          this.#watchAnswer(id);
+        });
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
           t.unref?.();
@@ -397,6 +402,46 @@ export class SensiboEasyPlatform {
           return [id, { on: Boolean(ac.on), mode: ac.mode ?? null, target: ac.targetTemperature ?? null, unit: ac.temperatureUnit ?? 'C', temp: d.link.pod.measurements?.temperature ?? null }];
         })) });
     } catch { /* the next beat tries again */ }
+  }
+
+  /**
+   * As in the Samsung plugin: a line when a device stops answering (Apple Home then shows No Response) and
+   * one when it answers again, with how long it was away. Not before it has answered once.
+   */
+  #watchAnswer(id) {
+    const d = this.devices.get(id);
+    if (!d?.link.pod) {
+      return;
+    }
+    const now = d.link.reachable;
+    if (d.answered === undefined) {
+      d.answered = now;
+      return;
+    }
+    if (now === d.answered) {
+      return;
+    }
+    d.answered = now;
+    const name = d.link.name ?? id;
+    if (!now) {
+      d.downSince = Date.now();
+      this.log.info(`[${name}] stopped answering; Apple Home shows it as not responding until it answers again.`);
+    } else if (d.downSince) {
+      const gap = Date.now() - d.downSince;
+      d.downSince = null;
+      d.link.stats.gap(gap);
+      this.log.info(`[${name}] answers again after ${span(gap)}.`);
+    }
+  }
+
+  /** Once a day, one line per device about the last 24 hours. */
+  #daily() {
+    for (const [id, d] of this.devices) {
+      d.link.stats.homeDrops = (d.local?.drops ?? 0) - (d.dropsSeen ?? 0);
+      d.dropsSeen = d.local?.drops ?? 0;
+      this.log.info(`[${d.link.name ?? id}] ${d.link.stats.summary(d.downSince)}`);
+      d.link.stats.reset();
+    }
   }
 
   /** A heartbeat a few seconds after a change, so the settings page shows the device as it is now. */

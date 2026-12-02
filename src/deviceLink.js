@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { COMMAND_GATHER_MS } from './settings.js';
+import { DeviceStats } from './stats.js';
 
 /** Polls in a row that may fail before the device shows "No Response". */
 const MISSES_ALLOWED = 2;
@@ -28,6 +29,7 @@ export class DeviceLink extends EventEmitter {
     this.chain = Promise.resolve();
     this.busy = 0;
     this.speed = deps.speed ?? (() => null); // the speed test, while it is switched on
+    this.stats = new DeviceStats(); // for the daily account in the log
   }
 
   /**
@@ -177,6 +179,7 @@ export class DeviceLink extends EventEmitter {
 
   async #send(p) {
     const newest = () => p.seq === this.seq && !this.pending;
+    const startedAt = Date.now();
     const speed = this.speed();
     let turn = null; // the speed test's way for this command, when it is timed
     try {
@@ -229,7 +232,10 @@ export class DeviceLink extends EventEmitter {
         this.usedCloud = true;
       }
       // One short line per command, so the log shows what was asked and which way it went.
-      this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : `sent through Sensibo's cloud${localWhy ? ` (${localWhy})` : ''}`}.`);
+      // As in the Samsung plugin: what was sent, how long it took, and which way it went.
+      const took = (Date.now() - startedAt) / 1000;
+      this.stats.command(took);
+      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? 'home network' : `cloud${localWhy ? `; ${localWhy}` : ''}`}).`);
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
         void speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
@@ -250,6 +256,7 @@ export class DeviceLink extends EventEmitter {
         this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
       }
       err.change = describeChange(p.patch);
+      this.stats.failed += 1;
       p.waiters.forEach((w) => w.reject(err));
       this.emit('failed', err);
     }
