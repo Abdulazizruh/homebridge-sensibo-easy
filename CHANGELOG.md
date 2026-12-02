@@ -2,7 +2,7 @@
 
 ## 0.1.0-beta.9
 
-- The link to Sensibo's API key page stays on the settings page after the account is linked.
+- A button opens Sensibo's API key page, before linking and after it.
 
 ## 0.1.0-beta.8
 

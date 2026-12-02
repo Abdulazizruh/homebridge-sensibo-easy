@@ -204,14 +204,14 @@
       $('se-link').innerHTML = `<span class="se-pill se-ok">${t('linked')}</span>
         <div class="se-safe mt-2">${t('safe')}</div>
         <div class="se-row mt-2"><button class="btn btn-outline-primary" id="se-again" ${busy ? 'disabled' : ''}>${busy ? `<span class="se-spin"></span> ${t('bringing')}` : t('bringAgain')}</button></div>
-        <div class="mt-2"><a href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')}</a></div>
+        <div class="mt-2"><a class="btn btn-sm btn-outline-secondary" href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div>
         <div class="mt-2"><a href="#" id="se-unlink">${t('unlink')}</a></div>`;
       $('se-again').onclick = () => bring('');
       $('se-unlink').onclick = async (e) => { e.preventDefault(); await ask('/unlink'); render(); };
       return;
     }
     $('se-link').innerHTML = `
-      <div class="se-step"><div class="se-num">1</div><div>${t('step1')}<div><a href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('step1b')}</a></div></div></div>
+      <div class="se-step"><div class="se-num">1</div><div>${t('step1')}<div class="mt-1"><a class="btn btn-sm btn-outline-primary" href="${esc(status.keyPage ?? 'https://home.sensibo.com/me/api')}" target="_blank" rel="noopener">${t('keyLink')} ↗</a></div></div></div>
       <div class="se-step"><div class="se-num">2</div><div>${t('step2')}</div></div>
       <div class="se-step"><div class="se-num">3</div><div style="flex:1">${t('step3')}
         <div class="se-row mt-2"><input type="password" class="form-control" id="se-key" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${t('keyPh')}">
