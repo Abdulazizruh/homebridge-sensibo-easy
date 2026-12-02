@@ -51,6 +51,7 @@ export class SensiboEasyPlatform {
 
   async start() {
     ensureDir(this.paths.root);
+    ensureDir(this.paths.history);
     this.#beat();
     this.#every(HEARTBEAT_MS, () => this.#beat());
     await this.reload();
@@ -121,6 +122,8 @@ export class SensiboEasyPlatform {
 
   /** The regular read: every minute, or every 15 minutes while the event stream brings changes by itself. */
   #tick() {
+    // History wants an entry every ten minutes even when nothing changed.
+    this.devices.forEach((d) => d.handler.history && d.link.reachable && d.handler.history.add(d.link.pod?.measurements));
     if (Date.now() < (this.waitUntil ?? 0)) {
       return;
     }
@@ -260,7 +263,7 @@ export class SensiboEasyPlatform {
           const t = setTimeout(() => this.poll(), 3000);
           t.unref?.();
         });
-        const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon() });
+        const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon(), historyDir: this.paths.history });
         d = { link, handler, accessory };
         this.devices.set(id, d);
         d.fresh = isNew;

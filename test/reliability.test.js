@@ -156,3 +156,69 @@ test('with the stream open the platform reads rarely, shows changes at once, and
   await waitFor(() => reads > afterHello + 2);
   platform.stop();
 });
+
+test('history for Eve: an entry at most every ten minutes, kept in the plugin\'s own folder, and the service survives a rebuild', async () => {
+  const fs = await import('node:fs');
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.account, { apiKey: 'KEY-123456789' });
+  const cloud = new FakeCloud([pods.airPro()]);
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIRQ0001', features: { history: true } }] }, api,
+    { createCloud: () => cloud, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+  await platform.start();
+  const d = platform.devices.get('AIRQ0001');
+  const HISTORY = 'E863F007-079E-48FF-8F27-9C2605A29F52';
+  assert.equal(d.accessory.services.filter((s) => s.UUID === HISTORY).length, 1);
+  const h = d.handler.history;
+  assert.equal(h.kind, 'room', 'a device with CO2 logs it too');
+  const t0 = Date.now() + 3_600_000;
+  assert.equal(h.add({ temperature: 23, humidity: 40, co2: 600 }, t0), true);
+  assert.equal(h.add({ temperature: 24 }, t0 + 60_000), false, 'not more often than every ten minutes');
+  assert.equal(h.add({ temperature: 24 }, t0 + 10 * 60_000), true);
+  platform.config = { ...platform.config, devices: [{ id: 'AIRQ0001', name: 'Office', features: { history: true, dry: false } }] };
+  await platform.reload();
+  assert.equal(d.accessory.services.filter((s) => s.UUID === HISTORY).length, 1);
+  await waitFor(() => fs.existsSync(`${paths.history}/AIRQ0001.json`));
+  platform.config = { ...platform.config, devices: [{ id: 'AIRQ0001' }] };
+  await platform.reload();
+  assert.equal(d.accessory.services.filter((s) => s.UUID === HISTORY).length, 0, 'unticked: the history service leaves');
+  platform.stop();
+});
+
+test('settings kept at Sensibo: only what changed is sent, each answer is reported, and the timer uses its own address', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const { SensiboCloud } = await import('../src/sensiboCloud.js');
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.account, { apiKey: 'KEY-123456789' });
+  const air = { ...pods.air(), sensorsCalibration: { temperature: 0, humidity: 0 },
+    smartMode: { enabled: true, type: 'temperature', lowTemperatureThreshold: 21, lowTemperatureState: { on: false }, highTemperatureThreshold: 26, highTemperatureState: { on: true, mode: 'cool' } } };
+  const pure0 = { ...pods.pure(), pureBoostConfig: { enabled: true, sensitivity: 'N' } };
+  writeJson(paths.devices, { at: 1, pods: { AIR00001: air, PURE0001: pure0 } });
+  const sent = [];
+  const fetch = async (url, init) => {
+    sent.push([init.method, String(url).replace(/^https:\/\/home\.sensibo\.com\/api/, ''), init.body ? JSON.parse(init.body) : null]);
+    const refused = String(url).includes('/calibration') && JSON.parse(init.body).humidity !== undefined;
+    return { status: refused ? 400 : 200, ok: !refused, headers: new Map(), json: async () => (refused ? { status: 'error', reason: 'no' } : { status: 'success', result: [air, pure0] }) };
+  };
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  ui.makeCloud = (key) => new SensiboCloud(key, { fetch });
+  const out = await ui.deviceApply({ deviceId: 'AIR00001', settings: { calTemp: '-1.5', calHum: '3', low: '22', high: '26' } });
+  assert.deepEqual(out.applied, { calTemp: true, calHum: false, react: true });
+  assert.deepEqual(sent[0], ['POST', '/v2/pods/AIR00001/calibration/', { temperature: -1.5 }]);
+  assert.equal(sent[2][2].lowTemperatureThreshold, 22);
+  assert.deepEqual(sent[2][2].highTemperatureState, { on: true, mode: 'cool' }, 'what Climate React does at each limit is kept');
+  sent.length = 0;
+  const same = await ui.deviceApply({ deviceId: 'AIR00001', settings: { calTemp: '0', calHum: '0', low: '21', high: '26' } });
+  assert.deepEqual(same.applied, {});
+  assert.equal(sent.filter((s) => s[0] !== 'GET').length, 0);
+  await assert.rejects(ui.deviceApply({ deviceId: 'AIR00001', settings: { low: '27', high: '26' } }), (e) => e.message === 'reactOrder');
+  const pure = await ui.deviceApply({ deviceId: 'PURE0001', settings: { sensitive: true } });
+  assert.deepEqual(pure.applied, { boost: true });
+  sent.length = 0;
+  const cloud = new SensiboCloud('KEY-123456789', { fetch });
+  await cloud.setTimer('AIR00001', 30, { on: true });
+  await cloud.clearTimer('AIR00001');
+  assert.deepEqual(sent.map((s) => `${s[0]} ${s[1]}`), ['PUT /v1/pods/AIR00001/timer/', 'DELETE /v1/pods/AIR00001/timer/']);
+});

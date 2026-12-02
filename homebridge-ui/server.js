@@ -18,6 +18,14 @@ export function deviceView(pod, reachable) {
     id: d.id, kind: d.kind, model: d.model, name: d.name, room: d.room, parts: d.parts,
     sensors: d.sensors.length,
     alive: reachable ?? pod.connectionStatus?.isAlive !== false,
+    // What can be set at Sensibo itself from this page.
+    settings: {
+      calTemp: Number(pod.sensorsCalibration?.temperature) || 0,
+      calHum: Number(pod.sensorsCalibration?.humidity) || 0,
+      react: pod.smartMode && pod.smartMode.type === 'temperature' && Number.isFinite(Number(pod.smartMode.lowTemperatureThreshold))
+        ? { low: Number(pod.smartMode.lowTemperatureThreshold), high: Number(pod.smartMode.highTemperatureThreshold) } : null,
+      boost: d.kind === 'purifier' && pod.pureBoostConfig ? { sensitive: String(pod.pureBoostConfig.sensitivity ?? 'N').toUpperCase() === 'S' } : null,
+    },
     homekit: Boolean(pod.homekitSupported),
   };
 }
@@ -29,6 +37,7 @@ export class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/status', () => this.status());
     this.onRequest('/bring', (payload) => this.bring(payload));
     this.onRequest('/unlink', () => this.unlink());
+    this.onRequest('/device-apply', (payload) => this.deviceApply(payload));
     this.onRequest('/local-scan', () => this.localScan());
     this.onRequest('/local-pair', (payload) => this.localPair(payload));
     this.onRequest('/local-unpair', (payload) => this.localUnpair(payload));
@@ -77,6 +86,59 @@ export class UiServer extends HomebridgePluginUiServer {
       writeJson(this.paths.account, { apiKey, at: Date.now() });
     }
     return this.status();
+  }
+
+  /**
+   * Sends settings that live at Sensibo itself: reading corrections, Climate React's limits, Pure Boost's
+   * sensitivity. Only what changed is sent; the answer says which of them Sensibo accepted.
+   */
+  async deviceApply(payload) {
+    const apiKey = readJson(this.paths.account)?.apiKey;
+    const stored = readJson(this.paths.devices);
+    const pod = stored?.pods?.[String(payload?.deviceId)];
+    if (!apiKey || !pod) {
+      throw new RequestError('nokey', { status: 400 });
+    }
+    const cloud = this.makeCloud ? this.makeCloud(apiKey) : new SensiboCloud(apiKey);
+    const now = deviceView(pod).settings;
+    const done = {};
+    const attempt = async (name, call) => {
+      try {
+        await call();
+        done[name] = true;
+      } catch (err) {
+        if (err.kind === 'key' || err.kind === 'away') {
+          throw new RequestError(err.kind === 'key' ? 'badkey' : 'away', { status: 502 });
+        }
+        done[name] = false;
+      }
+    };
+    const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
+    const want = payload.settings ?? {};
+    if (Number.isFinite(num(want.calTemp)) && num(want.calTemp) !== now.calTemp) {
+      await attempt('calTemp', () => cloud.setCalibration(pod.id, { temperature: Math.max(-10, Math.min(10, num(want.calTemp))) }));
+    }
+    if (Number.isFinite(num(want.calHum)) && num(want.calHum) !== now.calHum) {
+      await attempt('calHum', () => cloud.setCalibration(pod.id, { humidity: Math.max(-10, Math.min(10, num(want.calHum))) }));
+    }
+    if (now.react && Number.isFinite(num(want.low)) && Number.isFinite(num(want.high)) && (num(want.low) !== now.react.low || num(want.high) !== now.react.high)) {
+      if (num(want.low) >= num(want.high)) {
+        throw new RequestError('reactOrder', { status: 400 });
+      }
+      const sm = pod.smartMode;
+      await attempt('react', () => cloud.setClimateReactConfig(pod.id, {
+        ...sm, enabled: Boolean(sm.enabled), lowTemperatureThreshold: num(want.low), highTemperatureThreshold: num(want.high),
+      }));
+    }
+    if (now.boost && typeof want.sensitive === 'boolean' && want.sensitive !== now.boost.sensitive) {
+      await attempt('boost', () => cloud.setPureBoostConfig(pod.id, { ...pod.pureBoostConfig, sensitivity: want.sensitive ? 'S' : 'N' }));
+    }
+    // Read the device again, so the page shows what Sensibo now holds.
+    try {
+      const list = await cloud.pods();
+      writeJson(this.paths.devices, { at: Date.now(), pods: Object.fromEntries((list ?? []).map((p) => [String(p.id), p])) });
+    } catch { /* the page keeps the earlier values */ }
+    return { ...this.status(), applied: done };
   }
 
   /** HomeKit accessories on the home network that are free to be linked, Sensibo ones first. */

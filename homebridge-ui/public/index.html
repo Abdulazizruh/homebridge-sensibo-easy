@@ -111,6 +111,11 @@
       p_fan: 'Fan speed (0 = Auto)', p_swing: 'Swing up-down (on the fan strip)', p_swingH: 'Swing left-right (switch)', p_dry: 'Dry mode (switch)', p_fanMode: 'Fan only mode (switch)',
       p_light: 'Light Display (switch)', p_humidity: 'Humidity', p_filter: 'Filter cleaning', p_climateReact: 'Climate React (switch)', p_airQuality: 'Air quality',
       p_co2: 'CO2', p_motion: 'Room sensor motion', p_occupancy: 'Home / Away', p_timer: 'Timer (switch)', p_sync: 'Sync: correct the on/off state without a command (press)',
+      p_history: 'Temperature and humidity history in the Eve app',
+      s_title: 'Settings kept at Sensibo', s_note: 'These change the device itself, in the Sensibo app too.', s_calTemp: 'Temperature correction (°C)', s_calHum: 'Humidity correction (%)',
+      s_low: 'Climate React: low limit (°C)', s_high: 'Climate React: high limit (°C)', s_sensitive: 'Pure Boost: sensitive', s_send: 'Send to Sensibo', s_sending: 'Sending…',
+      s_ok: 'Sensibo accepted', s_no: 'Sensibo refused', s_same: 'Nothing was changed.', e_reactOrder: 'The low limit must be below the high limit.',
+      n_calTemp: 'temperature correction', n_calHum: 'humidity correction', n_react: 'Climate React limits', n_boost: 'Pure Boost sensitivity',
       p_pureBoost: 'Pure Boost', p_temperature: 'Temperature', p_feelsLike: 'Feels-like temperature', p_roomTemp: 'Room sensor temperature',
     },
     ar: {
@@ -146,6 +151,11 @@
       p_fan: 'سرعة المروحة (0 = Auto)', p_swing: 'التأرجح أعلى-أسفل (داخل شريط المروحة)', p_swingH: 'التأرجح يمين-يسار (مفتاح)', p_dry: 'وضع Dry (مفتاح)', p_fanMode: 'وضع المروحة فقط (مفتاح)',
       p_light: 'Light Display (مفتاح)', p_humidity: 'الرطوبة', p_filter: 'تنظيف الفلتر', p_climateReact: 'Climate React (مفتاح)', p_airQuality: 'جودة الهواء',
       p_co2: 'ثاني أكسيد الكربون', p_motion: 'حركة حساس الغرفة', p_occupancy: 'في المنزل / خارجه', p_timer: 'المؤقت (مفتاح)', p_sync: 'المزامنة: تصحيح حالة التشغيل دون إرسال أمر (ضغطة)',
+      p_history: 'سجل الحرارة والرطوبة في تطبيق Eve',
+      s_title: 'إعدادات محفوظة لدى سينسبو', s_note: 'هذه تغيّر الجهاز نفسه، وتظهر في تطبيق سينسبو أيضًا.', s_calTemp: 'تصحيح الحرارة (°C)', s_calHum: 'تصحيح الرطوبة (%)',
+      s_low: 'Climate React: الحد الأدنى (°C)', s_high: 'Climate React: الحد الأعلى (°C)', s_sensitive: 'Pure Boost: حساسية عالية', s_send: 'أرسل إلى سينسبو', s_sending: 'جارٍ الإرسال…',
+      s_ok: 'قبلت سينسبو', s_no: 'رفضت سينسبو', s_same: 'لم يتغير شيء.', e_reactOrder: 'الحد الأدنى يجب أن يكون أقل من الحد الأعلى.',
+      n_calTemp: 'تصحيح الحرارة', n_calHum: 'تصحيح الرطوبة', n_react: 'حدود Climate React', n_boost: 'حساسية Pure Boost',
       p_pureBoost: 'Pure Boost', p_temperature: 'الحرارة', p_feelsLike: 'الحرارة المحسوسة', p_roomTemp: 'حرارة حساس الغرفة',
     },
   };
@@ -164,6 +174,7 @@
   let open = null; // {id, name, features, timerMinutes, co2Alert, adding, confirm}
   let removing = null;
   let wiping = false;
+  let sending = false;
   let scan = null; // {busy, found, linkedElsewhere, linking, unlinkSure}
 
   const entryOf = (id) => config.devices.find((e) => String(e.id) === String(id) && e.enabled !== false);
@@ -224,10 +235,42 @@
       ${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
       ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
       ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
+      ${sensiboBlock(d)}
       ${localBlock(d)}
       ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
     </div>`;
+  }
+  function sensiboBlock(d) {
+    const s = d.settings;
+    if (!s || !status.linked || (config.mode ?? 'cloud') === 'local') { return ''; }
+    const row = (id, label, value, min, max) => `<div class="se-row mt-1"><span class="se-muted" style="flex:1">${t(label)}</span><input type="number" step="0.5" min="${min}" max="${max}" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="${id}" value="${esc(value)}"></div>`;
+    return `<div class="se-way mt-3"><strong>${t('s_title')}</strong> <span class="se-pill se-warn">${t('trial')}</span><div class="se-muted">${t('s_note')}</div>
+      ${row('se-s-calTemp', 's_calTemp', s.calTemp, -10, 10)}${row('se-s-calHum', 's_calHum', s.calHum, -10, 10)}
+      ${s.react ? row('se-s-low', 's_low', s.react.low, 0, 50) + row('se-s-high', 's_high', s.react.high, 0, 50) : ''}
+      ${s.boost ? `<label style="display:flex;gap:8px;margin:6px 0;cursor:pointer"><input type="checkbox" id="se-s-sensitive" ${s.boost.sensitive ? 'checked' : ''}> <span>${t('s_sensitive')}</span></label>` : ''}
+      <div class="mt-2"><button class="btn btn-sm btn-outline-primary" id="se-s-send" ${sending ? 'disabled' : ''}>${sending ? `<span class="se-spin"></span> ${t('s_sending')}` : t('s_send')}</button></div></div>`;
+  }
+  function wireSensibo(d) {
+    if (!$('se-s-send')) { return; }
+    $('se-s-send').onclick = async () => {
+      readPanel();
+      const val = (id) => ($(id) ? $(id).value : undefined);
+      const settings = { calTemp: val('se-s-calTemp'), calHum: val('se-s-calHum'), low: val('se-s-low'), high: val('se-s-high'), sensitive: $('se-s-sensitive') ? $('se-s-sensitive').checked : undefined };
+      sending = true; render();
+      const ok = await ask('/device-apply', { deviceId: d.id, settings });
+      sending = false;
+      if (ok) {
+        const applied = Object.entries(status.applied ?? {});
+        const names = { calTemp: 'n_calTemp', calHum: 'n_calHum', react: 'n_react', boost: 'n_boost' };
+        const good = applied.filter(([, v]) => v).map(([k]) => t(names[k]));
+        const bad = applied.filter(([, v]) => !v).map(([k]) => t(names[k]));
+        if (!applied.length) { homebridge.toast.info(t('s_same')); }
+        if (good.length) { homebridge.toast.success(`${t('s_ok')}: ${good.join(lang === 'ar' ? '، ' : ', ')}`); }
+        if (bad.length) { homebridge.toast.error(`${t('s_no')}: ${bad.join(lang === 'ar' ? '، ' : ', ')}`); }
+      }
+      render();
+    };
   }
   function localBlock(d) {
     if ((config.mode ?? 'cloud') === 'cloud' || d.kind === 'monitor') { return ''; }
@@ -340,6 +383,7 @@
       if ($('se-o-yes')) { $('se-o-yes').onclick = () => { readPanel(); applyPanel(d); }; }
       if ($('se-o-no')) { $('se-o-no').onclick = () => { if (open.confirm) { readPanel(); open.confirm = false; } else { open = null; } render(); }; }
       wireLocal(d);
+      wireSensibo(d);
     }
   }
 

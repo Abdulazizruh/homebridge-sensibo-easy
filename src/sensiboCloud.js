@@ -29,7 +29,8 @@ export class SensiboCloud {
     if (!this.apiKey) {
       throw new CloudError('No API key yet.', 'key');
     }
-    const url = new URL(this.base + path);
+    // The timer lives under version 1 of the API; everything else under version 2.
+    const url = new URL((path.includes('/timer') ? this.base.replace(/\/v2$/, '/v1') : this.base) + path);
     for (const [k, v] of Object.entries(query)) {
       url.searchParams.set(k, v);
     }
@@ -90,6 +91,21 @@ export class SensiboCloud {
 
   setClimateReact(id, enabled) {
     return this.#call('PUT', `/pods/${id}/smartmode`, { enabled });
+  }
+
+  /** Climate React's limits and what it does at each: {enabled, lowTemperatureThreshold, lowTemperatureState, highTemperatureThreshold, highTemperatureState}. */
+  setClimateReactConfig(id, config) {
+    return this.#call('POST', `/pods/${id}/smartmode`, config);
+  }
+
+  /** Correction added to the device's own readings: {temperature} and/or {humidity}. */
+  setCalibration(id, values) {
+    return this.#call('POST', `/pods/${id}/calibration/`, values);
+  }
+
+  /** Pure Boost with its options kept: {enabled, sensitivity: 'N' | 'S', …}. */
+  setPureBoostConfig(id, config) {
+    return this.#call('PUT', `/pods/${id}/pureboost`, config);
   }
 
   setPureBoost(id, enabled) {

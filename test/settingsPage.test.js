@@ -26,7 +26,7 @@ test('the settings page has every text in both languages, and a label for every 
 
 test('the page shows a device without its state or location', () => {
   const v = deviceView(pods.air());
-  assert.deepEqual(Object.keys(v).sort(), ['alive', 'homekit', 'id', 'kind', 'model', 'name', 'parts', 'room', 'sensors']);
+  assert.deepEqual(Object.keys(v).sort(), ['alive', 'homekit', 'id', 'kind', 'model', 'name', 'parts', 'room', 'sensors', 'settings']);
 });
 
 test('diagnostics carry no key, and wiping removes only this plugin\'s folder', () => {

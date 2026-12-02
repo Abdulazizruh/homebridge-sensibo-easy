@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- History for the Eve app: tick "Temperature and humidity history" on a device and Eve draws both over time (with CO2 where the device measures it). A trial part, off until ticked.
+- Settings kept at Sensibo, from the device's Options: temperature and humidity correction, Climate React's low and high limits, and Pure Boost's sensitivity. Only what changed is sent, and the page says what Sensibo accepted. A trial.
+- The timer now uses the address Sensibo documents for it.
+
 ## 0.1.0-beta.4
 
 - Live updates: the plugin listens to Sensibo's event stream, so a change made on the remote or in the Sensibo app shows within seconds. Everything is read again only every 15 minutes while the stream is open, and every minute if it drops.

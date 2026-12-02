@@ -93,6 +93,7 @@ export function describePod(pod) {
     add('motion', (pod?.motionSensors ?? []).length > 0);
     add('roomTemp', (pod?.motionSensors ?? []).some((x) => has(x?.measurements?.temperature)), false);
     add('occupancy', has(pod?.location?.occupancy), false);
+    add('history', has(m.temperature), false, true);
     add('timer', true, false, true);
     add('sync', true, false, true);
   } else if (kind === 'purifier') {
@@ -106,6 +107,7 @@ export function describePod(pod) {
     add('humidity', has(m.humidity));
     add('airQuality', airQuality);
     add('co2', has(m.co2));
+    add('history', has(m.temperature), false, true);
   }
   return {
     id: String(pod.id),

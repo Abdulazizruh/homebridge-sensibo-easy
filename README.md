@@ -20,6 +20,8 @@ Paste your Sensibo API key once; the plugin brings every device, its name and wh
 - **Two looks for an air conditioner:** an air conditioner page (fan speed with 0 = Auto, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
 - **Names stay yours.** Each part carries the device's name first (`Majlis AC Dry`), and a name you change in the Home app stays after updates and restarts.
 - **Changes apply without a restart**, after you confirm them.
+- **History in Eve** (trial): temperature and humidity over time.
+- **Settings kept at Sensibo** (trial): reading corrections, Climate React's limits and Pure Boost's sensitivity, from the same page.
 - **Honest state.** A device that drops off shows "No Response"; the light never reads as on while the air conditioner is off.
 - **Its own files only.** Everything is kept in `sensibo-easy/` inside the Homebridge storage folder; other plugins are never read or touched. The API key is never written to the log or to `config.json`.
 

@@ -10,7 +10,7 @@ test('an Air with a room sensor offers what it reports, and nothing else', () =>
   const d = describePod(pods.air());
   assert.equal(d.kind, 'ac');
   assert.equal(d.model, 'Sensibo Air');
-  assert.deepEqual(keys(d), ['fan', 'swing', 'swingH', 'dry', 'fanMode', 'light', 'humidity', 'filter', 'climateReact', 'motion', 'roomTemp', 'occupancy', 'timer', 'sync']);
+  assert.deepEqual(keys(d), ['fan', 'swing', 'swingH', 'dry', 'fanMode', 'light', 'humidity', 'filter', 'climateReact', 'motion', 'roomTemp', 'occupancy', 'history', 'timer', 'sync']);
   assert.deepEqual(d.caps.fanSteps, ['quiet', 'low', 'medium', 'high']);
   assert.equal(d.caps.fanAuto, true);
   assert.deepEqual(d.caps.hkModes, ['cool', 'heat', 'auto']);
@@ -18,7 +18,7 @@ test('an Air with a room sensor offers what it reports, and nothing else', () =>
 
 test('a Sky with a simple remote offers only fan speed, humidity and the trial parts', () => {
   const d = describePod(pods.sky());
-  assert.deepEqual(keys(d), ['fan', 'humidity', 'climateReact', 'occupancy', 'timer', 'sync']);
+  assert.deepEqual(keys(d), ['fan', 'humidity', 'climateReact', 'occupancy', 'history', 'timer', 'sync']);
   assert.deepEqual(d.caps.temps.cool, { min: 18, max: 26, unit: 'C' });
 });
 
@@ -33,7 +33,7 @@ test('a Pure is an air purifier, an Elements is a monitor', () => {
   assert.deepEqual(keys(describePod(pods.pure())), ['fan', 'pureBoost', 'light', 'airQuality', 'filter']);
   const e = describePod(pods.elements());
   assert.equal(e.kind, 'monitor');
-  assert.deepEqual(keys(e), ['temperature', 'humidity', 'airQuality', 'co2']);
+  assert.deepEqual(keys(e), ['temperature', 'humidity', 'airQuality', 'co2', 'history']);
 });
 
 test('a tick wins over the default; trial parts start unticked', () => {

@@ -1,5 +1,6 @@
 import { airQualityLevel, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
+import { History } from '../history.js';
 
 const LABELS = {
   fan: 'Fan', dry: 'Dry', fanMode: 'Fan Only', swingH: 'Swing L-R', light: 'Light Display', humidity: 'Humidity',
@@ -160,6 +161,18 @@ export class SensiboAccessory {
       });
       this.#bind(svc, C.ResetFilterIndication, null,
         () => this.link.run((c) => c.resetFilter(desc.id), (pod) => ({ ...pod, filtersCleaning: { ...pod.filtersCleaning, shouldCleanFilters: false, acOnSecondsSinceLastFiltersClean: 0 } })));
+    }
+
+    if (shown('history') && this.historyDir) {
+      // The Eve app draws temperature and humidity over time from this.
+      try {
+        this.history ??= new History({ api: this.api, accessory: this.accessory, log: this.log, dir: this.historyDir, id: desc.id, withCo2: this.link.pod?.measurements?.co2 !== undefined });
+        this.wanted.add(this.history.service);
+      } catch (err) {
+        this.log.warn(`${this.name}: history could not start (${err.message}).`);
+      }
+    } else {
+      this.history = null;
     }
 
     for (const svc of [...this.accessory.services]) {
@@ -400,6 +413,9 @@ export class SensiboAccessory {
   /** Pushes the current state to HomeKit; a device that dropped off shows "No Response". */
   refresh() {
     const { HapStatusError, HAPStatus } = this.hap;
+    if (this.history && this.link.reachable) {
+      this.history.add(this.link.pod?.measurements);
+    }
     if (this.link.reachable && this.desc?.caps.hkModes.includes(this.link.ac.mode)) {
       this.accessory.context.lastMode = this.link.ac.mode;
     }

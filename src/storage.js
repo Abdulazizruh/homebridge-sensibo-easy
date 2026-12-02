@@ -17,6 +17,8 @@ export function pluginPaths(homebridgeStoragePath) {
     devices: path.join(root, 'devices.json'),
     // The last name given to each device in the settings, kept after it is removed.
     names: path.join(root, 'names.json'),
+    // Temperature and humidity over time, for the Eve app.
+    history: path.join(root, 'history'),
     // Written every minute while this plugin's bridge runs, removed when it stops.
     running: path.join(root, 'running.json'),
   };
