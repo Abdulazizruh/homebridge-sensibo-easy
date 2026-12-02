@@ -357,6 +357,7 @@ export class SensiboEasyPlatform {
       writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, d.link.reachable])),
         local: Object.fromEntries([...this.devices].filter(([, d]) => d.local).map(([id, d]) => [id, d.local.ready])),
         offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
+        drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
         routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])) });
     } catch { /* the next beat tries again */ }
   }

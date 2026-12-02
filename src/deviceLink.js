@@ -205,6 +205,8 @@ export class DeviceLink extends EventEmitter {
         confirmed = result?.acState ?? (keys.length === 1 && keys[0] === 'light' ? p.patch : cleanState(p.wanted, this.pod));
         this.usedCloud = true;
       }
+      // One short line per command, so the log shows what was asked and which way it went.
+      this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : 'sent through Sensibo\'s cloud'}.`);
       this.sure = { ...(this.sure ?? p.before), ...confirmed };
       if (newest()) {
         this.pod = { ...this.pod, acState: { ...this.ac, ...confirmed } };
@@ -285,4 +287,24 @@ export function targetC(ac) {
     return null;
   }
   return ac.temperatureUnit === 'F' ? Math.round((((t - 32) * 5) / 9) * 2) / 2 : t;
+}
+
+/** A change in a few words for the log, for example "on, cool, 24°". */
+export function describeChange(patch) {
+  const parts = [];
+  if ('on' in patch) {
+    parts.push(patch.on ? 'on' : 'off');
+  }
+  if (patch.mode) {
+    parts.push(patch.mode);
+  }
+  if ('targetTemperature' in patch) {
+    parts.push(`${patch.targetTemperature}°`);
+  }
+  for (const [k, v] of Object.entries(patch)) {
+    if (!['on', 'mode', 'targetTemperature', 'temperatureUnit'].includes(k)) {
+      parts.push(`${k} ${v}`);
+    }
+  }
+  return parts.join(', ') || 'change';
 }

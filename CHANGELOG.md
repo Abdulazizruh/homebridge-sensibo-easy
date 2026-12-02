@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.13
+
+- Each command leaves one short line in the log: what was asked and which way it went ("on, cool, 24° — sent on the home network").
+- A press that cannot be sent says why in the log, instead of only showing No Response.
+- A link on the home network that drops and comes back within 30 seconds no longer fills the log; a drop that lasts is said once, and so is its return. Diagnostics count the drops.
+
 ## 0.1.0-beta.12
 
 - **Link by HomeKit code alone, no account** (trial): under How to connect, search your network, pick a Sensibo Air, Air Pro or Pure, type its HomeKit code (or read it from a photo of the QR code), name it, and press Link and add. The device is read from itself over HomeKit and works with no Sensibo account and no internet: power, cooling or heating mode, target and room temperature. Removing its local link removes the device.

@@ -77,6 +77,7 @@ export class LocalLink extends EventEmitter {
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
+    clearTimeout(this.quietTimer);
     this.client?.removeAllListeners();
     this.client?.close();
     this.ready = false;
@@ -104,8 +105,9 @@ export class LocalLink extends EventEmitter {
       client.once('close', () => this.#lost('the connection closed'));
       this.tries = 0;
       if (!this.ready || this.quiet) {
-        if (!this.ready) {
-          this.log.info(`${this.name}: linked on the home network.`);
+        if (!this.ready && (!this.drops || this.saidDrop)) {
+          this.log.info(`${this.name}: ${this.saidDrop ? 'linked on the home network again' : 'linked on the home network'}.`);
+          this.saidDrop = false;
         }
         this.ready = true;
       }
@@ -130,8 +132,17 @@ export class LocalLink extends EventEmitter {
     }
     if (this.ready) {
       this.ready = false;
-      this.log.warn(`${this.name}: the local link dropped (${why}); trying again.`);
       this.emit('change');
+      // A short drop that heals by itself is not worth a log line; one that lasts is.
+      this.drops = (this.drops ?? 0) + 1;
+      clearTimeout(this.quietTimer);
+      this.quietTimer = setTimeout(() => {
+        if (!this.ready && !this.stopped) {
+          this.saidDrop = true;
+          this.log.warn(`${this.name}: the link on the home network dropped (${why}); trying again.`);
+        }
+      }, this.quietMs ?? 30_000);
+      this.quietTimer.unref?.();
     }
     const wait = this.retryMs[Math.min(this.tries, this.retryMs.length - 1)];
     this.tries += 1;

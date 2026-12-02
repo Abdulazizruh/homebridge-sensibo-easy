@@ -167,7 +167,8 @@ test('a device that drops off shows No Response, and comes back by itself', asyn
   t.cloud.list[0].connectionStatus.isAlive = false;
   await t.platform.poll();
   await assert.rejects(t.get('AIR00001', 'main', t.C.Active));
-  assert.equal(t.log.lines.filter(([l]) => l === 'warn').length, 1, 'one line for the outage, not one per minute');
+  assert.equal(t.log.lines.filter(([l, m]) => l === 'warn' && !/not sent/.test(m)).length, 1, 'one line for the outage, not one per minute');
+  assert.equal(t.log.lines.filter(([l, m]) => l === 'warn' && /not sent — the device answers neither/.test(m)).length, 1, 'the refused press is said once');
   t.stop();
 });
 

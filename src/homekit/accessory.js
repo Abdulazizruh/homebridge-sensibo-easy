@@ -412,6 +412,11 @@ export class SensiboAccessory {
     if (set) {
       c.onSet(async (value) => {
         if (!ok()) {
+          // Said in the log, so a press that does nothing is never a mystery.
+          const basic = (typeof scope === 'function' ? scope() : scope) === 'basic';
+          this.log.warn(`${svc.getCharacteristic(this.hap.Characteristic.Name).value || this.name}: not sent — ${basic
+            ? 'the device answers neither on the home network nor through Sensibo\'s cloud right now'
+            : 'this part needs Sensibo\'s cloud, which cannot reach the device right now'}.`);
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
         try {
