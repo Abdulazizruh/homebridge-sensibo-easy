@@ -12,7 +12,7 @@ export function ownAddresses() {
  * interfaces, asking on the default one alone can miss the home network entirely.
  * @returns {Promise<Array<{hapId: string, name: string, model: string, address: string, port: number, paired: boolean, category: number}>>}
  */
-export async function discover(ms = 5000) {
+export async function discover(ms = 9000) {
   const Bonjour = bonjour.Bonjour ?? bonjour.default ?? bonjour;
   const found = new Map();
   const seen = (svc) => {
@@ -33,7 +33,14 @@ export async function discover(ms = 5000) {
       open.push([instance, instance.find({ type: 'hap', protocol: 'tcp' }, seen)]);
     } catch { /* that interface cannot be asked: the others still can */ }
   }
+  // Asked again every two seconds: small devices often miss, or answer late to, a single question.
+  const again = setInterval(() => {
+    for (const [, browser] of open) {
+      try { browser.update(); } catch { /* closed meanwhile */ }
+    }
+  }, 2000);
   await new Promise((resolve) => setTimeout(resolve, ms));
+  clearInterval(again);
   for (const [instance, browser] of open) {
     try {
       browser.stop();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- The network search lasts longer and asks again every two seconds, since small devices often miss a single question.
+- When a device is not found, the page names what it looked for (the device's "Accessory name", as the Sensibo app shows it) and says what to check.
+
 ## 0.1.0-beta.5
 
 - History for the Eve app: tick "Temperature and humidity history" on a device and Eve draws both over time (with CO2 where the device measures it). A trial part, off until ticked.

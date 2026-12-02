@@ -66,6 +66,8 @@ export function deviceView(pod, reachable) {
       boost: d.kind === 'purifier' && pod.pureBoostConfig ? { sensitive: String(pod.pureBoostConfig.sensitivity ?? 'N').toUpperCase() === 'S' } : null,
     },
     homekit: Boolean(pod.homekitSupported),
+    // The name the device announces itself by on the home network, as the Sensibo app shows under "Accessory name".
+    expect: tailOf(pod.macAddress) ? `Sensibo-${tailOf(pod.macAddress)}` : null,
   };
 }
 
@@ -183,7 +185,7 @@ export class UiServer extends HomebridgePluginUiServer {
   /** HomeKit accessories on the home network that are free to be linked, Sensibo ones first. */
   async localScan() {
     const taken = new Set(Object.values(readJson(this.paths.local) ?? {}).map((r) => r.hapId));
-    const out = pickDevices(await (this.discover ?? discover)(5000), taken, new Set(ownAddresses()));
+    const out = pickDevices(await (this.discover ?? discover)(9000), taken, new Set(ownAddresses()));
     const pods = Object.values(readJson(this.paths.devices)?.pods ?? {});
     // Say which of the account's devices each one is, so the page offers a device only its own.
     out.found = out.found.map((d) => ({ ...d, owner: ownerOf(d, pods) }));
