@@ -177,7 +177,13 @@ test('a change of options applies without a restart, and a removed device leaves
   const configPath = path.join(t.api.user.storagePath(), 'config.json');
   t.platform.overrides.configPath = configPath;
   t.platform.config = { ...t.platform.config, devices: [{ id: 'AIR00001', name: 'Majlis', features: { dry: false, climateReact: true } }] };
+  t.platform.changes = {};
   await t.platform.reload();
+  const did = t.platform.changes.AIR00001;
+  assert.equal(did.renamed, 'Majlis');
+  assert.ok(did.removed.some((n) => /Dry/.test(n)), 'says what left');
+  assert.ok(did.added.length >= 1, 'says what came');
+  assert.equal(t.svc('AIR00001', 'main').getCharacteristic(t.C.ConfiguredName).value, 'Majlis', 'the new name reaches the tile');
   assert.equal(t.svc('AIR00001', 'dry'), undefined);
   assert.ok(t.svc('AIR00001', 'climateReact'));
   assert.equal(t.svc('AIR00001', 'light').getCharacteristic(t.C.Name).value, 'Majlis Light Display');

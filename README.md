@@ -77,7 +77,7 @@ You choose one of three ways on the settings page.
 
 ### The local link
 
-**Optional: it speeds up commands. Internet still required:** Sensibo Air and Air Pro carry out commands only while online (tested with the plugin and with the Home app directly).
+**Optional: it speeds up commands. Internet still required:** Sensibo Air and Air Pro carry out commands only while online (tested with the plugin and with the Home app directly). To check the gain on your own devices, tick **Speed test** under Local first: commands take turns between the two ways, and the log shows each one's time.
 
 Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app), then shows it in Apple Home with this plugin's names and parts.
 

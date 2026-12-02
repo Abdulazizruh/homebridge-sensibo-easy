@@ -9,6 +9,7 @@ import { SensiboAccessory } from './homekit/accessory.js';
 import { shortId } from './redact.js';
 import { SensiboCloud } from './sensiboCloud.js';
 import { SensiboStream } from './sensiboStream.js';
+import { SpeedTest } from './speedTest.js';
 import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, SLOW_POLL_MS, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 
@@ -26,6 +27,7 @@ export class SensiboEasyPlatform {
   constructor(log, config, api, overrides = {}) {
     this.log = log;
     this.config = config ?? {};
+    this.changes = {}; // what the last saved change did in Apple Home, per device
     this.api = api;
     this.overrides = overrides;
     this.cached = new Map(); // uuid -> PlatformAccessory restored by Homebridge
@@ -62,7 +64,8 @@ export class SensiboEasyPlatform {
       const changed = () => {
         if (!this.stopping) {
           this.#fromFile();
-          this.reload().catch((err) => this.log.warn(`The new settings were not applied: ${err.message}`));
+          this.changes = {};
+          this.reload().then(() => this.#applied()).catch((err) => this.log.warn(`The new settings were not applied: ${err.message}`));
         }
       };
       files.forEach((f) => fs.watchFile(f, { interval: 2000 }, changed));
@@ -85,6 +88,13 @@ export class SensiboEasyPlatform {
   async reload() {
     const mode = MODES.includes(this.config.mode) ? this.config.mode : 'cloud';
     this.mode = mode;
+    const timing = this.config.measure === true && mode === 'hybrid';
+    if (timing && !this.speed) {
+      this.speed = new SpeedTest(this.log);
+      this.log.info('Speed test is on: commands take turns between the home network and the cloud, and each one\'s time appears in the log.');
+    } else if (!timing) {
+      this.speed = null;
+    }
     if (mode === 'local') {
       // Local only: nothing is asked of Sensibo. The devices are the ones brought earlier.
       this.stream?.stop();
@@ -272,7 +282,7 @@ export class SensiboEasyPlatform {
         if (isNew) {
           accessory = new this.api.platformAccessory(name, uuid);
         }
-        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode });
+        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode, speed: () => this.speed });
         link.pod = pod;
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
@@ -294,7 +304,10 @@ export class SensiboEasyPlatform {
         : entry;
       const signature = JSON.stringify([shown, this.config.look, desc.parts]);
       if (d.built !== signature) {
-        d.handler.build(desc, shown, { look: this.config.look });
+        const did = d.handler.build(desc, shown, { look: this.config.look });
+        if (!d.fresh && did && (did.added.length || did.removed.length || did.renamed)) {
+          this.changes[id] = did;
+        }
         d.built = signature;
         if (d.fresh) {
           this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [d.accessory]);
@@ -344,6 +357,18 @@ export class SensiboEasyPlatform {
   }
 
   /** The settings as saved on disk now, so a change applies without restarting the bridge. */
+  /** Says what a saved change did in Apple Home: in the log, and to the settings page, which waits for it. */
+  #applied() {
+    for (const [id, did] of Object.entries(this.changes)) {
+      const name = this.devices.get(id)?.link.name ?? id;
+      const said = [did.renamed ? `named ${did.renamed}` : '', did.added.length ? `added ${did.added.join(', ')}` : '', did.removed.length ? `removed ${did.removed.join(', ')}` : ''].filter(Boolean).join('; ');
+      this.log.info(`${name}: applied in Apple Home without a restart — ${said}.`);
+    }
+    try {
+      writeJson(this.paths.applied, { at: Date.now(), devices: this.changes });
+    } catch { /* the page then says it could not confirm */ }
+  }
+
   #fromFile() {
     const file = readJson(this.overrides.configPath ?? this.api.user.configPath());
     const mine = (file?.platforms ?? []).find((p) => p?.platform === PLATFORM_NAME);
@@ -358,7 +383,8 @@ export class SensiboEasyPlatform {
         local: Object.fromEntries([...this.devices].filter(([, d]) => d.local).map(([id, d]) => [id, d.local.ready])),
         offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
-        routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])) });
+        routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])),
+        speed: this.speed?.report() ?? null, liveOptions: true });
     } catch { /* the next beat tries again */ }
   }
 

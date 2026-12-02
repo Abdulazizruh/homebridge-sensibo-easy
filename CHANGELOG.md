@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.16
+
+- Speed test (Local first): commands take turns between the home network and the cloud, and each one is timed until Sensibo records it. The log and the diagnostics report give the middle value of each way.
+- Saved changes are confirmed as in the Samsung plugin: the settings page waits for the bridge and says what reached Apple Home (name, parts added or removed), or says plainly that it was not confirmed. The log says the same per device.
+- A new name reaches the Home app after a restart too: the accessory takes the new name, and each tile's new name is announced again while the home hubs reconnect.
+
 ## 0.1.0-beta.15
 
 - The local link is described in a few words wherever it is chosen: optional, speeds up commands, internet still required (Sensibo Air and Air Pro carry out commands only while online, with this plugin or the Home app directly).

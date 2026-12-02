@@ -58,6 +58,7 @@
     <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
     <select class="form-control se-pick" id="se-mode" aria-label="mode"></select>
     <div class="se-muted mt-2" id="se-mode-note"></div>
+    <label id="se-measure-row" style="display:none;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="se-measure"> <span style="flex:1"><span data-t="measure"></span><div class="se-muted" data-t="measureNote"></div></span></label>
   </div>
   <div id="se-after-mode" style="display:none">
     <div class="se-card"><details class="se-more" id="se-link-fold"><summary><strong><span dir="ltr">2</span> · <span data-t="linkTitle"></span></strong> <span id="se-link-sum"></span></summary><div id="se-link" class="mt-2"></div></details></div>
@@ -85,6 +86,8 @@
       n_cloud: 'Every feature of every device. Commands go out at once, and a change made on the remote or in the Sensibo app shows within seconds.',
       n_hybrid: 'Optional: speeds up commands. Power, mode and temperature go straight to each linked device; the rest goes through Sensibo\'s cloud. Internet still required. Link each Air, Air Pro or Pure under its Options.',
       n_local: 'Commands on the home network only; basics only (power, mode, temperature). Internet still required.',
+      measure: 'Speed test',
+      measureNote: 'Commands take turns between the home network and the cloud, and each one\'s time appears in the log. Send about 20 commands, then switch it off.',
       l_title: 'Link on the home network', l_note: 'Optional: speeds up commands. Internet still required. 1) Unplug the Sensibo and plug it back in. 2) Sensibo app: device, settings, Apple HomeKit: take the code. 3) Search my network, pick the device, enter the code, Link.',
       l_linked: 'Linked on the home network ✓', l_answers: 'answering', l_silent: 'not answering now', l_unlink: 'Remove the local link', l_unlinkSure: 'Press again to remove the link', l_forget: 'Forget the link anyway',
       e_unpairAway: 'The device did not answer, so it still holds the link. Bring it back on the network and try again. If you forget the link anyway, the device may need its HomeKit link reset before it can be linked again.',
@@ -104,7 +107,7 @@
       shown: 'Shown in HomeKit', shownNote: 'Only what this device reports is listed. Tick what you want to see.', trial: 'trial',
       timerMin: 'Timer length (minutes)', co2Alert: 'CO2 alert above (ppm)', nameLabel: 'Name in HomeKit',
       apply: 'Update configuration', addNow: 'Add to HomeKit', confirmQ: 'Apply these changes now?', yes: 'Yes, apply', cancel: 'Cancel',
-      saved: 'Saved. It applies within a few seconds, no restart needed.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
+      saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner (fan speed and modes on one page)', look_thermostat: 'Thermostat',
       lookNote: 'Only the look changes. Changing it later makes the Home app set the tile up again.',
       moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Download diagnostics',
@@ -126,6 +129,8 @@
       n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال ثوانٍ.',
       n_hybrid: 'اختياري: يسرّع إرسال الأوامر. التشغيل والوضع والحرارة تذهب مباشرة إلى كل جهاز مرتبط، والباقي عبر سحابة سينسبو. الإنترنت شرط. اربط كل جهاز Air أو Air Pro أو Pure من خياراته.',
       n_local: 'الأوامر عبر الشبكة المنزلية فقط، والأساسيات فقط (التشغيل والوضع والحرارة). الإنترنت شرط.',
+      measure: 'قياس السرعة',
+      measureNote: 'تتناوب الأوامر بين الشبكة المنزلية والسحابة، ويظهر زمن كل أمر في السجل. أرسل نحو ٢٠ أمرًا ثم أوقف القياس.',
       l_title: 'الربط على الشبكة المنزلية', l_note: 'اختياري: يسرّع إرسال الأوامر. الإنترنت شرط. 1) افصل جهاز سينسبو عن الكهرباء وأعد وصله. 2) تطبيق سينسبو: الجهاز ثم الإعدادات ثم Apple HomeKit، وخذ الرمز. 3) «ابحث في شبكتي»، اختر الجهاز، أدخل الرمز، ثم «اربط».',
       l_linked: 'مرتبط على الشبكة المنزلية ✓', l_answers: 'يستجيب', l_silent: 'لا يستجيب الآن', l_unlink: 'إزالة الربط المحلي', l_unlinkSure: 'اضغط مرة أخرى لإزالة الربط', l_forget: 'انسَ الربط على أي حال',
       e_unpairAway: 'لم يُجب الجهاز، فهو ما زال يحتفظ بالربط. أعده إلى الشبكة وحاول ثانية. وإن نسيت الربط على أي حال فقد يحتاج الجهاز إلى إعادة ضبط ربط HomeKit قبل ربطه من جديد.',
@@ -145,7 +150,7 @@
       shown: 'يظهر في HomeKit', shownNote: 'تُعرض هنا فقط القدرات التي يبلّغ بها هذا الجهاز. اختر ما تريد ظهوره.', trial: 'تجريبي',
       timerMin: 'مدة المؤقت (بالدقائق)', co2Alert: 'تنبيه ثاني أكسيد الكربون فوق (ppm)', nameLabel: 'الاسم في HomeKit',
       apply: 'تحديث الإعدادات', addNow: 'أضف إلى HomeKit', confirmQ: 'هل تطبّق هذه التغييرات الآن؟', yes: 'نعم، طبّق', cancel: 'إلغاء',
-      saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
+      saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف (السرعة والأوضاع في صفحة واحدة)', look_thermostat: 'ثرموستات',
       lookNote: 'يتغير المظهر فقط. تغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
       moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'تنزيل التشخيص',
@@ -189,7 +194,32 @@
   async function save() {
     await homebridge.updatePluginConfig([config]);
     await homebridge.savePluginConfig();
-    homebridge.toast.success(t(status.running ? 'saved' : 'savedFirst'));
+    if (!status.liveOptions) {
+      homebridge.toast.success(t(status.running ? 'saved' : 'savedFirst'));
+      render();
+      return;
+    }
+    // Saved is not applied: the bridge reads the saved settings within a few seconds and says what it did.
+    // Only then does the page say it is in Apple Home; without an answer it says so plainly.
+    const savedAt = Date.now();
+    homebridge.toast.info(t('applying'));
+    render();
+    let did = null;
+    for (let i = 0; i < 12 && !did; i += 1) {
+      await new Promise((r) => setTimeout(r, 1000));
+      try { status = await homebridge.request('/status'); } catch { /* asked again */ }
+      if ((status.applied?.at ?? 0) >= savedAt - 500) { did = status.applied.devices ?? {}; }
+    }
+    if (!did) { homebridge.toast.warning(t('notConfirmed')); render(); return; }
+    const join = (list) => list.map(esc).join(lang === 'ar' ? '، ' : ', ');
+    const lines = Object.entries(did).map(([id, c]) => {
+      const e = entryOf(id);
+      const d = status.devices.find((x) => String(x.id) === String(id));
+      const who = d ? nameOf(e, d) : (e?.name ?? id);
+      const what = [c.renamed ? `${t('didName')}: ${esc(c.renamed)}` : '', c.added?.length ? `${t('didAdd')}: ${join(c.added)}` : '', c.removed?.length ? `${t('didRemove')}: ${join(c.removed)}` : ''].filter(Boolean).join(' · ');
+      return `${esc(who)} — ${what}`;
+    });
+    homebridge.toast.success(`${t('appliedNow')}${lines.length ? ` ${lines.join(' | ')}` : ''}`);
     render();
   }
   async function ask(path, payload) {
@@ -526,6 +556,8 @@
     }).join('');
     $('se-mode-note').textContent = mode ? t(`n_${mode}`) : '';
     $('se-after-mode').style.display = mode ? '' : 'none';
+    $('se-measure-row').style.display = mode === 'hybrid' ? 'flex' : 'none';
+    $('se-measure').checked = config.measure === true;
     $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
     $('se-wipe').textContent = t(wiping ? 'wipeSure' : 'wipe');
     renderLink();
@@ -534,6 +566,7 @@
 
   $('se-lang').onclick = () => { readPanel(); lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('se-lang', lang); } catch { /* not kept */ } render(); };
   $('se-mode').onchange = async () => { config.mode = $('se-mode').value; await save(); };
+  $('se-measure').onchange = async () => { config.measure = $('se-measure').checked; await save(); };
   $('se-look').onchange = async () => { config.look = $('se-look').value; await save(); };
   $('se-diag').onclick = async () => {
     try {

@@ -20,6 +20,12 @@
           { "title": "Local only (trial)", "enum": ["local"] }
         ]
       },
+      "measure": {
+        "title": "Speed test (Local first only)",
+        "type": "boolean",
+        "default": false,
+        "description": "Commands take turns between the home network and the cloud; each one's time appears in the log."
+      },
       "look": {
         "title": "How an air conditioner looks",
         "type": "string",

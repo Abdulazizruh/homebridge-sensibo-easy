@@ -27,6 +27,7 @@ export class DeviceLink extends EventEmitter {
     this.seq = 0; // commands are numbered, sent one after the other, and only the newest decides what is shown
     this.chain = Promise.resolve();
     this.busy = 0;
+    this.speed = deps.speed ?? (() => null); // the speed test, while it is switched on
   }
 
   /**
@@ -169,7 +170,22 @@ export class DeviceLink extends EventEmitter {
     try {
       let viaLocal = false;
       let localWhy = null; // why the home network did not carry this command, when it did not
-      if (this.mode !== 'cloud' && this.local?.canDo(p.patch)) {
+      // Speed test: a command both ways could carry goes one way or the other in turn, and is timed.
+      const speed = this.speed();
+      const onlyLight = Object.keys(p.patch).length === 1 && 'light' in p.patch;
+      let turn = null;
+      let lastId;
+      let t0 = 0;
+      if (speed && this.mode === 'hybrid' && this.cloud && this.cloudOk && this.local?.ready && this.local.canDo(p.patch) && !onlyLight) {
+        lastId = await speed.before(this.cloud, this.id);
+        if (lastId !== undefined) {
+          turn = speed.pick();
+          t0 = speed.now();
+        }
+      }
+      if (turn === 'cloud') {
+        localWhy = 'speed test: this one goes through the cloud for comparison';
+      } else if (this.mode !== 'cloud' && this.local?.canDo(p.patch)) {
         try {
           await this.local.set(p.patch, p.before);
           viaLocal = true;
@@ -192,8 +208,6 @@ export class DeviceLink extends EventEmitter {
           // Sensibo would only keep the command for a device it cannot reach: say so instead of pretending it went.
           throw new Error(`Sensibo's cloud cannot reach the device (it shows as offline there)${localWhy ? `, and ${localWhy}` : ''}`);
         }
-        if (localWhy) {
-        }
         this.lastRoute = 'cloud';
         const keys = Object.keys(p.patch);
         // The light alone is changed as Sensibo's own apps change it: it is no part of the remote's command,
@@ -206,6 +220,10 @@ export class DeviceLink extends EventEmitter {
       }
       // One short line per command, so the log shows what was asked and which way it went.
       this.log.info(`${this.name ?? this.id}: ${describeChange(p.patch)} — ${viaLocal ? 'sent on the home network' : `sent through Sensibo's cloud${localWhy ? ` (${localWhy})` : ''}`}.`);
+      if (turn) {
+        const route = viaLocal ? 'local' : 'cloud';
+        speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
+      }
       this.sure = { ...(this.sure ?? p.before), ...confirmed };
       if (newest()) {
         this.pod = { ...this.pod, acState: { ...this.ac, ...confirmed } };

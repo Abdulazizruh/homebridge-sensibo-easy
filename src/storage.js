@@ -23,6 +23,8 @@ export function pluginPaths(homebridgeStoragePath) {
     history: path.join(root, 'history'),
     // Written every minute while this plugin's bridge runs, removed when it stops.
     running: path.join(root, 'running.json'),
+    // What the bridge last applied from saved settings without a restart, so the settings page can confirm it.
+    applied: path.join(root, 'applied.json'),
   };
 }
 

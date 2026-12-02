@@ -30,10 +30,17 @@ export class SensiboAccessory {
     this.entry = entry;
     this.binds = [];
     this.wanted = new Set();
+    const tiles = () => new Map(this.accessory.services.filter((s) => s.UUID !== Service.AccessoryInformation.UUID)
+      .map((s) => [`${s.UUID}/${s.subtype ?? ''}`, s.getCharacteristic(C.Name).value ?? s.displayName]));
+    const before = tiles();
     const name = nameFor(desc, entry);
     this.renamed = this.accessory.context.name !== name;
+    if (this.renamed && this.accessory.context.name !== undefined) {
+      this.accessory.updateDisplayName?.(name);
+    }
     this.accessory.context.name = name;
     this.name = name;
+    this.told = [];
     this.accessory.getService(Service.AccessoryInformation)
       .setCharacteristic(C.Manufacturer, 'Sensibo')
       .setCharacteristic(C.Model, desc.model)
@@ -195,6 +202,39 @@ export class SensiboAccessory {
       }
     }
     this.refresh();
+    this.#tell(this.told);
+    const after = tiles();
+    // Labels without the device's name in front, as the settings page shows them.
+    const bare = (n) => String(n ?? '').replace(`${this.name} `, '');
+    return {
+      added: [...after].filter(([k]) => !before.has(k)).map(([, n]) => bare(n)),
+      removed: [...before].filter(([k]) => !after.has(k)).map(([, n]) => bare(n)),
+      renamed: before.size > 0 && this.renamed ? name : null,
+    };
+  }
+
+  /**
+   * A new name reaches the Home app only as an event: Apple Home keeps the names it was given and
+   * re-reads them neither on a restart nor on a reconnect. After a restart the hubs are not listening
+   * yet, so the new names are announced again a few times while they come back.
+   */
+  #tell(list) {
+    (this.tellTimers ?? []).forEach(clearTimeout);
+    this.tellTimers = [];
+    if (!list.length) {
+      return;
+    }
+    const { Characteristic: C } = this.hap;
+    for (const ms of [15_000, 60_000, 180_000]) {
+      const t = setTimeout(() => list.forEach(([svc, name]) => {
+        const c = svc.getCharacteristic(C.ConfiguredName);
+        if (c.value === name) {
+          c.sendEventNotification?.(name);
+        }
+      }), ms);
+      t.unref?.();
+      this.tellTimers.push(t);
+    }
   }
 
   // ---- the main tiles ----
@@ -385,6 +425,9 @@ export class SensiboAccessory {
         svc.addOptionalCharacteristic(C.ConfiguredName);
       }
       svc.setCharacteristic(C.ConfiguredName, full);
+      if (!fresh) {
+        this.told.push([svc, full]);
+      }
     }
     this.wanted.add(svc);
     return svc;

@@ -15,8 +15,13 @@ export function buildReport({ paths, version, config }) {
     `api key saved: ${Boolean(key)}`,
     `mode: ${config?.mode ?? 'not chosen'}, look: ${config?.look ?? 'ac'}`,
     `devices in account: ${Object.keys(readJson(paths.devices)?.pods ?? {}).length}, by HomeKit code alone: ${Object.keys(readJson(paths.homekit)?.pods ?? {}).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
-    '',
   ];
+  const sp = beat?.speed;
+  if (sp && (sp.local.n || sp.cloud.n)) {
+    const one = (r) => (r.n ? `${r.median.toFixed(1)} s (${r.n})` : 'none yet');
+    lines.push(`speed test (middle value until Sensibo recorded it): home network ${one(sp.local)}, cloud ${one(sp.cloud)}`);
+  }
+  lines.push('');
   for (const pod of Object.values(pods)) {
     const d = describePod(pod);
     const entry = (config?.devices ?? []).find((e) => String(e.id) === d.id);

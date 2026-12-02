@@ -102,6 +102,9 @@ export class UiServer extends HomebridgePluginUiServer {
       // How the account was linked: 'key' or 'password'. Never the key or the token itself.
       via: readJson(this.paths.account)?.apiKey ? (readJson(this.paths.account).via ?? 'key') : null,
       running,
+      // Saved options reach Apple Home without a restart; the page waits for the bridge to say what it did.
+      liveOptions: running && beat.liveOptions === true,
+      applied: readJson(this.paths.applied),
       readAt: stored?.at ?? null,
       modes: MODES,
       modesReady: MODES_READY,

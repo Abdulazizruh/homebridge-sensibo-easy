@@ -309,3 +309,29 @@ test('a device linked by its HomeKit code alone: no account, read from the devic
   const after = await ui.localUnpair({ deviceId: id });
   assert.equal(after.devices.some((x) => x.id === id), false);
 });
+
+test('speed test: commands take turns between the home network and the cloud, and each is timed until Sensibo records it', async () => {
+  const { SpeedTest, median } = await import('../src/speedTest.js');
+  const { local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  let entry = 0;
+  let clock = 0;
+  cloud.lastAcState = async () => ({ id: `e${entry}`, status: 'Success' });
+  const log = makeLog();
+  const speed = new SpeedTest(log, { pollMs: 1, now: () => clock, wait: async () => { clock += 300; entry += 1; } });
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid', speed: () => speed });
+  link.apply(pods.air());
+  link.setLocal(local);
+  await link.setAc({ on: true, mode: 'cool' });
+  assert.equal(link.lastRoute, 'home network', 'first turn: home network');
+  await link.setAc({ targetTemperature: 22, temperatureUnit: 'C' });
+  assert.equal(link.lastRoute, 'cloud', 'second turn: cloud, for comparison');
+  assert.equal(cloud.calls.length, 1);
+  await waitFor(() => speed.samples.local.length === 1 && speed.samples.cloud.length === 1);
+  assert.equal(speed.report().local.n, 1);
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([1, 2, 3, 4]), 2.5);
+  // A command only the cloud carries is never part of the test.
+  await link.setAc({ fanLevel: 'high' });
+  assert.equal(speed.turn, 2);
+});
