@@ -77,7 +77,7 @@ You choose one of three ways on the settings page.
 
 ### The local link
 
-> **Internet still needed by the device.** In a test with its internet cut, a Sensibo Air Pro accepted every command on the home network (power, mode, temperature) but did not send them to the air conditioner. The local link makes commands faster and keeps them off Sensibo's cloud, but the Sensibo device itself still needs the internet to carry them out.
+> **Internet still needed by the device.** In tests with their internet cut, a Sensibo Air and an Air Pro each accepted every command on the home network (power, mode, temperature) but did not send them to the air conditioner. The local link makes commands faster and keeps them off Sensibo's cloud, but the Sensibo device itself still needs the internet to carry them out.
 
 Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app), then shows it in Apple Home with this plugin's names and parts.
 
