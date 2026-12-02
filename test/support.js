@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -129,8 +130,17 @@ for (const name of ['assumePower', 'setClimateReact', 'setPureBoost', 'setTimer'
 // ---- a real HomeKit accessory on this machine, standing in for a Sensibo that carries HomeKit ----
 const hap = (await import(pathToFileURL(path.join(root, 'node_modules/@homebridge/hap-nodejs/dist/index.js')).href)).default;
 let hapStorageSet = false;
-// Test files run side by side in separate processes: each starts somewhere else in a wide range, so two never meet.
-let nextPort = 20000 + Math.floor(Math.random() * 40000);
+// Test files run side by side in separate processes: each fake device takes a port the system says is free.
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '0.0.0.0', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
 
 /** @param {'thermostat'|'heaterCooler'|'purifier'} shape */
 export async function fakeHomeKitDevice(shape = 'thermostat') {
@@ -139,7 +149,7 @@ export async function fakeHomeKitDevice(shape = 'thermostat') {
     HAPStorage.setCustomStoragePath(tmpDir('se-hap-'));
     hapStorageSet = true;
   }
-  const port = nextPort++;
+  const port = await freePort();
   const mac = `AA:BB:CC:${String(port).padStart(6, '0').match(/../g).join(':')}`;
   const acc = new Accessory('Sensibo Air 0001', uuid.generate(`fake-${port}`));
   const wrote = [];
