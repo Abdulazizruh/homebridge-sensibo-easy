@@ -168,6 +168,7 @@ export class DeviceLink extends EventEmitter {
     const newest = () => p.seq === this.seq && !this.pending;
     try {
       let viaLocal = false;
+      let localWhy = null; // why the home network did not carry this command, when it did not
       if (this.mode !== 'cloud' && this.local?.canDo(p.patch)) {
         try {
           await this.local.set(p.patch, p.before);
@@ -176,14 +177,25 @@ export class DeviceLink extends EventEmitter {
           if (this.mode === 'local') {
             throw err;
           }
-          this.log.debug?.(`${this.id}: local command failed (${err.message}); using the cloud.`);
+          localWhy = `the home network did not take it (${err.message})`;
         }
+      } else if (this.mode !== 'cloud' && this.local) {
+        localWhy = this.local.ready ? 'this change is carried by the cloud only' : 'the link on the home network is not answering';
       }
+      this.lastRoute = viaLocal ? 'home network' : null;
       let confirmed = p.patch;
       if (!viaLocal) {
         if (this.mode === 'local' || !this.cloud) {
-          throw new Error('this change needs Sensibo\'s cloud');
+          throw new Error(localWhy ?? 'this change needs Sensibo\'s cloud');
         }
+        if (this.pod?.connectionStatus?.isAlive === false) {
+          // Sensibo would only keep the command for a device it cannot reach: say so instead of pretending it went.
+          throw new Error(`Sensibo's cloud cannot reach the device (it shows as offline there)${localWhy ? `, and ${localWhy}` : ''}`);
+        }
+        if (localWhy) {
+          this.log.info(`${this.name ?? this.id}: ${localWhy}; sent through Sensibo's cloud.`);
+        }
+        this.lastRoute = 'cloud';
         const keys = Object.keys(p.patch);
         // The light alone is changed as Sensibo's own apps change it: it is no part of the remote's command,
         // and it must work while the device is off.

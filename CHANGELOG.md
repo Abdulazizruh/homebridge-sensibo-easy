@@ -5,6 +5,9 @@
 - **Link by HomeKit code alone, no account** (trial): under How to connect, search your network, pick a Sensibo Air, Air Pro or Pure, type its HomeKit code (or read it from a photo of the QR code), name it, and press Link and add. The device is read from itself over HomeKit and works with no Sensibo account and no internet: power, cooling or heating mode, target and room temperature. Removing its local link removes the device.
 - The pairing steps are explained on the settings page and on the GitHub page: restart the Sensibo to put it in pairing mode, take the Accessory name and the Setup code from the Sensibo app (the device, its settings, then Apple HomeKit), then search and link soon after.
 - In Local only, Heat and Auto follow your ticks instead of being hidden.
+- Local first: a session on the home network that looks open but has gone quiet is replaced by a fresh one, and the command is tried there once more before the cloud.
+- Local first: when a command cannot go on the home network, the log says why and that it went through Sensibo's cloud. When Sensibo also shows the device as offline, the command is refused (the tile goes back) instead of being handed to a cloud that cannot reach the device.
+- Diagnostics show the way each device's last command went (home network or cloud).
 - New screenshots on the GitHub page.
 
 ## 0.1.0-beta.11

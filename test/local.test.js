@@ -98,10 +98,25 @@ test('local first: the basics go to the device, the rest to the cloud, and a loc
   await link.setAc({ fanLevel: 'high' });
   assert.equal(cloud.calls.length, 1, 'fan speed needs the cloud');
   assert.equal(cloud.calls[0][2].fanLevel, 'high');
-  local.client.write = async () => { throw new Error('boom'); };
+  // A dead session is replaced by a fresh one, and the command still goes on the home network.
+  local.client.write = async () => { throw new Error('the session went quiet'); };
+  await link.setAc({ targetTemperature: 21 });
+  assert.equal(cloud.calls.length, 1, 'a fresh session carried it');
+  assert.deepEqual(dev.wrote.at(-1), ['target', 21]);
+  assert.equal(link.lastRoute, 'home network');
+  // When the home network cannot take it at all, the cloud takes over and says so.
+  const failing = async () => { throw new Error('boom'); };
+  local.client.write = failing;
+  local.reopen = async () => { local.client.write = failing; };
   await link.setAc({ on: false });
   assert.equal(cloud.calls.length, 2, 'the cloud took over');
   assert.equal(cloud.calls[1][2].on, false);
+  assert.equal(link.lastRoute, 'cloud');
+  // A device that Sensibo shows as offline is not handed to the cloud: the command is refused and the tile goes back.
+  link.apply({ ...pods.air(), acState: { ...link.ac }, connectionStatus: { isAlive: false } });
+  await assert.rejects(link.setAc({ on: true }), /cannot reach the device/);
+  assert.equal(cloud.calls.length, 2);
+  assert.equal(link.ac.on, local.state.on, 'the tile shows what the device itself says');
 });
 
 test('local first keeps working with the internet down; local only never calls Sensibo', async () => {

@@ -27,6 +27,9 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
     lines.push(`  localLink=${local[d.id] ? `${local[d.id].shape ?? '?'} answering=${beat?.local?.[d.id] ?? '?'}` : 'none'} homekit=${Boolean(pod.homekitSupported)}`);
+    if (beat?.routes?.[d.id]) {
+      lines.push(`  lastCommandWent=${beat.routes[d.id]}`);
+    }
     if (beat?.offers?.[d.id]) {
       lines.push(`  offersLocally=${beat.offers[d.id]}`);
     }

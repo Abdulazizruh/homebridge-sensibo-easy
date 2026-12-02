@@ -46,7 +46,8 @@ export class LocalLink extends EventEmitter {
     this.log = deps.log;
     this.name = deps.name ?? record.hapId;
     this.findAddress = deps.findAddress ?? (async () => null);
-    this.createClient = deps.createClient ?? ((where) => new HapClient(where));
+    // A short time limit: a command that cannot go on the home network falls back to the cloud quickly.
+    this.createClient = deps.createClient ?? ((where) => new HapClient({ ...where, timeoutMs: 4000 }));
     this.retryMs = deps.retryMs ?? RETRY_MS;
     this.where = { address: record.address, port: record.port };
     this.client = null;
@@ -60,6 +61,17 @@ export class LocalLink extends EventEmitter {
   start() {
     this.#open();
     return this;
+  }
+
+  /** Drops the current session and opens a fresh one now. */
+  async reopen() {
+    clearTimeout(this.timer);
+    const old = this.client;
+    old?.removeAllListeners();
+    old?.close();
+    this.quiet = true; // still linked: no "linked" line for a fresh session
+    await this.#open();
+    this.quiet = false;
   }
 
   stop() {
@@ -91,9 +103,11 @@ export class LocalLink extends EventEmitter {
       client.on('event', (list) => this.#events(list));
       client.once('close', () => this.#lost('the connection closed'));
       this.tries = 0;
-      if (!this.ready) {
+      if (!this.ready || this.quiet) {
+        if (!this.ready) {
+          this.log.info(`${this.name}: linked on the home network.`);
+        }
         this.ready = true;
-        this.log.info(`${this.name}: linked on the home network.`);
       }
       this.emit('change');
     } catch (err) {
@@ -226,7 +240,20 @@ export class LocalLink extends EventEmitter {
     if (!writes.length) {
       return;
     }
-    await this.client.write(writes.map(({ aid, iid, value }) => ({ aid, iid, value })));
+    const body = writes.map(({ aid, iid, value }) => ({ aid, iid, value }));
+    try {
+      await this.client.write(body);
+    } catch (err) {
+      if (this.stopped || err.kind === 'refused' || err.kind === 'busy') {
+        throw err;
+      }
+      // A session can look open and be dead (the device restarted or its Wi-Fi blinked): open a fresh one and try once more.
+      await this.reopen();
+      if (!this.ready) {
+        throw err;
+      }
+      await this.client.write(body);
+    }
     writes.forEach((w) => { c[w.key].value = w.value; });
   }
 }

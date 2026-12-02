@@ -286,6 +286,7 @@ export class SensiboEasyPlatform {
       // A device with no account behind it is always reached on the home network.
       d.link.mode = isHomeKitOnly(id) ? 'local' : this.mode;
       d.link.cloud = isHomeKitOnly(id) ? null : this.cloud;
+      d.link.name = name;
       this.#local(d, records[id], name);
       // Local only shows the basics alone: every other part needs Sensibo's cloud. Which modes the tile offers stays the owner's choice.
       const shown = d.link.mode === 'local'
@@ -355,7 +356,8 @@ export class SensiboEasyPlatform {
     try {
       writeJson(this.paths.running, { at: Date.now(), devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, d.link.reachable])),
         local: Object.fromEntries([...this.devices].filter(([, d]) => d.local).map(([id, d]) => [id, d.local.ready])),
-        offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])) });
+        offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
+        routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])) });
     } catch { /* the next beat tries again */ }
   }
 
