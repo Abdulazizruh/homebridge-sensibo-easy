@@ -85,12 +85,19 @@ export class DeviceLink extends EventEmitter {
       ac.targetTemperature = st.targetTemperature;
       ac.temperatureUnit = 'C';
     }
+    // Readings: Sensibo's own figures (with the owner's correction applied, as the Sensibo app shows them)
+    // are the truth while the cloud answers. The device's HomeKit readings carry no correction, so they
+    // stand in only when the cloud is away, and then with the correction kept at Sensibo added to them.
     const measurements = { ...this.pod.measurements };
-    if ('temperature' in st) {
-      measurements.temperature = st.temperature;
-    }
-    if ('humidity' in st) {
-      measurements.humidity = st.humidity;
+    if (this.mode === 'local' || !this.cloudOk) {
+      const cal = this.pod.sensorsCalibration ?? {};
+      const fix = (v, k) => Math.round((v + (Number(cal[k]) || 0)) * 10) / 10;
+      if ('temperature' in st) {
+        measurements.temperature = fix(st.temperature, 'temperature');
+      }
+      if ('humidity' in st) {
+        measurements.humidity = Math.min(100, Math.max(0, fix(st.humidity, 'humidity')));
+      }
     }
     this.pod = { ...this.pod, acState: ac, measurements };
     this.sure = { ...(this.sure ?? {}), ...ac };

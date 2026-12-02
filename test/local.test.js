@@ -351,3 +351,18 @@ test('speed test: commands take turns between the home network and the cloud, an
   await link.setAc({ fanLevel: 'high' });
   assert.equal(speed.turn, 2);
 });
+
+test('readings: Sensibo\'s corrected figures while the cloud answers; the device\'s own, corrected the same way, when it is away', async () => {
+  const { local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  const pod = { ...pods.air(), measurements: { temperature: 21.2, humidity: 53 }, sensorsCalibration: { temperature: -3.3, humidity: 12 } };
+  link.apply(pod);
+  link.setLocal(local);
+  const raw = local.state.temperature;
+  assert.equal(link.pod.measurements.temperature, 21.2, 'the cloud\'s corrected figure, as in the Sensibo app');
+  assert.equal(link.pod.measurements.humidity, 53);
+  link.missed(); link.missed(); link.missed();
+  link.setLocal(null); link.setLocal(local);
+  assert.equal(link.pod.measurements.temperature, Math.round((raw - 3.3) * 10) / 10, 'the device\'s reading with the same correction');
+});

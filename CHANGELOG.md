@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Temperature and humidity in Apple Home now match the Sensibo app. With a device linked on the home network, its own HomeKit readings were shown, and those carry no correction (Sensibo's temperature and humidity calibration). Now Sensibo's corrected figures are shown while the cloud answers; the device's own readings stand in only when the cloud is away, with the same correction added.
+
 ## 1.0.1
 
 - The fan strip has Auto and Manual above the speed slider, as in the Samsung plugin: Auto is the device's own automatic fan, Manual goes back to the last speed chosen by hand.
