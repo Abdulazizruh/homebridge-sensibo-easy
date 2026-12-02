@@ -17,7 +17,7 @@ const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', imp
  * bridges (this plugin's and other plugins') are left out: they are not devices, and typing a device's
  * code into one can only fail.
  */
-/** The last six hex digits of a hardware address, or of the name a Sensibo announces itself by ("Sensibo-414C70"). */
+/** The last six hex digits of a hardware address, or of the name a Sensibo announces itself by ("Sensibo-A1B2C3"). */
 export function tailOf(text) {
   const m = /([0-9a-f]{6})$/i.exec(String(text ?? '').replace(/[^0-9a-z]/gi, ''));
   return m ? m[1].toUpperCase() : null;
