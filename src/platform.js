@@ -91,7 +91,7 @@ export class SensiboEasyPlatform {
       this.stream = null;
       const pods = readJson(this.paths.devices)?.pods ?? {};
       if (!Object.keys(pods).length) {
-        this.#once('nolocal', () => this.log.info('Bring your devices once in this plugin\'s settings; after that, local only needs no internet.'));
+        this.#once('nolocal', () => this.log.info('Bring your devices once in this plugin\'s settings; after that, commands go faster on the home network. Internet still required.'));
       }
       this.#sync(pods);
       return;

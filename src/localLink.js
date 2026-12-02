@@ -33,7 +33,7 @@ export function readShape(db) {
 
 /**
  * The link on the home network to one Sensibo device that carries HomeKit itself. It gives the
- * basics (power, cooling/heating mode, target temperature, room temperature) with no internet.
+ * basics (power, cooling/heating mode, target temperature, room temperature) faster. The device still needs internet to carry out commands.
  */
 export class LocalLink extends EventEmitter {
   /**
