@@ -7,7 +7,8 @@ import { LocalLink } from './localLink.js';
 import { SensiboAccessory } from './homekit/accessory.js';
 import { shortId } from './redact.js';
 import { SensiboCloud } from './sensiboCloud.js';
-import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, UUID_NAMESPACE } from './settings.js';
+import { SensiboStream } from './sensiboStream.js';
+import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, SLOW_POLL_MS, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 
 /**
@@ -53,7 +54,7 @@ export class SensiboEasyPlatform {
     this.#beat();
     this.#every(HEARTBEAT_MS, () => this.#beat());
     await this.reload();
-    this.#every(this.overrides.pollMs ?? POLL_MS, () => this.poll());
+    this.#every(this.overrides.pollMs ?? POLL_MS, () => this.#tick());
     if (this.overrides.watch !== false) {
       const files = [this.overrides.configPath ?? this.api.user.configPath(), this.paths.account, this.paths.local];
       const changed = () => {
@@ -72,6 +73,7 @@ export class SensiboEasyPlatform {
     this.timers.forEach((t) => clearInterval(t));
     this.unwatch?.();
     this.devices.forEach((d) => d.local?.stop());
+    this.stream?.stop();
     try {
       fs.rmSync(this.paths.running, { force: true });
     } catch { /* nothing to remove */ }
@@ -83,6 +85,8 @@ export class SensiboEasyPlatform {
     this.mode = mode;
     if (mode === 'local') {
       // Local only: nothing is asked of Sensibo. The devices are the ones brought earlier.
+      this.stream?.stop();
+      this.stream = null;
       const pods = readJson(this.paths.devices)?.pods ?? {};
       if (!Object.keys(pods).length) {
         this.#once('nolocal', () => this.log.info('Bring your devices once in this plugin\'s settings; after that, local only needs no internet.'));
@@ -100,7 +104,10 @@ export class SensiboEasyPlatform {
       this.key = key;
       this.cloud = this.overrides.createCloud ? this.overrides.createCloud(key) : new SensiboCloud(key);
       this.devices.forEach((d) => { d.link.cloud = this.cloud; });
+      this.stream?.stop();
+      this.stream = null;
     }
+    this.#listen(key);
     let pods = readJson(this.paths.devices)?.pods ?? {};
     const fresh = await this.#read();
     if (fresh) {
@@ -110,6 +117,50 @@ export class SensiboEasyPlatform {
     if (fresh) {
       this.#apply(fresh);
     }
+  }
+
+  /** The regular read: every minute, or every 15 minutes while the event stream brings changes by itself. */
+  #tick() {
+    if (Date.now() < (this.waitUntil ?? 0)) {
+      return;
+    }
+    if (this.stream?.up && Date.now() - this.polledAt < (this.overrides.slowPollMs ?? SLOW_POLL_MS)) {
+      return;
+    }
+    this.poll();
+  }
+
+  /** Opens Sensibo's event stream, so a change on the remote or in the Sensibo app shows at once. */
+  #listen(key) {
+    const make = this.overrides.createStream ?? (this.overrides.createCloud ? null : (k) => new SensiboStream(k));
+    if (this.stream || !make) {
+      return;
+    }
+    const stream = make(key);
+    this.stream = stream;
+    stream.on('hello', () => this.poll());
+    stream.on('up', () => this.#once('stream', () => this.log.info('Live updates from Sensibo are on.')));
+    stream.on('down', () => this.said.delete('stream'));
+    stream.on('measurements', (e) => {
+      const d = this.devices.get(String(e.podId ?? e.id));
+      if (!d?.link.pod || !e.measurements) {
+        return;
+      }
+      const pod = d.link.pod;
+      d.link.apply(e.podId
+        ? { ...pod, motionSensors: (pod.motionSensors ?? []).map((s) => (String(s.id) === String(e.id) ? { ...s, measurements: { ...s.measurements, ...e.measurements } } : s)) }
+        : { ...pod, measurements: { ...pod.measurements, ...e.measurements } });
+    });
+    stream.on('changed', async (e) => {
+      const d = this.devices.get(String(e.id));
+      if (!d || !this.cloud) {
+        return;
+      }
+      try {
+        d.link.apply(await this.cloud.pod(d.link.id));
+      } catch { /* the regular read catches up */ }
+    });
+    stream.start();
   }
 
   /** Reads every device from the account and shows what changed. */
@@ -127,6 +178,9 @@ export class SensiboEasyPlatform {
 
   /** Opening the Home app reads again, unless it was read a moment ago. */
   refreshSoon() {
+    if (this.stream?.up || Date.now() < (this.waitUntil ?? 0)) {
+      return; // the stream already keeps the state fresh, or Sensibo asked us to wait
+    }
     if (Date.now() - this.polledAt > FRESH_MS && !this.polling) {
       this.polledAt = Date.now();
       this.poll();
@@ -149,6 +203,9 @@ export class SensiboEasyPlatform {
         this.said.delete('key');
         return pods;
       } catch (err) {
+        if (err.retryAfterMs) {
+          this.waitUntil = Date.now() + err.retryAfterMs;
+        }
         this.#once(err.kind === 'key' ? 'key' : 'away', () => this.log.warn(err.kind === 'key'
           ? 'Sensibo refused the API key. Paste a new one in this plugin\'s settings.'
           : `${err.message} Trying again every minute.`));

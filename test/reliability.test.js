@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DeviceLink } from '../src/deviceLink.js';
+import { SensiboEasyPlatform } from '../src/platform.js';
+import { SensiboStream } from '../src/sensiboStream.js';
+import { pluginPaths, writeJson } from '../src/storage.js';
+import { EventEmitter } from 'node:events';
+import { FakeCloud, makeApi, makeLog, pods, waitFor } from './support.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function thermostat(list) {
+  const api = makeApi();
+  writeJson(pluginPaths(api.user.storagePath()).account, { apiKey: 'KEY-123456789' });
+  const cloud = new FakeCloud(list);
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', look: 'thermostat', devices: list.map((p) => ({ id: p.id })) }, api,
+    { createCloud: () => cloud, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+  return { api, cloud, platform };
+}
+
+test('thermostat look: choosing the mode it was last in switches it on, and Heat never goes out with power off', async () => {
+  const t = thermostat([pods.air()]);
+  await t.platform.start();
+  const C = t.api.hap.Characteristic;
+  const main = t.platform.devices.get('AIR00001').accessory.services.find((s) => s.subtype === 'main');
+  await main.getCharacteristic(C.TargetHeatingCoolingState).handleSetRequest(2);
+  assert.deepEqual([t.cloud.calls[0][2].on, t.cloud.calls[0][2].mode], [true, 'cool']);
+  await main.getCharacteristic(C.TargetHeatingCoolingState).handleSetRequest(0);
+  await main.getCharacteristic(C.TargetHeatingCoolingState).handleSetRequest(1);
+  assert.deepEqual([t.cloud.calls.at(-1)[2].on, t.cloud.calls.at(-1)[2].mode], [true, 'heat']);
+  t.platform.stop();
+});
+
+test('two commands in a row: the second waits for the first, and the newest decides what is shown', async () => {
+  const cloud = new FakeCloud([pods.air()]);
+  const order = [];
+  cloud.setAcState = async (id, acState) => {
+    order.push(`start ${acState.targetTemperature}`);
+    await sleep(acState.targetTemperature === 20 ? 80 : 5);
+    order.push(`end ${acState.targetTemperature}`);
+    return { acState };
+  };
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  link.apply(pods.air());
+  const first = link.setAc({ targetTemperature: 20 });
+  await sleep(20);
+  const second = link.setAc({ targetTemperature: 25 });
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ['start 20', 'end 20', 'start 25', 'end 25']);
+  assert.equal(link.ac.targetTemperature, 25);
+  // An account read that arrives in the middle does not put the old value back either.
+  const third = link.setAc({ targetTemperature: 20 });
+  link.apply({ ...pods.air(), acState: { ...pods.air().acState, targetTemperature: 25 } });
+  assert.equal(link.ac.targetTemperature, 20);
+  await third;
+});
+
+test('a refused command: what is shown goes back to the truth, and a later success still lands', async () => {
+  const cloud = new FakeCloud([pods.air()]);
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  link.apply(pods.air());
+  const real = cloud.setAcState.bind(cloud);
+  cloud.setAcState = async () => { throw new Error('refused'); };
+  await assert.rejects(link.setAc({ on: true }));
+  assert.equal(link.ac.on, false, 'not shown as on after the refusal');
+  cloud.setAcState = real;
+  await link.setAc({ on: true, targetTemperature: 21 });
+  assert.deepEqual([link.ac.on, link.ac.targetTemperature], [true, 21]);
+});
+
+test('local first with the cloud down: basics answer, cloud-only values show No Response instead of an old figure', async () => {
+  const link = new DeviceLink('AIRQ0001', { cloud: new FakeCloud([]), log: makeLog(), mode: 'hybrid' });
+  link.apply(pods.airPro());
+  link.local = { ready: true, state: { on: false, temperature: 23 }, on() {}, removeAllListeners() {} };
+  link.missed(); link.missed(); link.missed();
+  assert.equal(link.ok('basic'), true);
+  assert.equal(link.ok('cloud'), false);
+  link.local = null;
+  assert.equal(link.ok('basic'), false);
+  const cloudOnly = new DeviceLink('X', { cloud: new FakeCloud([]), log: makeLog(), mode: 'cloud' });
+  cloudOnly.apply(pods.airPro());
+  assert.equal(cloudOnly.ok('cloud'), true);
+});
+
+/** A fetch whose answer is an event stream the test writes to. */
+function streamFetch() {
+  const state = { opens: 0, headers: null, push: null, end: null };
+  const enc = new TextEncoder();
+  state.fetch = async (url, init) => {
+    state.opens += 1;
+    state.headers = init.headers;
+    state.url = url;
+    const body = new ReadableStream({
+      start(ctrl) {
+        state.push = (text) => ctrl.enqueue(enc.encode(text));
+        state.end = () => ctrl.close();
+        init.signal.addEventListener('abort', () => { try { ctrl.error(new Error('aborted')); } catch { /* closed */ } });
+      },
+    });
+    return { status: 200, ok: true, body, headers: new Map() };
+  };
+  return state;
+}
+
+test('the event stream: key in a header, events parsed across pieces, heartbeats ignored, reopened when asked', async () => {
+  const net = streamFetch();
+  const stream = new SensiboStream('KEY-STREAM-1', { fetch: net.fetch, firstWaitMs: 10, random: () => 0.5 });
+  const seen = [];
+  for (const name of ['hello', 'measurements', 'changed', 'up', 'down']) {
+    stream.on(name, (e) => seen.push([name, e]));
+  }
+  stream.start();
+  await waitFor(() => net.push);
+  assert.equal(net.headers['X-Api-Key'], 'KEY-STREAM-1');
+  assert.ok(net.url.endsWith('/stream') && !net.url.includes('KEY'));
+  net.push('event: hello\ndata: {"version":1,"heartbeatSeconds":120,"pods":["A"]}\n\n: keep-alive\n\nevent: measu');
+  net.push('rements\r\ndata: {"id":"A","measurements":{"temperature":25.1}}\r\n\r\nevent: changed\ndata: {"id":"A","fields":["acState"]}\n\n');
+  await waitFor(() => seen.length >= 4);
+  assert.deepEqual(seen.map((s) => s[0]), ['up', 'hello', 'measurements', 'changed']);
+  assert.equal(seen[2][1].measurements.temperature, 25.1);
+  assert.equal(stream.up, true);
+  net.push('event: resync\ndata: {}\n\n');
+  await waitFor(() => net.opens === 2);
+  assert.ok(seen.some((s) => s[0] === 'down'));
+  stream.stop();
+});
+
+test('with the stream open the platform reads rarely, shows changes at once, and goes back to every minute when it drops', async () => {
+  const api = makeApi();
+  writeJson(pluginPaths(api.user.storagePath()).account, { apiKey: 'KEY-123456789' });
+  const cloud = new FakeCloud([pods.air()]);
+  let reads = 0;
+  const pods0 = cloud.pods.bind(cloud);
+  cloud.pods = async () => { reads += 1; return pods0(); };
+  cloud.pod = async (id) => ({ ...cloud.list.find((p) => p.id === id) });
+  const stream = Object.assign(new EventEmitter(), { up: false, start() { return this; }, stop() {} });
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIR00001' }] }, api,
+    { createCloud: () => cloud, createStream: () => stream, watch: false, gatherMs: 10, pollMs: 15, slowPollMs: 3_600_000 });
+  await platform.start();
+  const link = platform.devices.get('AIR00001').link;
+  stream.up = true;
+  stream.emit('hello', {});
+  await sleep(30);
+  const afterHello = reads;
+  await sleep(120);
+  assert.equal(reads, afterHello, 'no reading every tick while the stream is open');
+  stream.emit('measurements', { id: 'AIR00001', measurements: { temperature: 27.3 } });
+  assert.equal(link.pod.measurements.temperature, 27.3);
+  stream.emit('measurements', { id: 'MS000001', podId: 'AIR00001', measurements: { motion: true } });
+  assert.equal(link.pod.motionSensors[0].measurements.motion, true);
+  cloud.list[0].acState.on = true;
+  stream.emit('changed', { id: 'AIR00001', fields: ['acState'] });
+  await waitFor(() => link.ac.on === true);
+  stream.up = false;
+  stream.emit('down');
+  await waitFor(() => reads > afterHello + 2);
+  platform.stop();
+});

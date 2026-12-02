@@ -192,3 +192,20 @@ test('the settings page links a device with its code, shows no keys, and frees i
   // Free again: a new controller can link.
   await new HapClient(dev).pairSetup(dev.pin);
 });
+
+test('unlinking a device that is away keeps the link, unless the owner asks to forget it anyway', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const { readJson } = await import('../src/storage.js');
+  const { dev, record } = await linked('thermostat');
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air() } });
+  writeJson(paths.local, { AIR00001: { ...record, port: 1 } }); // nobody answers there
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  await assert.rejects(ui.localUnpair({ deviceId: 'AIR00001' }), (e) => e.message === 'unpairAway');
+  assert.ok(readJson(paths.local).AIR00001, 'the link is kept');
+  const status = await ui.localUnpair({ deviceId: 'AIR00001', force: true });
+  assert.deepEqual(status.local, {});
+  assert.ok(dev);
+});

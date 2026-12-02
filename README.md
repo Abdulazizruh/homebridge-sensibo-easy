@@ -54,7 +54,7 @@ You choose one of three ways on the settings page.
 
 | Way | What it does |
 |---|---|
-| Through Sensibo's cloud | Every feature of every device. A command goes out at once; a change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app. |
+| Through Sensibo's cloud | Every feature of every device. A command goes out at once, and a change made on the remote or in the Sensibo app shows within seconds through Sensibo's event stream. |
 | Local first, cloud as a fallback (trial) | Power, cooling or heating mode and temperature go straight to the device on your home network and keep working when the internet is down. Everything else comes through the cloud, which also takes over if the local link fails. |
 | Local only (trial) | Nothing is asked of Sensibo. Only linked devices work, with their basics alone. |
 

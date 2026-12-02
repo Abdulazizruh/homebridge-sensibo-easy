@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Live updates: the plugin listens to Sensibo's event stream, so a change made on the remote or in the Sensibo app shows within seconds. Everything is read again only every 15 minutes while the stream is open, and every minute if it drops.
+- The API key travels in a header, never in an address, and a wait asked for by Sensibo is respected.
+- Thermostat look: choosing a mode switches the air conditioner on, including the mode it was last in.
+- Commands sent one after the other no longer overtake each other, and the newest one decides what is shown.
+- A refused command no longer leaves the tile showing a state the device is not in.
+- Local first: when the cloud is down, values that only the cloud knows (fan, swing, CO2, air quality, filter) show "No Response" instead of an old figure, while power, mode and temperature keep working.
+- Removing a local link from a device that does not answer keeps the link; a second, explicit press forgets it.
+- Sensibo Pure: the light is a bulb on the purifier's tile, with a dim step, and stays as it is when the fan is off.
+- The filter's condition and life are listed inside the main tile.
+- Diagnostics list what a linked device offers over HomeKit.
+
 ## 0.1.0-beta.3
 
 - The three ways to reach devices now all work: through Sensibo's cloud, local first with the cloud as a fallback, and local only. The two local ways are a trial.

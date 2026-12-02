@@ -23,6 +23,21 @@ export class DeviceLink extends EventEmitter {
     this.misses = 0;
     this.pending = null; // {patch, timer, waiters}
     this.holdUntil = 0; // an answer older than our own command is not shown over it
+    this.sure = null; // the last state known to be true: what is shown falls back to it when a command is refused
+    this.seq = 0; // commands are numbered, sent one after the other, and only the newest decides what is shown
+    this.chain = Promise.resolve();
+    this.busy = 0;
+  }
+
+  /**
+   * Whether a value may be shown or a command taken. 'basic' is power, mode and temperature, which a
+   * local link carries; 'cloud' is everything that only Sensibo's cloud knows.
+   */
+  ok(scope) {
+    if (scope === 'basic' || this.mode === 'cloud') {
+      return this.reachable;
+    }
+    return this.mode === 'hybrid' && this.cloudOk;
   }
 
   get cloudOk() {
@@ -55,7 +70,7 @@ export class DeviceLink extends EventEmitter {
   /** What the device itself says on the home network is newer than what the account says. */
   #overlay() {
     const st = this.mode !== 'cloud' && this.pod ? this.local?.state : null;
-    if (!st) {
+    if (!st || this.busy || this.pending) {
       return;
     }
     const ac = { ...this.pod.acState };
@@ -77,6 +92,7 @@ export class DeviceLink extends EventEmitter {
       measurements.humidity = st.humidity;
     }
     this.pod = { ...this.pod, acState: ac, measurements };
+    this.sure = { ...(this.sure ?? {}), ...ac };
   }
 
   get ac() {
@@ -85,7 +101,8 @@ export class DeviceLink extends EventEmitter {
 
   /** What the account says now. */
   apply(pod, now = Date.now()) {
-    const kept = now < this.holdUntil && this.pod ? this.pod.acState : null;
+    this.sure = pod.acState;
+    const kept = (now < this.holdUntil || this.busy || this.pending) && this.pod ? this.pod.acState : null;
     this.pod = kept ? { ...pod, acState: kept } : pod;
     this.misses = 0;
     this.#overlay();
@@ -114,7 +131,7 @@ export class DeviceLink extends EventEmitter {
     const p = this.pending;
     Object.assign(p.patch, patch);
     clearTimeout(p.timer);
-    p.timer = setTimeout(() => this.#send(), this.gatherMs);
+    p.timer = setTimeout(() => this.#flush(), this.gatherMs);
     // Shown at once, so the tile does not jump back while the command travels.
     this.pod = { ...this.pod, acState: { ...this.ac, ...patch } };
     this.holdUntil = Date.now() + 10_000;
@@ -122,12 +139,18 @@ export class DeviceLink extends EventEmitter {
     return new Promise((resolve, reject) => p.waiters.push({ resolve, reject }));
   }
 
-  async #send() {
+  #flush() {
     const p = this.pending;
     this.pending = null;
-    const before = this.ac;
-    const wanted = { ...before, ...p.patch };
-    const acState = cleanState(wanted, this.pod);
+    p.seq = ++this.seq;
+    p.wanted = { ...this.ac }; // everything asked for so far, this change included
+    this.busy += 1;
+    // One after the other: a second command never overtakes the first on its way to the device.
+    this.chain = this.chain.then(() => this.#send(p));
+  }
+
+  async #send(p) {
+    const newest = () => p.seq === this.seq && !this.pending;
     try {
       let viaLocal = false;
       if (this.mode !== 'cloud' && this.local?.canDo(p.patch)) {
@@ -141,25 +164,33 @@ export class DeviceLink extends EventEmitter {
           this.log.debug?.(`${this.id}: local command failed (${err.message}); using the cloud.`);
         }
       }
+      let confirmed = p.patch;
       if (!viaLocal) {
         if (this.mode === 'local' || !this.cloud) {
           throw new Error('this change needs Sensibo\'s cloud');
         }
-        const result = await this.cloud.setAcState(this.id, acState);
-        if (result?.acState) {
-          this.pod = { ...this.pod, acState: { ...this.ac, ...result.acState } };
-        }
+        const result = await this.cloud.setAcState(this.id, cleanState(p.wanted, this.pod));
+        confirmed = result?.acState ?? cleanState(p.wanted, this.pod);
         this.usedCloud = true;
       }
-      this.holdUntil = Date.now() + 4_000;
+      this.sure = { ...(this.sure ?? p.before), ...confirmed };
+      if (newest()) {
+        this.pod = { ...this.pod, acState: { ...this.ac, ...confirmed } };
+        this.holdUntil = Date.now() + 4_000;
+      }
       p.waiters.forEach((w) => w.resolve());
     } catch (err) {
-      this.holdUntil = 0;
+      if (newest()) {
+        // Refused: what is shown goes back to what is known to be true.
+        this.holdUntil = 0;
+        this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
+      }
       p.waiters.forEach((w) => w.reject(err));
       this.emit('failed', err);
     }
+    this.busy -= 1;
     this.emit('change');
-    if (this.usedCloud) {
+    if (this.usedCloud && !this.busy) {
       this.usedCloud = false;
       this.emit('sent');
     }

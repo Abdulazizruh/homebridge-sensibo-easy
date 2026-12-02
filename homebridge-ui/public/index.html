@@ -81,11 +81,12 @@
     en: {
       subtitle: 'Sensibo devices in Apple Home', modeTitle: 'How your devices are reached', choose: 'Choose…',
       m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback (trial)', m_local: 'Local only (trial)',
-      n_cloud: 'Every feature of every device. Commands go out at once; a change made on the remote or in the Sensibo app shows within a minute, and at once when you open the Home app.',
+      n_cloud: 'Every feature of every device. Commands go out at once, and a change made on the remote or in the Sensibo app shows within seconds.',
       n_hybrid: 'Power, cooling or heating mode and temperature go straight to each device linked on your home network, and keep working when the internet is down. Everything else comes through Sensibo\'s cloud, which also takes over if the local link fails. Link each Air, Air Pro or Pure under its Options.',
       n_local: 'Nothing is asked of Sensibo. Only devices linked on your home network work, and only their basics show: power, cooling or heating mode, temperature. Bring your devices once first.',
       l_title: 'Link on the home network', l_note: 'Uses the device\'s own HomeKit setup code (8 digits, in the Sensibo app or on the device). The device must not be added to the Home app directly.',
-      l_linked: 'Linked on the home network ✓', l_answers: 'answering', l_silent: 'not answering now', l_unlink: 'Remove the local link', l_unlinkSure: 'Press again to remove the link',
+      l_linked: 'Linked on the home network ✓', l_answers: 'answering', l_silent: 'not answering now', l_unlink: 'Remove the local link', l_unlinkSure: 'Press again to remove the link', l_forget: 'Forget the link anyway',
+      e_unpairAway: 'The device did not answer, so it still holds the link. Bring it back on the network and try again. If you forget the link anyway, the device may need its HomeKit link reset before it can be linked again.',
       l_search: 'Search my network', l_searching: 'Searching…', l_none: 'No free HomeKit device was found. Check that it is on the same network and not added to the Home app.', l_elsewhere: 'Already linked to another controller',
       l_pick: 'Which one is this device?', l_code: 'Setup code', l_link: 'Link', l_linking: 'Linking…', l_done: 'Linked. It starts within a few seconds.',
       l_only: 'Not available for this model: it carries no HomeKit.',
@@ -115,11 +116,12 @@
     ar: {
       subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
       m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة (تجريبي)', m_local: 'محلي فقط (تجريبي)',
-      n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال دقيقة، وفورًا عند فتح تطبيق المنزل.',
+      n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال ثوانٍ.',
       n_hybrid: 'التشغيل ووضع التبريد أو التدفئة والحرارة تذهب مباشرة إلى كل جهاز مرتبط على شبكتك، وتبقى تعمل عند انقطاع الإنترنت. والباقي يأتي عبر سحابة سينسبو، وهي تتولى الأمر أيضًا إن فشل الربط المحلي. اربط كل جهاز Air أو Air Pro أو Pure من خياراته.',
       n_local: 'لا يُطلب شيء من سينسبو. تعمل فقط الأجهزة المرتبطة على شبكتك، وتظهر أساسياتها وحدها: التشغيل ووضع التبريد أو التدفئة والحرارة. اسحب أجهزتك مرة واحدة أولًا.',
       l_title: 'الربط على الشبكة المنزلية', l_note: 'يستخدم رمز إعداد HomeKit الخاص بالجهاز (8 أرقام، في تطبيق سينسبو أو على الجهاز). ويجب ألا يكون الجهاز مضافًا إلى تطبيق المنزل مباشرة.',
-      l_linked: 'مرتبط على الشبكة المنزلية ✓', l_answers: 'يستجيب', l_silent: 'لا يستجيب الآن', l_unlink: 'إزالة الربط المحلي', l_unlinkSure: 'اضغط مرة أخرى لإزالة الربط',
+      l_linked: 'مرتبط على الشبكة المنزلية ✓', l_answers: 'يستجيب', l_silent: 'لا يستجيب الآن', l_unlink: 'إزالة الربط المحلي', l_unlinkSure: 'اضغط مرة أخرى لإزالة الربط', l_forget: 'انسَ الربط على أي حال',
+      e_unpairAway: 'لم يُجب الجهاز، فهو ما زال يحتفظ بالربط. أعده إلى الشبكة وحاول ثانية. وإن نسيت الربط على أي حال فقد يحتاج الجهاز إلى إعادة ضبط ربط HomeKit قبل ربطه من جديد.',
       l_search: 'ابحث في شبكتي', l_searching: 'جارٍ البحث…', l_none: 'لم يُعثر على جهاز HomeKit متاح. تأكد أنه على الشبكة نفسها وغير مضاف إلى تطبيق المنزل.', l_elsewhere: 'مرتبط بمتحكم آخر',
       l_pick: 'أي واحد هو هذا الجهاز؟', l_code: 'رمز الإعداد', l_link: 'اربط', l_linking: 'جارٍ الربط…', l_done: 'تم الربط. يبدأ العمل خلال ثوانٍ.',
       l_only: 'غير متاح لهذا الموديل، فهو بلا HomeKit.',
@@ -234,7 +236,7 @@
     let inner;
     if (link) {
       inner = `<span class="se-pill se-ok">${t('l_linked')}</span> <span class="se-muted" dir="auto">${esc(link.name)}${link.ready === null ? '' : ` · ${t(link.ready ? 'l_answers' : 'l_silent')}`}</span>
-        <div class="mt-2"><button class="btn btn-sm btn-outline-danger" id="se-l-unlink">${t(s.unlinkSure ? 'l_unlinkSure' : 'l_unlink')}</button></div>`;
+        <div class="mt-2"><button class="btn btn-sm btn-outline-danger" id="se-l-unlink">${t(s.forget ? 'l_forget' : s.unlinkSure ? 'l_unlinkSure' : 'l_unlink')}</button></div>`;
     } else {
       inner = `<div class="se-muted">${t('l_note')}</div>
         <div class="mt-2"><button class="btn btn-sm btn-outline-primary" id="se-l-search" ${s.busy ? 'disabled' : ''}>${s.busy ? `<span class="se-spin"></span> ${t('l_searching')}` : t('l_search')}</button></div>`;
@@ -267,9 +269,12 @@
     }; }
     if ($('se-l-unlink')) { $('se-l-unlink').onclick = async () => {
       readPanel();
-      if (!scan?.unlinkSure) { scan = { unlinkSure: true }; render(); return; }
-      scan = null;
-      await ask('/local-unpair', { deviceId: d.id }); render();
+      if (!scan?.unlinkSure && !scan?.forget) { scan = { unlinkSure: true }; render(); return; }
+      const force = Boolean(scan.forget);
+      const ok = await ask('/local-unpair', { deviceId: d.id, force });
+      // The device was away: the link is kept, and a second, explicit press forgets it on this side only.
+      scan = ok || force ? null : { forget: true };
+      render();
     }; }
   }
   function readPanel() {

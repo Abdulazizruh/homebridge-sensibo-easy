@@ -102,7 +102,7 @@ export class SensiboAccessory {
       this.#purifier(shown).setPrimaryService(true);
     } else if (shown('temperature')) {
       const svc = this.#service(Service.TemperatureSensor, 'temperature', '');
-      this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+      this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0), null, 'basic');
       svc.setPrimaryService(true);
     }
 
@@ -123,7 +123,8 @@ export class SensiboAccessory {
     }
     if (shown('humidity')) {
       const svc = this.#service(Service.HumiditySensor, 'humidity', LABELS.humidity);
-      this.#bind(svc, C.CurrentRelativeHumidity, () => clamp(Math.round(this.#measure('humidity', 0)), 0, 100));
+      this.#bind(svc, C.CurrentRelativeHumidity, () => clamp(Math.round(this.#measure('humidity', 0)), 0, 100), null,
+        () => (this.link.local?.state?.humidity !== undefined ? 'basic' : 'cloud'));
     }
     if (shown('airQuality')) {
       const svc = this.#service(Service.AirQualitySensor, 'airQuality', LABELS.airQuality);
@@ -177,7 +178,7 @@ export class SensiboAccessory {
     const svc = this.#service(Service.HeaterCooler, 'main', '');
     const hk = caps.hkModes;
     const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
-    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => this.#power(Boolean(v)));
+    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => this.#power(Boolean(v)), 'basic');
     this.#bind(svc, C.CurrentHeaterCoolerState, () => {
       if (!active()) {
         return 0;
@@ -185,20 +186,20 @@ export class SensiboAccessory {
       const mode = this.link.ac.mode;
       const warmer = this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0);
       return mode === 'cool' ? 3 : mode === 'heat' ? 2 : warmer ? 3 : 2;
-    });
+    }, null, 'basic');
     const targets = { auto: 0, heat: 1, cool: 2 };
     svc.getCharacteristic(C.TargetHeaterCoolerState).setProps({ validValues: hk.map((m) => targets[m]).sort() });
     this.#bind(svc, C.TargetHeaterCoolerState, () => targets[hk.includes(this.link.ac.mode) ? this.link.ac.mode : this.#lastMode()] ?? targets[hk[0]],
-      (v) => this.#mode(Object.keys(targets).find((k) => targets[k] === v)));
-    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+      (v) => this.#mode(Object.keys(targets).find((k) => targets[k] === v)), 'basic');
+    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0), null, 'basic');
     for (const [mode, char] of [['cool', C.CoolingThresholdTemperature], ['heat', C.HeatingThresholdTemperature]]) {
       const range = caps.temps[mode] ?? (mode === 'cool' ? caps.temps.auto : null);
       if (range) {
         svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
-        this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }));
+        this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }), 'basic');
       }
     }
-    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
+    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null, 'basic');
     this.#fanOn(svc, shown, false);
     if (shown('swing')) {
       this.#fanStrip(shown);
@@ -214,7 +215,7 @@ export class SensiboAccessory {
     const { Service, Characteristic: C } = this.hap;
     const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
     // The strip shows whether the AC runs; it never switches the AC off.
-    this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.());
+    this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.(), 'basic');
     this.#fanOn(fan, shown, true);
     return fan;
   }
@@ -232,16 +233,24 @@ export class SensiboAccessory {
       }
       const mode = this.link.ac.mode;
       return mode === 'heat' ? 1 : mode === 'cool' ? 2 : this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0) ? 2 : 1;
-    });
+    }, null, 'basic');
     svc.getCharacteristic(C.TargetHeatingCoolingState).setProps({ validValues: [0, ...hk.map((m) => states[m])].sort() });
     this.#bind(svc, C.TargetHeatingCoolingState, () => (active() ? states[this.link.ac.mode] : 0),
-      (v) => (v === 0 ? this.#power(false) : this.#mode(Object.keys(states).find((k) => states[k] === v))));
-    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0));
+      (v) => {
+        if (v === 0) {
+          return this.#power(false);
+        }
+        // Choosing a mode on a thermostat is also how it is switched on: power and mode go together.
+        const mode = Object.keys(states).find((k) => states[k] === v);
+        this.accessory.context.lastMode = mode;
+        return active() && mode === this.link.ac.mode ? null : this.link.setAc({ on: true, mode });
+      }, 'basic');
+    this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0), null, 'basic');
     const all = Object.values(caps.temps);
     const range = all.length ? { min: Math.min(...all.map((r) => r.min)), max: Math.max(...all.map((r) => r.max)), unit: all[0].unit } : { min: 16, max: 30, unit: 'C' };
     svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
-    this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }));
-    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null);
+    this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }), 'basic');
+    this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null, 'basic');
     if (shown('fan') || shown('swing')) {
       this.#fanStrip(shown);
     }
@@ -251,8 +260,8 @@ export class SensiboAccessory {
   #purifier(shown) {
     const { Service, Characteristic: C } = this.hap;
     const svc = this.#service(Service.AirPurifier, 'main', '');
-    this.#bind(svc, C.Active, () => (this.link.ac.on ? 1 : 0), (v) => (Boolean(v) === Boolean(this.link.ac.on) ? null : this.link.setAc({ on: Boolean(v) })));
-    this.#bind(svc, C.CurrentAirPurifierState, () => (this.link.ac.on ? 2 : 0));
+    this.#bind(svc, C.Active, () => (this.link.ac.on ? 1 : 0), (v) => (Boolean(v) === Boolean(this.link.ac.on) ? null : this.link.setAc({ on: Boolean(v) })), 'basic');
+    this.#bind(svc, C.CurrentAirPurifierState, () => (this.link.ac.on ? 2 : 0), null, 'basic');
     const boost = () => Boolean(this.link.pod?.pureBoostConfig?.enabled);
     this.#bind(svc, C.TargetAirPurifierState, () => (boost() ? 1 : 0), (v) => {
       const on = v === 1;
@@ -354,23 +363,28 @@ export class SensiboAccessory {
     return svc;
   }
 
-  #bind(svc, char, get, set) {
+  /**
+   * @param {'cloud'|'basic'|Function} [scope] 'basic' for power, mode and temperature (a local link carries
+   *   them); 'cloud' for what only Sensibo's cloud knows, so a stale value is never shown as current.
+   */
+  #bind(svc, char, get, set, scope = 'cloud') {
     const { HapStatusError, HAPStatus } = this.hap;
     const c = svc.getCharacteristic(char);
+    const ok = () => this.link.ok(typeof scope === 'function' ? scope() : scope);
     c.removeOnGet().removeOnSet();
     if (get) {
       c.onGet(() => {
         this.refreshSoon();
-        if (!this.link.reachable) {
+        if (!ok()) {
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
         return get();
       });
-      this.binds.push({ svc, char, get });
+      this.binds.push({ svc, char, get, ok });
     }
     if (set) {
       c.onSet(async (value) => {
-        if (!this.link.reachable) {
+        if (!ok()) {
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
         try {
@@ -386,13 +400,12 @@ export class SensiboAccessory {
   /** Pushes the current state to HomeKit; a device that dropped off shows "No Response". */
   refresh() {
     const { HapStatusError, HAPStatus } = this.hap;
-    const ok = this.link.reachable;
-    if (ok && this.desc?.caps.hkModes.includes(this.link.ac.mode)) {
+    if (this.link.reachable && this.desc?.caps.hkModes.includes(this.link.ac.mode)) {
       this.accessory.context.lastMode = this.link.ac.mode;
     }
-    for (const { svc, char, get } of this.binds) {
+    for (const { svc, char, get, ok } of this.binds) {
       try {
-        svc.updateCharacteristic(char, ok ? get() : new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+        svc.updateCharacteristic(char, ok() ? get() : new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
       } catch (err) {
         this.log.debug?.(`${this.name}: ${err.message}`);
       }

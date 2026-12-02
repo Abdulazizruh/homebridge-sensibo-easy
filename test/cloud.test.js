@@ -8,10 +8,17 @@ const answer = (status, body) => async (url, init) => {
   return { status, ok: status >= 200 && status < 300, json: async () => body };
 };
 
-test('pods are read with every field, and the key goes in the address only', async () => {
+test('pods are read with every field, and the key goes in a header, never in the address', async () => {
   const cloud = new SensiboCloud(KEY, { fetch: answer(200, { status: 'success', result: [{ id: 'A' }] }) });
   assert.deepEqual(await cloud.pods(), [{ id: 'A' }]);
-  assert.match(answer.last.url, /\/users\/me\/pods\?fields=\*&apiKey=/);
+  assert.match(answer.last.url, /\/users\/me\/pods\?fields=\*$/);
+  assert.ok(!answer.last.url.includes(KEY));
+  assert.equal(answer.last.init.headers['X-Api-Key'], KEY);
+});
+
+test('when Sensibo asks to wait, the wait it names is kept', async () => {
+  const busy = async () => ({ status: 429, ok: false, headers: new Map([['retry-after', '90']]), json: async () => ({}) });
+  await assert.rejects(new SensiboCloud(KEY, { fetch: busy }).pods(), (e) => e.kind === 'busy' && e.retryAfterMs === 90_000);
 });
 
 test('one command carries the whole state', async () => {

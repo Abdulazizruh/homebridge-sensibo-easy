@@ -125,7 +125,13 @@ export class UiServer extends HomebridgePluginUiServer {
         const client = new HapClient({ address: record.address, port: record.port, timeoutMs: 5000 });
         await client.verify(record.pairing);
         await client.unpair(record.pairing);
-      } catch { /* the device is away: the link is forgotten on this side only */ }
+      } catch (err) {
+        // The device did not hear us, so it may still hold the link. Keep our side unless the owner
+        // asks to forget it anyway; a device left linked needs its HomeKit link reset on the device.
+        if (!payload.force && err.kind !== 'unlinked') {
+          throw new RequestError('unpairAway', { status: 502 });
+        }
+      }
       delete records[String(payload.deviceId)];
       writeJson(this.paths.local, records);
     }

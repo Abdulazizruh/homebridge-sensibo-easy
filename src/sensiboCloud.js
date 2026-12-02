@@ -33,7 +33,6 @@ export class SensiboCloud {
     for (const [k, v] of Object.entries(query)) {
       url.searchParams.set(k, v);
     }
-    url.searchParams.set('apiKey', this.apiKey);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
     let res;
@@ -41,7 +40,8 @@ export class SensiboCloud {
       res = await this.fetch(url, {
         method,
         signal: ctrl.signal,
-        headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        // The key travels in a header, as Sensibo recommends, so it never appears in an address.
+        headers: { 'X-Api-Key': this.apiKey, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
@@ -52,8 +52,10 @@ export class SensiboCloud {
     if (res.status === 401 || res.status === 403) {
       throw new CloudError('Sensibo refused the API key.', 'key', res.status);
     }
-    if (res.status === 429) {
-      throw new CloudError('Sensibo is asked too often; waiting.', 'busy', 429);
+    if (res.status === 429 || res.status === 503) {
+      const err = new CloudError('Sensibo asks to wait; trying again later.', 'busy', res.status);
+      err.retryAfterMs = (Number(res.headers?.get?.('retry-after')) || 60) * 1000;
+      throw err;
     }
     let data = null;
     try {
@@ -69,6 +71,11 @@ export class SensiboCloud {
   /** Every device of the account with everything about it. */
   pods() {
     return this.#call('GET', '/users/me/pods', null, { fields: POD_FIELDS });
+  }
+
+  /** One device with everything about it. */
+  pod(id) {
+    return this.#call('GET', `/pods/${id}`, null, { fields: POD_FIELDS });
   }
 
   /** The whole state of the air conditioner in one command (one beep). */
