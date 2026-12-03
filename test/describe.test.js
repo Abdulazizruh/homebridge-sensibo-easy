@@ -45,10 +45,10 @@ test('a tick wins over the default; trial parts start unticked', () => {
   assert.equal(partShown(d, { features: { co2: true } }, 'co2'), false, 'a part the device lacks is never shown');
 });
 
-test('air quality is the worst of what is measured', () => {
-  assert.equal(airQualityLevel(pods.elements()), 1);
-  assert.equal(airQualityLevel({ ...pods.elements(), measurements: { pm25: 8, co2: 1800 } }), 4);
-  assert.equal(airQualityLevel(pods.pure()), 1);
+test('air quality is the worst of what is measured, by Sensibo\'s own limits', () => {
+  assert.equal(airQualityLevel(pods.elements()), 2, 'Sensibo says Good, never Excellent');
+  assert.equal(airQualityLevel({ ...pods.elements(), measurements: { pm25: 8, co2: 1800 } }), 3, 'CO2 1000–2000 is Moderate (Fair)');
+  assert.equal(airQualityLevel(pods.pure()), 2);
   assert.equal(airQualityLevel(pods.air()), 0);
 });
 

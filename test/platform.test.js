@@ -336,14 +336,19 @@ test('a fan change never carries an old "off": the unit that runs keeps running'
   t.stop();
 });
 
-test('Elements: Apple Home shows the air quality word the Sensibo app shows, from its own score', async () => {
+test('Elements: Apple Home shows the air quality word the Sensibo app shows, by the limits of Sensibo itself', async () => {
   const { airQualityLevel } = await import('../src/describe.js');
-  const el = (iaq) => ({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0, etoh: 0, iaq } });
-  assert.equal(airQualityLevel(el(4)), 2, '4 is Good in the Sensibo app, Good in Apple Home');
-  assert.equal(airQualityLevel(el(50)), 2);
-  assert.equal(airQualityLevel(el(51)), 3, 'Moderate is Fair');
-  assert.equal(airQualityLevel(el(140)), 5, 'Unhealthy is Poor');
-  assert.equal(airQualityLevel({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0 } }), 1, 'without its score, worked out from the readings');
+  const el = (m) => ({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0, etoh: 0.3, ...m } });
+  assert.equal(airQualityLevel(el({ iaq: 58 })), 2, '58 is Good in the Sensibo app (0–100), Good in Apple Home');
+  assert.equal(airQualityLevel(el({ iaq: 100 })), 2);
+  assert.equal(airQualityLevel(el({ iaq: 120 })), 3, 'Moderate (100–150) is Fair');
+  assert.equal(airQualityLevel(el({ iaq: 160 })), 5, 'High (150+) is Poor');
+  // Without its score, the worst reading by the same limits.
+  assert.equal(airQualityLevel(el({})), 2);
+  assert.equal(airQualityLevel(el({ tvoc: 600 })), 3, 'TVOC 500–1500 ppb is Moderate');
+  assert.equal(airQualityLevel(el({ pm25: 80 })), 5, 'PM2.5 above 75 is High');
+  assert.equal(airQualityLevel(el({ co2: 1200 })), 3, 'CO2 1000–2000 is Moderate');
+  assert.equal(airQualityLevel(el({ etoh: 25 })), 5, 'Ethanol above 20 ppm is High');
 });
 
 test('the settings page gets each device as it is: room readings, air quality and CO2, the purifier speed', async () => {

@@ -168,26 +168,44 @@ export function partShown(desc, entry, key) {
 }
 
 /** Air quality on HomeKit's scale (1 excellent … 5 poor, 0 unknown), the worst of what is measured. */
+/**
+ * Sensibo's own limits, as the Sensibo app shows them for each reading (Good up to the first, Moderate up to
+ * the second, High above). One table for every device and every place that judges the air.
+ */
+export const AQ_LIMITS = {
+  iaq: { good: 100, moderate: 150 }, // Elements' own air quality score
+  tvoc: { good: 500, moderate: 1500 }, // ppb
+  pm25: { good: 25, moderate: 75 }, // µg/m³
+  co2: { good: 1000, moderate: 2000 }, // ppm
+  etoh: { good: 10, moderate: 20 }, // ppm (ethanol)
+};
+
+/** Sensibo's word for a reading, as Apple Home's level: Good 2, Moderate 3 (Fair), High 5 (Poor). */
+export function aqBand(key, value) {
+  const l = AQ_LIMITS[key];
+  return value <= l.good ? 2 : value <= l.moderate ? 3 : 5;
+}
+
+/**
+ * The air quality Apple Home shows: the same word the Sensibo app gives. Elements gives its own score (iaq),
+ * which is taken as it is; otherwise the worst of the readings the device has, each judged by Sensibo's limits.
+ */
 export function airQualityLevel(pod) {
   const m = pod?.measurements ?? {};
-  const scale = (v, limits) => (has(v) ? limits.findIndex((l) => v <= l) + 1 || 5 : 0);
-  // Elements works out its own air quality score (iaq), and the Sensibo app shows it with its own words:
-  // 0–50 Good, 51–100 Moderate, above 100 Unhealthy. Apple Home shows the same words from it, so both agree.
   if (kindOf(pod) !== 'purifier' && has(m.iaq)) {
-    return m.iaq <= 50 ? 2 : m.iaq <= 100 ? 3 : 5;
+    return aqBand('iaq', m.iaq);
   }
   const levels = [];
   if (kindOf(pod) === 'purifier' && has(m.pm25)) {
     // Pure reports its own index: 1 good, 2 moderate, 3 bad.
-    levels.push({ 1: 1, 2: 3, 3: 5 }[m.pm25] ?? 0);
+    levels.push({ 1: 2, 2: 3, 3: 5 }[m.pm25] ?? 0);
   } else if (has(m.pm25)) {
-    levels.push(scale(m.pm25, [12, 35, 55, 150]));
+    levels.push(aqBand('pm25', m.pm25));
   }
-  if (has(m.tvoc)) {
-    levels.push(scale(m.tvoc, [220, 660, 1430, 2200]));
-  }
-  if (has(m.co2)) {
-    levels.push(scale(m.co2, [600, 1000, 1500, 2000]));
+  for (const key of ['tvoc', 'co2', 'etoh']) {
+    if (has(m[key])) {
+      levels.push(aqBand(key, m[key]));
+    }
   }
   return levels.length ? Math.max(...levels) : 0;
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.12
+
+- The air quality word follows Sensibo's own limits, as the Sensibo app shows them, from one table for every device: Elements' score 0–100 is Good, 100–150 Moderate (Fair in Apple Home), above 150 High (Poor). 1.0.9 took 50 as the end of Good, from an old Sensibo help page, and showed Fair where the Sensibo app said Good.
+- Without that score, the worst reading decides, each by the Sensibo app's limits: TVOC 500 and 1,500 ppb, PM2.5 25 and 75 µg/m³, CO2 1,000 and 2,000 ppm, ethanol 10 and 20 ppm. Ethanol now counts. "Excellent" is no longer given: Sensibo has no such word.
+- The README has a table of these limits, each reading with its ranges and where it shows in Apple Home.
+
 ## 1.0.11
 
 - Settings page: the air conditioner's look reads "Air conditioner" or "Thermostat", so the choice fits a phone's width instead of being cut; what "Air conditioner" means (fan speed and modes on one page) is in the note under it.

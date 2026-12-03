@@ -57,7 +57,21 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 
 **An Elements.** The same air quality word as the Sensibo app, PM2.5 and volatile organic compounds.
 
-<img src="assets/screenshots/home-elements.jpg" width="240" alt="An Elements in the Home app: air quality Fair, PM2.5 and volatile organic compounds">
+<img src="assets/screenshots/home-elements.jpg" width="240" alt="An Elements in the Home app: the air quality word, PM2.5 and volatile organic compounds">
+
+### Air quality: Sensibo's own limits
+
+The air quality word in Apple Home is the one the Sensibo app gives, judged by the limits the Sensibo app shows for each reading. An Elements gives its own score, which is used as it is; any other device is judged by the worst of its readings.
+
+| Reading | Good | Moderate | High | In Apple Home |
+|---|---|---|---|---|
+| Air quality score (Elements) | 0–100 | 100–150 | 150+ | the air quality word |
+| TVOC | 0–500 ppb | 500–1,500 ppb | 1,500+ ppb | volatile organic compounds, in µg/m³ (1 ppb ≈ 4.57 µg/m³) |
+| PM2.5 | 0–25 µg/m³ | 25–75 µg/m³ | 75+ µg/m³ | PM2.5, as it is |
+| CO2 | below 1,000 ppm | 1,000–2,000 ppm | 2,000+ ppm | its own tile; "detected" above the alert you set (1,500 ppm unless changed) |
+| Ethanol | 0–10 ppm | 10–20 ppm | 20+ ppm | counted in the word; Apple Home has no place for ethanol itself |
+
+Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High** is Poor. A Pure gives its own index (good, moderate, bad), shown the same way.
 
 ## Devices
 
