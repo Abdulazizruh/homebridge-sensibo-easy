@@ -4,7 +4,7 @@
 #   if not, the version on main is published and the GitHub release is made here, with its notes from CHANGELOG.md.
 # - When a version tag is pushed: the same as by hand.
 # Full releases go to "latest"; pre-releases go to "beta".
-# Signs in to npm by Trusted Publishing; the repository secret NPM_TOKEN is the fallback.
+# Signs in to npm by Trusted Publishing: no token is stored.
 name: Release
 on:
   release:
@@ -62,15 +62,9 @@ jobs:
             exit 1
           fi
           if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
-      # Trusted Publishing first (no stored secret; needs npm 11.5.1 or later, which Node 24 carries).
-      # Until the package has a trusted publisher on npmjs.com, the NPM_TOKEN secret is used instead.
+      # Trusted Publishing: no stored token (needs npm 11.5.1 or later, which Node 24 carries).
       - name: Publish
-        run: |
-          npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }} && exit 0
-          echo "Trusted Publishing did not go through; publishing with NPM_TOKEN." >&2
-          NODE_AUTH_TOKEN="$NPM_TOKEN" npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
       # No release yet: made now that npm has the version, at the commit just published, with that version's notes.
       - name: Make the GitHub release
         if: steps.tag.outputs.make == 'true'
