@@ -171,7 +171,9 @@ export class SensiboAccessory {
       this.#bind(svc, C.AirQuality, () => airQualityLevel(this.link.pod));
       if (m().tvoc !== undefined && m().tvoc !== null) {
         // Sensibo reports parts per billion; HomeKit wants µg/m³.
-        this.#bind(svc, C.VOCDensity, () => clamp(Math.round(m().tvoc * 4.57), 0, 1000));
+        // Shown as it is: Apple's own limit (1,000 µg/m³) would stop a high reading there.
+        svc.getCharacteristic(C.VOCDensity).setProps({ maxValue: 20000 });
+        this.#bind(svc, C.VOCDensity, () => clamp(Math.round(m().tvoc * 4.57), 0, 20000));
       }
       if (desc.kind !== 'purifier' && m().pm25 !== undefined && m().pm25 !== null) {
         this.#bind(svc, C.PM2_5Density, () => clamp(Math.round(m().pm25), 0, 1000));

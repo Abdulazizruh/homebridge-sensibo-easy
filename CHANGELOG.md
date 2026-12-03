@@ -3,6 +3,8 @@
 ## 1.0.11
 
 - Settings page: the air conditioner's look reads "Air conditioner" or "Thermostat", so the choice fits a phone's width instead of being cut; what "Air conditioner" means (fan speed and modes on one page) is in the note under it.
+- Volatile organic compounds are shown as they are: Apple's own limit stopped a high reading at 1,000 µg/m³.
+- The README shows the settings page as it is now, and new pictures from the Home app: an air conditioner's room, inside its tile, the fan strip, and an Elements.
 
 ## 1.0.10
 

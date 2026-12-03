@@ -29,7 +29,7 @@ Link your Sensibo account once (API key, or email and password); the plugin brin
 
 Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure and an Elements.
 
-**Your devices at a glance.** Version, mode and how many devices are connected at the top; setup folds away once complete. Each device shows its room temperature, whether it is linked on your home network, and what it is doing now.
+**Your devices at a glance.** Version, mode and how many devices are connected at the top; setup folds away once complete. Each device shows its room temperature and humidity, whether it is linked on your home network, and what it is doing now ("Cool to 22°"); an Elements shows its air quality and CO2. The list keeps itself up to date while the page is open.
 
 <img src="assets/screenshots/settings-overview.jpg" width="360" alt="Badges for version, mode and connected devices, setup folded, and the devices in groups with their live state">
 
@@ -40,6 +40,24 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 **Setup, opened.** The way devices are reached, the optional speed test, and the linked account with a button to Sensibo's API key page.
 
 <img src="assets/screenshots/settings-setup.jpg" width="360" alt="Setup opened: the reach mode, the speed test, and the linked account">
+
+## In the Home app
+
+**An air conditioner's room.** The air conditioner, its fan strip, and the air quality and CO2 of an Air Pro.
+
+<img src="assets/screenshots/home-room.jpg" width="240" alt="A room in the Home app: the air conditioner tile, its fan strip, air quality and CO2">
+
+**Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page.
+
+<img src="assets/screenshots/home-ac.jpg" width="240" alt="The air conditioner's page: fan speed, filter condition and life, humidity">
+
+**The fan strip.** Manual or Auto above the speed, and the up-down swing.
+
+<img src="assets/screenshots/home-fan.jpg" width="240" alt="The fan strip's page: Manual and Auto above the speed slider, and Oscillate">
+
+**An Elements.** The same air quality word as the Sensibo app, PM2.5 and volatile organic compounds.
+
+<img src="assets/screenshots/home-elements.jpg" width="240" alt="An Elements in the Home app: air quality Fair, PM2.5 and volatile organic compounds">
 
 ## Devices
 
