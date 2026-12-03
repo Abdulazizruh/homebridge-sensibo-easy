@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.5
+
+The fan, as in the Samsung plugin (tried on Sensibo Air and Air Pro):
+- Medium sits in the middle of the slider and the strongest speed at the top, as people expect: with Quiet, Low, Medium and High that is 17 · 33 · 50 · 100 %. A value between two steps goes to the nearest one, so 30 % is Low instead of jumping to the next step.
+- Dragging the slider to 0 % is Auto and no longer switches the air conditioner off (Apple Home sends "off" a moment after a 0 % drag).
+- A tap on the tile to switch on keeps the unit's own speed: the 100 % Apple Home sends with it no longer turns the fan to High. Without that speed the switch-on can go over the home network, so it is quicker.
+- Manual right after a slider move keeps the speed on the slider instead of the last manual one.
+- The fan strip switches the air conditioner on, never off.
+- The speed slider inside the tile and the one on the fan strip settle together on the step really chosen, once the finger lets go.
+- A command that fails is said once in the log, not once for every part it carried.
+
 ## 1.0.4
 
 The log, as in the Samsung plugin:

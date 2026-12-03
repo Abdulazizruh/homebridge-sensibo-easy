@@ -46,7 +46,7 @@ test('each device becomes one accessory with the parts it reports', async () => 
   t.stop();
 });
 
-test('changes made together go out as one command, and switching on resumes the last mode', async () => {
+test('changes made together go out as one command, and switching on resumes the last mode and speed', async () => {
   const t = await boot([pods.air()]);
   await Promise.all([
     t.set('AIR00001', 'main', t.C.Active, 1),
@@ -54,7 +54,8 @@ test('changes made together go out as one command, and switching on resumes the 
     t.set('AIR00001', 'main', t.C.RotationSpeed, 100),
   ]);
   assert.equal(t.cloud.calls.length, 1);
-  assert.deepEqual(t.cloud.calls[0][2], { on: true, mode: 'cool', fanLevel: 'high', swing: 'stopped', horizontalSwing: 'stopped', light: 'on', targetTemperature: 21, temperatureUnit: 'C' });
+  // The 100 % Apple Home sends with a switch-on is no choice of the user's: the unit keeps its own speed.
+  assert.deepEqual(t.cloud.calls[0][2], { on: true, mode: 'cool', fanLevel: 'auto', swing: 'stopped', horizontalSwing: 'stopped', light: 'on', targetTemperature: 21, temperatureUnit: 'C' });
   assert.equal(await t.get('AIR00001', 'main', t.C.Active), 1);
   assert.equal(await t.get('AIR00001', 'main', t.C.CurrentHeaterCoolerState), 3);
   t.stop();
@@ -62,7 +63,7 @@ test('changes made together go out as one command, and switching on resumes the 
 
 test('fan speed 0 is Auto, Dry is a switch, and the main tile leaves Dry alone', async () => {
   const t = await boot([{ ...pods.air(), acState: { ...pods.air().acState, on: true, fanLevel: 'medium' } }]);
-  assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 75);
+  assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 50, 'Medium sits in the middle of the slider');
   await t.set('AIR00001', 'main', t.C.RotationSpeed, 0);
   assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
   await t.set('AIR00001', 'dry', t.C.On, true);
@@ -85,7 +86,7 @@ test('the swing is on the fan strip, never on the main tile', async () => {
     await t.set('AIR00001', 'fan', t.C.SwingMode, 1);
     assert.equal(t.cloud.calls.at(-1)[2].swing, 'rangeFull');
     assert.equal(t.cloud.calls.at(-1)[2].on, true, 'starting the swing switches the AC on');
-    await t.set('AIR00001', 'fan', t.C.RotationSpeed, 50);
+    await t.set('AIR00001', 'fan', t.C.RotationSpeed, 25);
     assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low');
     // Auto and Manual above the slider: Auto is the device's own, Manual goes back to the last speed by hand.
     assert.equal(await t.get('AIR00001', 'fan', t.C.TargetFanState), 0);
@@ -260,4 +261,61 @@ test('a saved name that is only the room\'s name is the old default: the device 
   const mine = await boot([air], { devices: [{ id: 'AIR00001', name: 'Salon' }] });
   assert.equal(mine.acc('AIR00001').context.name, 'Salon');
   mine.stop();
+});
+
+test('the fan scale puts Medium in the middle, and a slider value lands on the nearest step', async () => {
+  const { fanPoints, levelOf, speedOf } = await import('../src/fanScale.js');
+  assert.deepEqual(fanPoints(['quiet', 'low', 'medium', 'high']), [25 / 1.5, 100 / 3, 50, 100].map(Math.round));
+  assert.deepEqual(fanPoints(['low', 'medium', 'high']), [25, 50, 100]);
+  assert.deepEqual(fanPoints(['low', 'medium_low', 'medium', 'medium_high', 'high', 'strong']), [17, 33, 50, 67, 83, 100]);
+  assert.deepEqual(fanPoints(['low', 'high']), [50, 100]);
+  const air = ['quiet', 'low', 'medium', 'high'];
+  assert.equal(levelOf(air, 30, true), 'low');
+  assert.equal(levelOf(air, 50, true), 'medium');
+  assert.equal(levelOf(air, 10, true), 'quiet');
+  assert.equal(levelOf(air, 80, true), 'high');
+  assert.equal(levelOf(air, 0, true), 'auto');
+  assert.equal(speedOf(air, 'auto'), 0);
+});
+
+test('the fan sliders: 0 % is Auto and keeps the AC on, a tap switches on with its own speed, Manual follows the slider', async () => {
+  const t = await boot([pods.air()]);
+  // A tap on the tile of an AC that is off: Apple Home adds 100 % — the unit keeps its own speed.
+  await Promise.all([t.set('AIR00001', 'main', t.C.RotationSpeed, 100), t.set('AIR00001', 'main', t.C.Active, 1)]);
+  assert.equal(t.cloud.calls.at(-1)[2].on, true);
+  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto', 'no jump to high on a switch-on');
+  // Medium by hand, then the slider dragged to 0 %: Apple Home adds "inactive" a moment later.
+  await t.set('AIR00001', 'main', t.C.RotationSpeed, 50);
+  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'medium');
+  await t.set('AIR00001', 'main', t.C.RotationSpeed, 0);
+  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+  const n = t.cloud.calls.length;
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  assert.equal(t.cloud.calls.length, n, 'the 0 % drag does not switch the AC off');
+  assert.equal(t.cloud.list[0].acState.on, true);
+  // From Auto, a move of the strip's slider comes with Manual: the slider's speed wins, not the last one.
+  await Promise.all([t.set('AIR00001', 'fan', t.C.TargetFanState, 0), t.set('AIR00001', 'fan', t.C.RotationSpeed, 30)]);
+  assert.equal(t.cloud.list[0].acState.fanLevel, 'low');
+  assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 33, 'both sliders show the same step');
+  assert.equal(await t.get('AIR00001', 'fan', t.C.RotationSpeed), 33);
+  // A real "off" later is off.
+  await new Promise((r) => setTimeout(r, 3100));
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  assert.equal(t.cloud.list[0].acState.on, false);
+  // The strip switches the AC on, never off.
+  await t.set('AIR00001', 'fan', t.C.Active, 1);
+  assert.equal(t.cloud.list[0].acState.on, true);
+  t.stop();
+});
+
+test('a command carried by several parts that fails is said once', async () => {
+  const t = await boot([pods.air()]);
+  t.cloud.setAcState = async () => { throw new Error('Sensibo did not answer (AbortError).'); };
+  await Promise.allSettled([
+    t.set('AIR00001', 'main', t.C.Active, 1),
+    t.set('AIR00001', 'main', t.C.CoolingThresholdTemperature, 21),
+    t.set('AIR00001', 'fan', t.C.SwingMode, 1),
+  ]);
+  assert.equal(t.log.lines.filter(([l, m]) => l === 'warn' && /not done/.test(m)).length, 1);
+  t.stop();
 });

@@ -1,5 +1,6 @@
 import { airQualityLevel, nameFor, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
+import { levelOf, speedOf } from '../fanScale.js';
 import { History } from '../history.js';
 
 const LABELS = {
@@ -14,6 +15,13 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  * One Sensibo device as one HomeKit accessory. Built from the parts the owner ticked; calling
  * build() again after a change of options adds and removes services without a restart.
  */
+/** An "inactive" this soon after a 0 % speed is part of that drag (seen up to a few seconds late). */
+const DRAG_MS = 3000;
+/** A speed this soon after a switch-on came with it from Apple Home. */
+const SWITCH_ON_MS = 1500;
+/** How long after the last slider write the sliders are put on the real step. */
+const SNAP_MS = 1500;
+
 export class SensiboAccessory {
   /** @param {{api: any, log: any, accessory: any, link: import('../deviceLink.js').DeviceLink, refreshSoon: Function}} deps */
   constructor(deps) {
@@ -258,7 +266,19 @@ export class SensiboAccessory {
     const svc = this.#service(Service.HeaterCooler, 'main', '');
     const hk = caps.hkModes;
     const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
-    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => this.#power(Boolean(v)), 'basic');
+    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => {
+      // As in the Samsung plugin: Apple Home sends "inactive" when the speed slider reaches 0 %, sometimes a
+      // few seconds after the speed. That drag means Auto and the unit stays on; any other "inactive" is off.
+      if (!v && Date.now() - (this.zeroAt ?? 0) < DRAG_MS) {
+        this.zeroAt = 0;
+        this.#snap();
+        return null;
+      }
+      if (v && !active()) {
+        this.switchOnAt = Date.now();
+      }
+      return this.#power(Boolean(v));
+    }, 'basic');
     this.#bind(svc, C.CurrentHeaterCoolerState, () => {
       if (!active()) {
         return 0;
@@ -294,8 +314,16 @@ export class SensiboAccessory {
   #fanStrip(shown) {
     const { Service, Characteristic: C } = this.hap;
     const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
-    // The strip shows whether the AC runs; it never switches the AC off.
-    this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), () => setTimeout(() => this.refresh(), 300).unref?.(), 'basic');
+    // As in the Samsung plugin: the strip switches the AC on, never off (Apple Home sends "inactive" when its
+    // slider reaches 0 %, which means Auto).
+    this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), (v) => {
+      if (v && !this.link.ac.on) {
+        this.switchOnAt = Date.now();
+        return this.#power(true);
+      }
+      this.#snap();
+      return null;
+    }, 'basic');
     this.#fanOn(fan, shown, true);
     return fan;
   }
@@ -360,12 +388,28 @@ export class SensiboAccessory {
     const { caps } = this.desc;
     const steps = caps.fanSteps;
     if (shown('fan') && steps.length) {
-      const n = steps.length;
-      const toSpeed = (level) => (steps.includes(level) ? Math.round(((steps.indexOf(level) + 1) * 100) / n) : 0);
-      this.#bind(svc, C.RotationSpeed, () => toSpeed(this.link.ac.fanLevel), (v) => {
-        const level = v <= 0 ? (caps.fanAuto ? 'auto' : steps[0]) : steps[clamp(Math.ceil((v * n) / 100) - 1, 0, n - 1)];
-        // The slider settles on the step that was really chosen.
-        setTimeout(() => svc.updateCharacteristic(C.RotationSpeed, toSpeed(level)), 600).unref?.();
+      const toSpeed = (level) => speedOf(steps, level);
+      this.#bind(svc, C.RotationSpeed, () => toSpeed(this.link.ac.fanLevel), async (v) => {
+        this.speedAt = Date.now();
+        if (v <= 0) {
+          this.zeroAt = Date.now();
+        }
+        // Switching on from a tile, Apple Home sends a speed of its own with it (often 100 %). That is no choice
+        // of the user's: the unit comes back with its own speed. The two arrive in either order, so a speed
+        // for a unit that is off waits a moment to see whether it came with a switch-on.
+        if (!this.link.ac.on) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+        if (Date.now() - (this.switchOnAt ?? 0) < SWITCH_ON_MS) {
+          // Only the one speed that came with it: a move of the slider right after is the user's.
+          this.switchOnAt = 0;
+          this.#snap();
+          return null;
+        }
+        // The nearest step (Medium in the middle of the slider); 0 % is Auto where the unit has it.
+        const level = levelOf(steps, v, caps.fanAuto);
+        // The slider settles on the step really chosen, once the finger has let go, on every tile at once.
+        this.#snap();
         return level === this.link.ac.fanLevel ? null : this.link.setAc({ fanLevel: level });
       });
     } else if (svc.testCharacteristic(C.RotationSpeed)) {
@@ -380,11 +424,16 @@ export class SensiboAccessory {
           this.accessory.context.lastManualFan = level;
         }
         return level === 'auto' ? 1 : 0;
-      }, (v) => {
+      }, async (v) => {
         if (v === 1) {
+          this.autoAt = Date.now();
           return this.link.ac.fanLevel === 'auto' ? null : this.link.setAc({ fanLevel: 'auto' });
         }
-        if (this.link.ac.fanLevel !== 'auto') {
+        // Apple Home sends Manual along with a slider move, before or after the speed: the speed on the
+        // slider is the one wanted, not the last manual speed. So Manual waits a moment to see.
+        await new Promise((r) => setTimeout(r, 400));
+        const slid = Date.now() - (this.speedAt ?? 0) < DRAG_MS && (this.speedAt ?? 0) > (this.autoAt ?? 0);
+        if (this.link.ac.fanLevel !== 'auto' || slid) {
           return null;
         }
         const back = [this.accessory.context.lastManualFan, 'medium', 'low', 'high', steps[0]].find((x) => x && steps.includes(x));
@@ -412,6 +461,13 @@ export class SensiboAccessory {
   }
 
   /** Switching on from the tile resumes the last cooling or heating mode, in one command. */
+  /** Every tile shows the device as it is, once the finger has let go of a slider. */
+  #snap() {
+    clearTimeout(this.snapTimer);
+    this.snapTimer = setTimeout(() => this.refresh(), SNAP_MS);
+    this.snapTimer.unref?.();
+  }
+
   #power(on) {
     const hk = this.desc.caps.hkModes;
     const { ac } = this.link;
@@ -507,7 +563,11 @@ export class SensiboAccessory {
         try {
           await set(value);
         } catch (err) {
-          this.log.warn(`${this.name}: ${err.change ? `${err.change} — ` : ''}not done (${err.message}).`);
+          // A command carried by several characteristics at once (power and speed, say) fails once: one line.
+          if (!err.said) {
+            err.said = true;
+            this.log.warn(`[${this.name}] ${err.change ? `${err.change} — ` : ''}not done (${err.message}).`);
+          }
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
       });
