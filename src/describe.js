@@ -94,7 +94,7 @@ export function describePod(pod) {
       parts.push({ key, default: def, ...(trial ? { trial: true } : {}) });
     }
   };
-  const airQuality = has(m.tvoc) || has(m.pm25) || has(m.airQuality);
+  const airQuality = has(m.tvoc) || has(m.pm25) || has(m.airQuality) || has(m.iaq);
   if (kind === 'ac') {
     // Heat is offered only where it is ticked; Auto can be left out too. Cool is always there.
     add('heat', caps.modes.includes('heat') && caps.modes.includes('cool'), false);
@@ -171,6 +171,11 @@ export function partShown(desc, entry, key) {
 export function airQualityLevel(pod) {
   const m = pod?.measurements ?? {};
   const scale = (v, limits) => (has(v) ? limits.findIndex((l) => v <= l) + 1 || 5 : 0);
+  // Elements works out its own air quality score (iaq), and the Sensibo app shows it with its own words:
+  // 0–50 Good, 51–100 Moderate, above 100 Unhealthy. Apple Home shows the same words from it, so both agree.
+  if (kindOf(pod) !== 'purifier' && has(m.iaq)) {
+    return m.iaq <= 50 ? 2 : m.iaq <= 100 ? 3 : 5;
+  }
   const levels = [];
   if (kindOf(pod) === 'purifier' && has(m.pm25)) {
     // Pure reports its own index: 1 good, 2 moderate, 3 bad.

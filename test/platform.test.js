@@ -335,3 +335,13 @@ test('a fan change never carries an old "off": the unit that runs keeps running'
   assert.equal(t.cloud.list[0].acState.on, true, 'still on');
   t.stop();
 });
+
+test('Elements: Apple Home shows the air quality word the Sensibo app shows, from its own score', async () => {
+  const { airQualityLevel } = await import('../src/describe.js');
+  const el = (iaq) => ({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0, etoh: 0, iaq } });
+  assert.equal(airQualityLevel(el(4)), 2, '4 is Good in the Sensibo app, Good in Apple Home');
+  assert.equal(airQualityLevel(el(50)), 2);
+  assert.equal(airQualityLevel(el(51)), 3, 'Moderate is Fair');
+  assert.equal(airQualityLevel(el(140)), 5, 'Unhealthy is Poor');
+  assert.equal(airQualityLevel({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0 } }), 1, 'without its score, worked out from the readings');
+});

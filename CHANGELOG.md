@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.9
+
+- Elements: the air quality word in Apple Home now follows Elements' own score, the number the Sensibo app shows: 0–50 is Good, 51–100 Fair (Moderate in the Sensibo app), above 100 Poor (Unhealthy). Before, it was worked out from the separate readings and could say Excellent where the Sensibo app said Good.
+
 ## 1.0.8
 
 - One notice when a change is saved on the settings page, not two: the blue "Saved. Applying in Apple Home…" no longer appears; the green "Applied in Apple Home" alone says it is done (or a yellow notice if the bridge has not confirmed it).
