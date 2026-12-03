@@ -17,6 +17,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  */
 /** An "inactive" this soon after a 0 % speed is part of that drag (seen up to a few seconds late). */
 const DRAG_MS = 3000;
+/** How long a change waits to see whether Apple Home sends its companion (a 0 % with an off, say). */
+const WAIT_MS = 300;
 /** A speed this soon after a switch-on came with it from Apple Home. */
 const SWITCH_ON_MS = 1500;
 /** How long after the last slider write the sliders are put on the real step. */
@@ -271,7 +273,7 @@ export class SensiboAccessory {
       // few seconds after the speed. That drag means Auto and the unit stays on; any other "inactive" is off.
       // So an "inactive" for a unit that runs waits a moment to see whether a 0 % speed comes with it.
       if (!v && active()) {
-        await new Promise((r) => setTimeout(r, 400));
+        await new Promise((r) => setTimeout(r, WAIT_MS));
       }
       if (!v && Date.now() - (this.zeroAt ?? 0) < DRAG_MS) {
         this.zeroAt = 0;
@@ -402,7 +404,7 @@ export class SensiboAccessory {
         // of the user's: the unit comes back with its own speed. The two arrive in either order, so a speed
         // for a unit that is off waits a moment to see whether it came with a switch-on.
         if (!this.link.ac.on) {
-          await new Promise((r) => setTimeout(r, 400));
+          await new Promise((r) => setTimeout(r, WAIT_MS));
         }
         if (Date.now() - (this.switchOnAt ?? 0) < SWITCH_ON_MS) {
           // Only the one speed that came with it: a move of the slider right after is the user's.
@@ -435,7 +437,7 @@ export class SensiboAccessory {
         }
         // Apple Home sends Manual along with a slider move, before or after the speed: the speed on the
         // slider is the one wanted, not the last manual speed. So Manual waits a moment to see.
-        await new Promise((r) => setTimeout(r, 400));
+        await new Promise((r) => setTimeout(r, WAIT_MS));
         const slid = Date.now() - (this.speedAt ?? 0) < DRAG_MS && (this.speedAt ?? 0) > (this.autoAt ?? 0);
         if (this.link.ac.fanLevel !== 'auto' || slid) {
           return null;

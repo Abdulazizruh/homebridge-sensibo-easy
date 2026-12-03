@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { describePod, nameFor } from './describe.js';
+import { airQualityLevel, describePod, kindOf, nameFor } from './describe.js';
 import { isHomeKitOnly } from './homekitOnly.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
@@ -406,7 +406,11 @@ export class SensiboEasyPlatform {
         // A short state per device for the settings page's list: on or off, mode, set and room temperature.
         states: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => {
           const ac = d.link.ac;
-          return [id, { on: Boolean(ac.on), mode: ac.mode ?? null, target: ac.targetTemperature ?? null, unit: ac.temperatureUnit ?? 'C', temp: d.link.pod.measurements?.temperature ?? null }];
+          const m = d.link.pod.measurements ?? {};
+          const kind = kindOf(d.link.pod);
+          return [id, { on: Boolean(ac.on), mode: ac.mode ?? null, target: ac.targetTemperature ?? null, unit: ac.temperatureUnit ?? 'C', temp: m.temperature ?? null,
+            hum: m.humidity ?? null, fan: kind === 'purifier' ? ac.fanLevel ?? null : null,
+            aq: kind === 'monitor' || kind === 'ac' ? airQualityLevel(d.link.pod) || null : null, co2: kind === 'monitor' ? m.co2 ?? null : null }];
         })) });
     } catch { /* the next beat tries again */ }
   }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.10
+
+Settings page (nothing removed; every option, button and note is where it was):
+- Each device shows the room as it reads it: temperature and humidity. An Elements shows its air quality word and its CO2; a Pure its fan speed.
+- An air conditioner that runs reads "Cool to 22°", as the Home app says it, so the set temperature is never taken for the room's.
+- The list follows the devices while the page is open: read again every 15 seconds and drawn again only when something shown changed, never while something is being typed, chosen or sent.
+- With the speed test on, its results so far show under it: home network and cloud, the middle value of each.
+- The options of a device are boxes, two or three to a row on a wide screen and one on a phone, each with room for a finger; the ones ticked are marked.
+
+Faster answers:
+- Changes made together in the Home app are gathered for 250 ms instead of 350, and the short waits that tell a drag to 0 % from an "off" are 300 ms instead of 400.
+- A command to Sensibo's cloud is given up after 8 seconds, before Apple Home's own limit of about 10, so the tile answers instead of showing No Response, and in Local first the home network carries it instead. Reading from Sensibo keeps its 15 seconds.
+
 ## 1.0.9
 
 - Elements: the air quality word in Apple Home now follows Elements' own score, the number the Sensibo app shows: 0–50 is Good, 51–100 Fair (Moderate in the Sensibo app), above 100 Poor (Unhealthy). Before, it was worked out from the separate readings and could say Excellent where the Sensibo app said Good.

@@ -19,7 +19,7 @@ export const SLOW_POLL_MS = 15 * 60_000;
 /** Opening the Home app reads again, but not more often than this. */
 export const FRESH_MS = 5_000;
 /** Several changes made together in the Home app go out as one command (one beep). */
-export const COMMAND_GATHER_MS = 350;
+export const COMMAND_GATHER_MS = 250;
 
 export const MODES = ['cloud', 'hybrid', 'local'];
 /** The modes that work in this version. */

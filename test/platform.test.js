@@ -345,3 +345,15 @@ test('Elements: Apple Home shows the air quality word the Sensibo app shows, fro
   assert.equal(airQualityLevel(el(140)), 5, 'Unhealthy is Poor');
   assert.equal(airQualityLevel({ productModel: 'elements', measurements: { tvoc: 22, co2: 406, pm25: 0 } }), 1, 'without its score, worked out from the readings');
 });
+
+test('the settings page gets each device as it is: room readings, air quality and CO2, the purifier speed', async () => {
+  const t = await boot([pods.air(), pods.pure(), pods.elements()]);
+  await new Promise((r) => setTimeout(r, 50));
+  const { readJson } = await import('../src/storage.js');
+  const states = readJson(t.paths.running).states;
+  assert.equal(states.AIR00001.hum, pods.air().measurements.humidity);
+  assert.equal(states.ELEM0001.co2, 520);
+  assert.ok(states.ELEM0001.aq >= 1 && states.ELEM0001.aq <= 5);
+  assert.equal(states.PURE0001.fan, pods.pure().acState.fanLevel);
+  t.stop();
+});

@@ -80,6 +80,9 @@ export class SensiboCloud {
     this.fetch = options.fetch ?? globalThis.fetch;
     this.base = options.base ?? API_BASE;
     this.timeoutMs = options.timeoutMs ?? 15_000;
+    // A command is given up before Apple Home's own limit (about 10 s), so the tile answers and, in Local
+    // first, the home network can still carry it; reading may take longer.
+    this.commandTimeoutMs = Math.min(this.timeoutMs, options.commandTimeoutMs ?? 8_000);
   }
 
   async #call(method, path, body, query = {}) {
@@ -92,7 +95,7 @@ export class SensiboCloud {
       url.searchParams.set(k, v);
     }
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    const timer = setTimeout(() => ctrl.abort(), method === 'GET' ? this.timeoutMs : this.commandTimeoutMs);
     let res;
     try {
       res = await this.fetch(url, {

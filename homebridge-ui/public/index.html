@@ -87,6 +87,15 @@
   .se-wrap .se-row { gap: 12px; }
   .se-line .se-exp { margin-inline-start: 6px; }
   .se-inline .se-row.mt-3 { margin-top: 20px !important; }
+  /* What shows in Apple Home: one tick per box, two or three to a row on a wide screen, one on a phone. */
+  .se-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+  .se-part { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; min-height: 44px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; cursor: pointer; }
+  .se-part input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+  .se-part:has(input:checked) { border-color: rgba(43,179,192,.7); background: rgba(43,179,192,.08); }
+  .se-sect { font-weight: 700; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(128,128,128,.2); }
+  .se-read { opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .se-aq-1, .se-aq-2 { background: rgba(40,167,69,.18); } .se-aq-3 { background: rgba(255,193,7,.25); } .se-aq-4, .se-aq-5 { background: rgba(220,53,69,.2); }
+  .se-speed { margin-top: 6px; font-variant-numeric: tabular-nums; }
 </style>
 
 <div class="se-wrap" id="se-root">
@@ -103,7 +112,7 @@
         <h6><span dir="ltr">1</span> · <span data-t="modeTitle"></span></h6>
         <select class="form-control se-pick" id="se-mode" aria-label="mode"></select>
         <div class="se-muted mt-2" id="se-mode-note"></div>
-        <label id="se-measure-row" style="display:none;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="se-measure"> <span style="flex:1"><span data-t="measure"></span><div class="se-muted" data-t="measureNote"></div></span></label>
+        <label id="se-measure-row" style="display:none;gap:8px;align-items:flex-start;margin-top:8px;cursor:pointer"><input type="checkbox" id="se-measure"> <span style="flex:1"><span data-t="measure"></span><div class="se-muted" data-t="measureNote"></div><div class="se-speed" id="se-speed"></div></span></label>
       </div>
       <div class="se-sub" id="se-link-box" style="display:none"><details class="se-more" id="se-link-fold"><summary><strong><span dir="ltr">2</span> · <span data-t="linkTitle"></span></strong> <span id="se-link-sum"></span></summary><div id="se-link" class="mt-2"></div></details></div>
     </div>
@@ -172,6 +181,10 @@
       s_ok: 'Sensibo accepted', s_no: 'Sensibo refused', s_same: 'Nothing was changed.', e_reactOrder: 'The low limit must be below the high limit.',
       n_calTemp: 'temperature correction', n_calHum: 'humidity correction', n_react: 'Climate React limits', n_boost: 'Pure Boost sensitivity',
       p_pureBoost: 'Pure Boost', p_temperature: 'Temperature', p_feelsLike: 'Feels-like temperature', p_roomTemp: 'Room sensor temperature',
+      aqPill: 'Air', aq_1: 'excellent', aq_2: 'good', aq_3: 'fair', aq_4: 'inferior', aq_5: 'poor',
+      fan_quiet: 'quiet', fan_low: 'low', fan_medium_low: 'medium-low', fan_medium: 'medium', fan_medium_high: 'medium-high', fan_high: 'high', fan_strong: 'strong', fan_auto: 'auto',
+      speedSoFar: 'Results so far ({n} each): home network {a} s · cloud {b} s', speedNone: 'No results yet: send a few commands from the Home app.',
+      sec_name: 'Name', sec_numbers: 'Numbers', toTemp: 'to',
     },
     ar: {
       subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
@@ -218,6 +231,10 @@
       s_ok: 'قبلت سينسبو', s_no: 'رفضت سينسبو', s_same: 'لم يتغير شيء.', e_reactOrder: 'الحد الأدنى يجب أن يكون أقل من الحد الأعلى.',
       n_calTemp: 'تصحيح الحرارة', n_calHum: 'تصحيح الرطوبة', n_react: 'حدود Climate React', n_boost: 'حساسية Pure Boost',
       p_pureBoost: 'Pure Boost', p_temperature: 'الحرارة', p_feelsLike: 'الحرارة المحسوسة', p_roomTemp: 'حرارة حساس الغرفة',
+      aqPill: 'الهواء', aq_1: 'ممتاز', aq_2: 'جيد', aq_3: 'مقبول', aq_4: 'رديء', aq_5: 'سيئ',
+      fan_quiet: 'هادئة', fan_low: 'منخفضة', fan_medium_low: 'متوسطة منخفضة', fan_medium: 'متوسطة', fan_medium_high: 'متوسطة عالية', fan_high: 'عالية', fan_strong: 'قوية', fan_auto: 'تلقائية',
+      speedSoFar: 'النتيجة حتى الآن ({n} لكل طريقة): الشبكة المنزلية {a} ث · السحابة {b} ث', speedNone: 'ما من نتيجة بعد: أرسل بضعة أوامر من تطبيق المنزل.',
+      sec_name: 'الاسم', sec_numbers: 'الأرقام', toTemp: 'إلى',
     },
   };
   const $ = (id) => document.getElementById(id);
@@ -389,10 +406,10 @@
   function optionsPanel(d) {
     const o = open;
     return `<div class="se-inline">
-      <label class="mb-1"><strong>${t('nameLabel')}</strong></label>
+      <label class="mb-1" for="se-o-name"><strong>${t('nameLabel')}</strong></label>
       <input type="text" class="form-control" id="se-o-name" dir="auto" value="${esc(o.name)}">
-      <div class="mt-2"><strong>${t('shown')}</strong><div class="se-muted">${t('shownNote')}</div>
-      ${d.parts.map((p) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
+      <div class="se-sect">${t('shown')}</div><div class="se-muted">${t('shownNote')}</div>
+      <div class="se-parts">${d.parts.map((p) => `<label class="se-part"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
       ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
       ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
       ${sensiboBlock(d)}
@@ -571,11 +588,16 @@
     const nowPill = (d) => {
       if (!d.alive) { return `<span class="se-pill se-bad">${t('offline')}</span>`; }
       const n = d.now;
-      if (!n || d.kind === 'monitor') { return ''; }
+      if (!n) { return ''; }
+      if (d.kind === 'monitor') {
+        return `${n.aq ? `<span class="se-pill se-aq-${n.aq}">${t('aqPill')}: ${t(`aq_${n.aq}`)}</span>` : ''}${Number.isFinite(Number(n.co2)) && n.co2 !== null ? `<span class="se-pill">CO₂ <span dir="ltr">${Math.round(n.co2)}</span> ppm</span>` : ''}`;
+      }
       if (!n.on) { return `<span class="se-pill se-off">${t('off')}</span>`; }
       const bits = [t('onNow')];
-      if (d.kind === 'ac' && n.mode) { bits.push(t(`st_${n.mode}`) ?? n.mode); }
-      if (d.kind === 'ac' && Number.isFinite(Number(n.target)) && n.target !== null) { bits.push(deg(n.target)); }
+      if (d.kind === 'purifier' && n.fan) { bits.push(t(`fan_${n.fan}`)); }
+      // As the Home app says it: "Cool to 22°", so the set temperature is never read as the room's.
+      const hasTarget = d.kind === 'ac' && n.target !== null && Number.isFinite(Number(n.target));
+      if (d.kind === 'ac' && n.mode) { bits.push(`${t(`st_${n.mode}`) ?? n.mode}${hasTarget ? ` ${t('toTemp')} ${deg(n.target)}` : ''}`); }
       return `<span class="se-pill se-now">${bits.join(' · ')}</span>`;
     };
     const linkPill = (d) => (status.local?.[d.id] ? `<span class="se-pill se-ok" title="${esc(t('l_linked'))}">${house} ${t('b_home')}</span>`
@@ -588,7 +610,9 @@
       ${list.map((d) => {
         const e = entryOf(d.id);
         const isOpen = open?.id === d.id;
-        const temp = d.now && Number.isFinite(Number(d.now.temp)) && d.now.temp !== null ? `<span class="se-temp">${deg(d.now.temp)}</span>` : '';
+        // The room as the device reads it: temperature, and humidity where it has it.
+        const num = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
+        const temp = d.now && num(d.now.temp) ? `<span class="se-read">${deg(d.now.temp)}${num(d.now.hum) ? ` · <span dir="ltr">${Math.round(d.now.hum)}%</span>` : ''}</span>` : '';
         return `<div class="se-dev ${isOpen ? 'se-open' : ''}" data-dev="${esc(d.id)}"><div class="se-line">
           <span class="se-who"><span class="se-name" dir="auto">${esc(nameOf(e, d))}</span>${e ? temp : ''}</span>
           <span class="se-tags">${e ? `${linkPill(d)}${nowPill(d)}` : `<span class="se-pill">${t('notAdded')}</span>`}</span>
@@ -651,6 +675,11 @@
     if (!setupSet) { $('se-setup').open = !done; setupSet = true; }
     $('se-measure-row').style.display = mode === 'hybrid' ? 'flex' : 'none';
     $('se-measure').checked = config.measure === true;
+    const sp = status.speed;
+    const secs = (v) => `<span dir="ltr">${(Math.round(Number(v) * 10) / 10).toFixed(1)}</span>`;
+    $('se-speed').innerHTML = config.measure !== true ? '' : sp?.local?.n && sp?.cloud?.n
+      ? t('speedSoFar').replace('{n}', `<span dir="ltr">${Math.min(sp.local.n, sp.cloud.n)}</span>`).replace('{a}', secs(sp.local.median)).replace('{b}', secs(sp.cloud.median))
+      : t('speedNone');
     $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
     $('se-wipe').textContent = t(wiping ? 'wipeSure' : 'wipe');
     renderLink();
@@ -679,5 +708,17 @@
 
   await ask('/status');
   render();
+  // The list follows the devices while the page is open: read again every 15 seconds and drawn again only
+  // when something shown changed, and never while something is being typed, chosen or sent.
+  let shownJson = JSON.stringify([status.devices, status.local, status.speed]);
+  setInterval(async () => {
+    if (document.hidden || open || busy || scan || hkScan || removing || wiping || sending) { return; }
+    try {
+      const next = await homebridge.request('/status');
+      const json = JSON.stringify([next.devices, next.local, next.speed]);
+      if (json === shownJson || open || busy) { return; }
+      status = next; shownJson = json; render();
+    } catch { /* read again next time */ }
+  }, 15000);
 })();
 </script>
