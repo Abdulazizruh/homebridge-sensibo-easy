@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.11
+
+- Settings page: the air conditioner's look reads "Air conditioner" or "Thermostat", so the choice fits a phone's width instead of being cut; what "Air conditioner" means (fan speed and modes on one page) is in the note under it.
+
 ## 1.0.10
 
 Settings page (nothing removed; every option, button and note is where it was):
