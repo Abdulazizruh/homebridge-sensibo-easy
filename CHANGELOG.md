@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+- One notice when a change is saved on the settings page, not two: the blue "Saved. Applying in Apple Home…" no longer appears; the green "Applied in Apple Home" alone says it is done (or a yellow notice if the bridge has not confirmed it).
+
 ## 1.0.7
 
 - A fan, swing or light change goes to Sensibo as that one part alone, as Sensibo's own apps do, never as a whole state built from what the tile shows. A whole state could carry an old "off" when Sensibo had meanwhile switched the unit on (a command it had held), and moving the fan switched the air conditioner off.

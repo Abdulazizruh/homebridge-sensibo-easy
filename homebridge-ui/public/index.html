@@ -256,7 +256,6 @@
     // Saved is not applied: the bridge reads the saved settings within a few seconds and says what it did.
     // Only then does the page say it is in Apple Home; without an answer it says so plainly.
     const savedAt = Date.now();
-    homebridge.toast.info(t('applying'));
     render();
     let did = null;
     for (let i = 0; i < 12 && !did; i += 1) {
