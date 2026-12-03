@@ -65,7 +65,7 @@ test('fan speed 0 is Auto, Dry is a switch, and the main tile leaves Dry alone',
   const t = await boot([{ ...pods.air(), acState: { ...pods.air().acState, on: true, fanLevel: 'medium' } }]);
   assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 50, 'Medium sits in the middle of the slider');
   await t.set('AIR00001', 'main', t.C.RotationSpeed, 0);
-  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'AIR00001', 'fanLevel', 'auto'], 'the fan alone, never a whole state');
   await t.set('AIR00001', 'dry', t.C.On, true);
   assert.equal(t.cloud.calls.at(-1)[2].mode, 'dry');
   assert.equal(await t.get('AIR00001', 'dry', t.C.On), true);
@@ -87,13 +87,13 @@ test('the swing is on the fan strip, never on the main tile', async () => {
     assert.equal(t.cloud.calls.at(-1)[2].swing, 'rangeFull');
     assert.equal(t.cloud.calls.at(-1)[2].on, true, 'starting the swing switches the AC on');
     await t.set('AIR00001', 'fan', t.C.RotationSpeed, 25);
-    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low');
+    assert.equal(t.cloud.list[0].acState.fanLevel, 'low');
     // Auto and Manual above the slider: Auto is the device's own, Manual goes back to the last speed by hand.
     assert.equal(await t.get('AIR00001', 'fan', t.C.TargetFanState), 0);
     await t.set('AIR00001', 'fan', t.C.TargetFanState, 1);
-    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+    assert.equal(t.cloud.list[0].acState.fanLevel, 'auto');
     await t.set('AIR00001', 'fan', t.C.TargetFanState, 0);
-    assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'low', 'back to the last speed chosen');
+    assert.equal(t.cloud.list[0].acState.fanLevel, 'low', 'back to the last speed chosen');
     const n = t.cloud.calls.length;
     await t.set('AIR00001', 'fan', t.C.Active, 0);
     assert.equal(t.cloud.calls.length, n, 'the strip cannot switch the AC off');
@@ -143,7 +143,7 @@ test('the thermostat look keeps the same commands and adds a fan tile that canno
 test('a Pure switches on, changes speed and takes Pure Boost as its automatic mode', async () => {
   const t = await boot([pods.pure()]);
   await t.set('PURE0001', 'main', t.C.RotationSpeed, 100);
-  assert.deepEqual(t.cloud.calls.at(-1)[2], { on: true, mode: 'fan', fanLevel: 'high', light: 'on' });
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'PURE0001', 'fanLevel', 'high']);
   await t.set('PURE0001', 'main', t.C.TargetAirPurifierState, 1);
   assert.deepEqual(t.cloud.calls.at(-1), ['setPureBoost', 'PURE0001', true]);
   t.stop();
@@ -286,9 +286,9 @@ test('the fan sliders: 0 % is Auto and keeps the AC on, a tap switches on with i
   assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto', 'no jump to high on a switch-on');
   // Medium by hand, then the slider dragged to 0 %: Apple Home adds "inactive" a moment later.
   await t.set('AIR00001', 'main', t.C.RotationSpeed, 50);
-  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'medium');
+  assert.equal(t.cloud.list[0].acState.fanLevel, 'medium');
   await t.set('AIR00001', 'main', t.C.RotationSpeed, 0);
-  assert.equal(t.cloud.calls.at(-1)[2].fanLevel, 'auto');
+  assert.equal(t.cloud.list[0].acState.fanLevel, 'auto');
   const n = t.cloud.calls.length;
   await t.set('AIR00001', 'main', t.C.Active, 0);
   assert.equal(t.cloud.calls.length, n, 'the 0 % drag does not switch the AC off');
@@ -323,5 +323,15 @@ test('a command carried by several parts that fails is said once', async () => {
     t.set('AIR00001', 'fan', t.C.SwingMode, 1),
   ]);
   assert.equal(t.log.lines.filter(([l, m]) => l === 'warn' && /not done/.test(m)).length, 1);
+  t.stop();
+});
+
+test('a fan change never carries an old "off": the unit that runs keeps running', async () => {
+  const t = await boot([pods.air()]);
+  // Sensibo switched the unit on (a command it had held), and this plugin has not heard yet.
+  t.cloud.list[0].acState = { ...t.cloud.list[0].acState, on: true, fanLevel: 'medium' };
+  await t.set('AIR00001', 'fan', t.C.RotationSpeed, 100);
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'AIR00001', 'fanLevel', 'high']);
+  assert.equal(t.cloud.list[0].acState.on, true, 'still on');
   t.stop();
 });

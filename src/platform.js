@@ -292,6 +292,13 @@ export class SensiboEasyPlatform {
           this.#beatSoon();
           this.#watchAnswer(id);
         });
+        // The cloud gave no answer, or holds commands the device has not picked up: they may still land later,
+        // so the device is read again shortly and the tiles show what really happened.
+        link.on('failed', (err) => {
+          if (err?.kind === 'away' || err?.kind === 'pending') {
+            [5000, 20000].forEach((ms) => setTimeout(() => this.poll(), ms).unref?.());
+          }
+        });
         link.on('sent', () => {
           const t = setTimeout(() => this.poll(), 3000);
           t.unref?.();

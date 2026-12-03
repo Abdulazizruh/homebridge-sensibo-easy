@@ -10,6 +10,9 @@ const MISSES_ALLOWED = 2;
  * commands on their way. Changes made together are gathered into one command, so the air
  * conditioner beeps once.
  */
+/** Parts of the state changed one at a time on the cloud, never as a whole state. */
+const ALONE = ['fanLevel', 'swing', 'horizontalSwing', 'light'];
+
 export class DeviceLink extends EventEmitter {
   /** @param {string} id @param {{cloud: import('./sensiboCloud.js').SensiboCloud, log: any, gatherMs?: number}} deps */
   constructor(id, deps) {
@@ -222,14 +225,36 @@ export class DeviceLink extends EventEmitter {
           throw new Error(`Sensibo's cloud cannot reach the device (it shows as offline there)${localWhy ? `, and ${localWhy}` : ''}`);
         }
         this.lastRoute = 'cloud';
-        const keys = Object.keys(p.patch);
-        // The light alone is changed as Sensibo's own apps change it: it is no part of the remote's command,
-        // and it must work while the device is off.
-        const result = keys.length === 1 && keys[0] === 'light'
-          ? await this.cloud.setAcProperty(this.id, 'light', p.patch.light)
-          : await this.cloud.setAcState(this.id, cleanState(p.wanted, this.pod));
-        confirmed = result?.acState ?? (keys.length === 1 && keys[0] === 'light' ? p.patch : cleanState(p.wanted, this.pod));
-        this.usedCloud = true;
+        const keys = Object.keys(p.patch).filter((k) => k !== 'temperatureUnit');
+        const full = cleanState(p.wanted, this.pod);
+        let result;
+        try {
+          if (keys.length && keys.every((k) => ALONE.includes(k))) {
+            // The fan, the swings and the light are changed one part at a time, as Sensibo's own apps do: Sensibo
+            // keeps the rest of the state as it knows it. A whole state built from what is shown here could
+            // carry an old "off" (or an old mode) and switch the unit off when only the fan was moved.
+            for (const k of keys) {
+              result = await this.cloud.setAcProperty(this.id, k, k === 'light' ? p.patch.light : full[k] ?? p.patch[k]);
+            }
+          } else {
+            result = await this.cloud.setAcState(this.id, full);
+          }
+        } catch (err) {
+          // The cloud did not take it, and the home network can: it goes that way instead of failing.
+          if (this.mode === 'hybrid' && this.local?.ready && this.local.canDo(p.patch) && err.kind !== 'key') {
+            await this.local.set(p.patch, p.before);
+            viaLocal = true;
+            this.lastRoute = 'home network';
+            localWhy = null;
+            this.log.info(`[${this.name ?? this.id}] the cloud did not take it (${err.message}); sent on the home network instead.`);
+          } else {
+            throw err;
+          }
+        }
+        if (!viaLocal) {
+          confirmed = result?.acState ?? (keys.every((k) => ALONE.includes(k)) ? p.patch : full);
+          this.usedCloud = true;
+        }
       }
       // One short line per command, so the log shows what was asked and which way it went.
       // As in the Samsung plugin: what was sent, how long it took, and which way it went.

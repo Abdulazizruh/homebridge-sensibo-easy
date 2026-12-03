@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+- A fan, swing or light change goes to Sensibo as that one part alone, as Sensibo's own apps do, never as a whole state built from what the tile shows. A whole state could carry an old "off" when Sensibo had meanwhile switched the unit on (a command it had held), and moving the fan switched the air conditioner off.
+- When Sensibo's cloud gives no answer, or still holds earlier commands the device has not picked up (TooManyPendingCommands), the device is read again after 5 and 20 seconds, so the tiles show what really happened even when those commands land late.
+- In Local first, a command the cloud does not take goes on the home network instead of failing, the speed test's cloud turn included.
+
 ## 1.0.6
 
 - Dragging the speed slider inside the air conditioner's tile to 0 % no longer switches it off when Apple Home sends the "off" just before the 0 % (seen on Air and Air Pro): an "off" waits a moment to see whether a 0 % comes with it, and if so it is Auto and the unit stays on.

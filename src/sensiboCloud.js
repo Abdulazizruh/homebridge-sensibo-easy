@@ -121,6 +121,10 @@ export class SensiboCloud {
     } catch { /* not JSON: handled below */ }
     if (!res.ok || !data || data.status !== 'success') {
       const why = data?.reason ?? data?.message ?? data?.failureReason ?? `HTTP ${res.status}`;
+      if (/TooManyPendingCommands/i.test(String(why))) {
+        // Sensibo keeps commands for a device that has not picked them up; they may still reach it later.
+        throw new CloudError('Sensibo still holds earlier commands the device has not picked up yet (TooManyPendingCommands)', 'pending', res.status);
+      }
       throw new CloudError(`Sensibo answered: ${redact(why, [this.apiKey, this.apiKey.replace(/^Bearer /, '')])}`, res.status >= 500 ? 'away' : 'refused', res.status);
     }
     return data.result;

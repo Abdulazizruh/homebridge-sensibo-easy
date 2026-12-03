@@ -97,7 +97,7 @@ test('local first: the basics go to the device, the rest to the cloud, and a loc
   assert.equal(link.ac.on, true);
   await link.setAc({ fanLevel: 'high' });
   assert.equal(cloud.calls.length, 1, 'fan speed needs the cloud');
-  assert.equal(cloud.calls[0][2].fanLevel, 'high');
+  assert.deepEqual(cloud.calls[0], ['setAcProperty', 'AIR00001', 'fanLevel', 'high']);
   // A dead session is replaced by a fresh one, and the command still goes on the home network.
   local.client.write = async () => { throw new Error('the session went quiet'); };
   await link.setAc({ targetTemperature: 21 });
@@ -368,4 +368,21 @@ test('readings: Sensibo\'s corrected figures while the cloud answers; the device
   // The same air, cooler by the correction, has a higher relative humidity (30° at 54% reads 66% at 26.5°).
   const sat = (t) => 6.112 * Math.exp((17.62 * t) / (243.12 + t));
   assert.equal(Math.round(54 * sat(30) / sat(26.5)), 66);
+});
+
+test('a command the cloud does not take goes on the home network instead (the speed test included)', async () => {
+  const { dev, local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  cloud.setAcState = async () => { throw Object.assign(new Error('Sensibo did not answer (AbortError).'), { kind: 'away' }); };
+  const log = makeLog();
+  // The speed test sends this one through the cloud for comparison.
+  const speed = { busy: false, before: async () => 'last', pick: () => 'cloud', now: () => Date.now(), follow: async () => {} };
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid', speed: () => speed });
+  link.apply(pods.air());
+  link.setLocal(local);
+  await link.setAc({ on: true, mode: 'cool' });
+  assert.equal(link.ac.on, true);
+  assert.equal(link.lastRoute, 'home network');
+  assert.ok(dev.wrote.length > 0, 'the device itself took it');
+  assert.ok(log.lines.some(([, m]) => /sent on the home network instead/.test(m)));
 });
