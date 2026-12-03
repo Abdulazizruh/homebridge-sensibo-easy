@@ -293,6 +293,12 @@ test('the fan sliders: 0 % is Auto and keeps the AC on, a tap switches on with i
   await t.set('AIR00001', 'main', t.C.Active, 0);
   assert.equal(t.cloud.calls.length, n, 'the 0 % drag does not switch the AC off');
   assert.equal(t.cloud.list[0].acState.on, true);
+  // The same drag with the "inactive" arriving first.
+  await t.set('AIR00001', 'main', t.C.RotationSpeed, 50);
+  await new Promise((r) => setTimeout(r, 3100));
+  await Promise.all([t.set('AIR00001', 'main', t.C.Active, 0), t.set('AIR00001', 'main', t.C.RotationSpeed, 0)]);
+  assert.equal(t.cloud.list[0].acState.on, true, 'off first, then 0 %: still Auto, still on');
+  assert.equal(t.cloud.list[0].acState.fanLevel, 'auto');
   // From Auto, a move of the strip's slider comes with Manual: the slider's speed wins, not the last one.
   await Promise.all([t.set('AIR00001', 'fan', t.C.TargetFanState, 0), t.set('AIR00001', 'fan', t.C.RotationSpeed, 30)]);
   assert.equal(t.cloud.list[0].acState.fanLevel, 'low');

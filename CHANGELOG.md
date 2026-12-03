@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Dragging the speed slider inside the air conditioner's tile to 0 % no longer switches it off when Apple Home sends the "off" just before the 0 % (seen on Air and Air Pro): an "off" waits a moment to see whether a 0 % comes with it, and if so it is Auto and the unit stays on.
+
 ## 1.0.5
 
 The fan, as in the Samsung plugin (tried on Sensibo Air and Air Pro):

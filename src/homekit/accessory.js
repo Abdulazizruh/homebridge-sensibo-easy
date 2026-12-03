@@ -266,9 +266,13 @@ export class SensiboAccessory {
     const svc = this.#service(Service.HeaterCooler, 'main', '');
     const hk = caps.hkModes;
     const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
-    this.#bind(svc, C.Active, () => (active() ? 1 : 0), (v) => {
-      // As in the Samsung plugin: Apple Home sends "inactive" when the speed slider reaches 0 %, sometimes a
+    this.#bind(svc, C.Active, () => (active() ? 1 : 0), async (v) => {
+      // As in the Samsung plugin: Apple Home sends "inactive" when the speed slider reaches 0 %, before or a
       // few seconds after the speed. That drag means Auto and the unit stays on; any other "inactive" is off.
+      // So an "inactive" for a unit that runs waits a moment to see whether a 0 % speed comes with it.
+      if (!v && active()) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
       if (!v && Date.now() - (this.zeroAt ?? 0) < DRAG_MS) {
         this.zeroAt = 0;
         this.#snap();
