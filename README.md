@@ -91,6 +91,7 @@ Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High*
 3. Under **How to connect**, pick a way:
    - **API key** (the official way): the button opens Sensibo's website, [home.sensibo.com/webapp/settings](https://home.sensibo.com/webapp/settings). Sign in with your Sensibo app's email and password; under **Account**, press **Manage** next to **API keys**; type a name for the key (for example Homebridge), press **Add API Key** and copy the key that appears; paste it back here and press **Bring my devices**. One key covers every device on your account; delete it on the same page to end the link.
    - **Email and password**: signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
+   - **HomeKit code only, no account**: for a Sensibo Air, Air Pro or Pure, when you would rather not link a Sensibo account. Basics only: power, mode and temperature, on the home network. Fan speed, swing, air quality, the filter and the rest need an account. The plugin needs no account, but the device itself still needs its own internet connection to carry out commands. Search, pick the device, type its HomeKit code (where to find it: [How devices are reached](#how-devices-are-reached)), and it is added.
 
    Once linked, the section folds itself away to keep the page short.
 4. Press **Add** on each device, tick what you want, and confirm.

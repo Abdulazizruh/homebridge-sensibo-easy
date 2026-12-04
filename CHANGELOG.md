@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.13
+
+- Settings page: "HomeKit code only" is offered again under "Way to connect", for anyone who would rather not link a Sensibo account. Tried in real use, it works: the plugin needs no account, and the device carries out commands through its own internet connection. Its name says what it gives, "basics", in place of "trial", and short enough to fit a phone. Its note says plainly what needs an account (fan speed, swing, air quality, the filter and the rest), and the three steps to link are laid out one under another.
+
 ## 1.0.12
 
 - The air quality word follows Sensibo's own limits, as the Sensibo app shows them, from one table for every device: Elements' score 0–100 is Good, 100–150 Moderate (Fair in Apple Home), above 150 High (Poor). 1.0.9 took 50 as the end of Good, from an old Sensibo help page, and showed Fair where the Sensibo app said Good.
