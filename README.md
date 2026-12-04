@@ -90,8 +90,7 @@ Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High*
 2. Choose how your devices are reached.
 3. Under **How to connect**, pick a way:
    - **API key** (the official way): the button opens [home.sensibo.com/me/api](https://home.sensibo.com/me/api); create a key, paste it, and press **Bring my devices**.
-   - **Email and password** (trial): signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
-   - **HomeKit code only, no account** (trial): for an Air, Air Pro or Pure. Search your network, type the device's HomeKit code (or read it from a photo of its QR code), and press **Link and add**. No account needed; basics only (power, mode, temperature). Internet still required.
+   - **Email and password**: signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
 
    Once linked, the section folds itself away to keep the page short.
 4. Press **Add** on each device, tick what you want, and confirm.
@@ -99,13 +98,12 @@ Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High*
 
 ## How devices are reached
 
-You choose one of three ways on the settings page.
+You choose one of two ways on the settings page.
 
 | Way | What it does |
 |---|---|
 | Through Sensibo's cloud | Every feature of every device. A command goes out at once, and a change made on the remote or in the Sensibo app shows within seconds through Sensibo's event stream. |
 | Local first, cloud as a fallback (trial) | Optional: speeds up commands. Power, mode and temperature go straight to the device; the rest through the cloud. Internet still required. |
-| Local only (trial) | Commands on the home network only: power, mode and temperature. Other parts stay and show No Response. Internet still required. |
 
 ### The local link
 
@@ -119,7 +117,7 @@ Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such
 2. **Get its code from the Sensibo app:** open the device, then its settings, then **Apple HomeKit**. The page shows the **Accessory name** (for example `Sensibo-A1B2C3`), the **Setup code** (8 digits) and a QR code.
 
    <img src="assets/screenshots/homekit-code.jpg" width="240" alt="The Sensibo app's Apple HomeKit page: accessory name, setup code and QR code (hidden here)">
-3. **Link it in the plugin:** under the device's **Options** (or under **How to connect → HomeKit code only**), press **Search my network**. The device shows with the same name as **Accessory name**; each device's Options offer only that device, recognised by its address.
+3. **Link it in the plugin:** under the device's **Options**, press **Search my network**. The device shows with the same name as **Accessory name**; each device's Options offer only that device, recognised by its address.
 4. **Type the code**, or press **Read the code with the camera** and take a photo of the QR code, then press **Link**.
 
 Do steps 3 and 4 soon after the restart: pairing mode closes after a while. If the device is not found, restart it again and search as soon as it is online.

@@ -5,6 +5,8 @@
 - The air quality word follows Sensibo's own limits, as the Sensibo app shows them, from one table for every device: Elements' score 0–100 is Good, 100–150 Moderate (Fair in Apple Home), above 150 High (Poor). 1.0.9 took 50 as the end of Good, from an old Sensibo help page, and showed Fair where the Sensibo app said Good.
 - Without that score, the worst reading decides, each by the Sensibo app's limits: TVOC 500 and 1,500 ppb, PM2.5 25 and 75 µg/m³, CO2 1,000 and 2,000 ppm, ethanol 10 and 20 ppm. Ethanol now counts. "Excellent" is no longer given: Sensibo has no such word.
 - The README has a table of these limits, each reading with its ranges and where it shows in Apple Home.
+- Settings page: signing in with email and password is no longer marked as a trial; it links and works like the API key.
+- Settings page: "Local only" and "HomeKit code only, no account" are no longer offered. Tried in real use, a Sensibo carries out a command only once Sensibo's cloud reaches it, and most of its abilities live there, so the ways to connect are the API key or the email and password. A setup already on either keeps working and still sees it.
 
 ## 1.0.11
 
