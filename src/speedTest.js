@@ -13,6 +13,9 @@ export class SpeedTest {
     this.now = options.now ?? (() => performance.now());
     this.wait = options.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms).unref?.()));
     this.samples = { local: [], cloud: [] };
+    // Every timed command per way, and the ones Sensibo did not show done: a middle value alone would hide them.
+    this.tries = { local: 0, cloud: 0 };
+    this.failed = { local: 0, cloud: 0 };
     this.turn = 0;
     this.busy = false;
     this.doneSaid = false;
@@ -42,8 +45,15 @@ export class SpeedTest {
 
   /** Waits for Sensibo to show the command done, then logs and keeps its time. */
   async follow({ cloud, id, name, change, route, lastId, t0, acceptedAt }) {
+    this.tries[route] += 1;
     try {
-      return await this.#follow({ cloud, id, name, change, route, lastId, t0, acceptedAt });
+      const done = await this.#follow({ cloud, id, name, change, route, lastId, t0, acceptedAt });
+      if (done === null) {
+        this.failed[route] += 1;
+      } else if (done === undefined) {
+        this.tries[route] -= 1; // mixed with another change: neither a time nor a failure
+      }
+      return done ?? null;
     } finally {
       this.busy = false;
     }
@@ -64,6 +74,12 @@ export class SpeedTest {
       // Newest first: the command is the oldest entry after the one seen before it.
       const at = lastId ? list.findIndex((e) => e.id === lastId) : list.length;
       const newer = list.slice(0, at === -1 ? list.length : at);
+      if (!mine && newer.length > 1) {
+        // Two changes arrived together (the remote or the Sensibo app as well): which one is this command's is
+        // not known, so it is not counted rather than timed against someone else's change.
+        this.log.info(`Speed test · ${name}: ${change} — ${label(route)}: another change reached Sensibo at the same moment; this one is not counted.`);
+        return undefined;
+      }
       const entry = mine ? list.find((e) => e.id === mine) : newer.at(-1);
       if (!entry) {
         continue;
@@ -90,8 +106,8 @@ export class SpeedTest {
 
   /** {local: {n, median}, cloud: {n, median}} for the heartbeat and the diagnostics report. */
   report() {
-    const one = (list) => ({ n: list.length, median: median(list) });
-    return { local: one(this.samples.local), cloud: one(this.samples.cloud) };
+    const one = (route) => ({ n: this.samples[route].length, median: median(this.samples[route]), tries: this.tries[route], failed: this.failed[route] });
+    return { local: one('local'), cloud: one('cloud') };
   }
 
   #sum() {
@@ -100,7 +116,8 @@ export class SpeedTest {
       return;
     }
     const enough = local.n >= 10;
-    this.log.info(`Speed test so far (${local.n} each): home network ${secs(local.median)}, cloud ${secs(cloud.median)} (middle value).${enough && !this.doneSaid ? ' Enough to compare; the test can be switched off in the settings.' : ''}`);
+    const way = (r) => `${secs(r.median)}, ${r.n} of ${r.tries} done`;
+    this.log.info(`Speed test so far (${local.n} each): home network ${way(local)}, cloud ${way(cloud)} (middle value of those done).${enough && !this.doneSaid ? ' Enough to compare; the test can be switched off in the settings.' : ''}`);
     if (enough) {
       this.doneSaid = true;
     }

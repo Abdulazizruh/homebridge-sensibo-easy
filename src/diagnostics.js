@@ -18,7 +18,7 @@ export function buildReport({ paths, version, config }) {
   ];
   const sp = beat?.speed;
   if (sp && (sp.local.n || sp.cloud.n)) {
-    const one = (r) => (r.n ? `${r.median.toFixed(1)} s (${r.n})` : 'none yet');
+    const one = (r) => (r.n ? `${r.median.toFixed(1)} s (${r.n} of ${r.tries ?? r.n} done)` : 'none yet');
     lines.push(`speed test (middle value until Sensibo recorded it): home network ${one(sp.local)}, cloud ${one(sp.cloud)}`);
   }
   lines.push('');

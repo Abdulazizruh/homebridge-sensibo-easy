@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon.png" width="120" alt="Sensibo Easy"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/icon.png" width="120" alt="Sensibo Easy"></p>
 
 # Sensibo Easy for Homebridge
 
@@ -41,33 +41,33 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 
 **Your devices at a glance.** Version, mode and how many devices are connected at the top; setup folds away once complete. Each device shows its room temperature and humidity, whether it is linked on your home network, and what it is doing now ("Cool to 22°"); an Elements shows its air quality and CO2. The list keeps itself up to date while the page is open.
 
-<img src="assets/screenshots/settings-overview.jpg" width="360" alt="Badges for version, mode and connected devices, setup folded, and the devices in groups with their live state">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/settings-overview.jpg" width="360" alt="Badges for version, mode and connected devices, setup folded, and the devices in groups with their live state">
 
 **A device's options.** Tick what shows in Apple Home; settings kept at Sensibo, the home-network link and Remove sit below, apart from each other.
 
-<img src="assets/screenshots/device-options.jpg" width="360" alt="A device's options: ticks for what shows, settings kept at Sensibo, the home-network link and Remove">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/device-options.jpg" width="360" alt="A device's options: ticks for what shows, settings kept at Sensibo, the home-network link and Remove">
 
 **Setup, opened.** The way devices are reached, the optional speed test, and the linked account with a button to Sensibo's API key page.
 
-<img src="assets/screenshots/settings-setup.jpg" width="360" alt="Setup opened: the reach mode, the speed test, and the linked account">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/settings-setup.jpg" width="360" alt="Setup opened: the reach mode, the speed test, and the linked account">
 
 ## In the Home app
 
 **An air conditioner's room.** The air conditioner, its fan strip, and the air quality and CO2 of an Air Pro.
 
-<img src="assets/screenshots/home-room.jpg" width="240" alt="A room in the Home app: the air conditioner tile, its fan strip, air quality and CO2">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-room.jpg" width="240" alt="A room in the Home app: the air conditioner tile, its fan strip, air quality and CO2">
 
 **Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page.
 
-<img src="assets/screenshots/home-ac.jpg" width="240" alt="The air conditioner's page: fan speed, filter condition and life, humidity">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-ac.jpg" width="240" alt="The air conditioner's page: fan speed, filter condition and life, humidity">
 
 **The fan strip.** Manual or Auto above the speed, and the up-down swing.
 
-<img src="assets/screenshots/home-fan.jpg" width="240" alt="The fan strip's page: Manual and Auto above the speed slider, and Oscillate">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-fan.jpg" width="240" alt="The fan strip's page: Manual and Auto above the speed slider, and Oscillate">
 
 **An Elements.** The same air quality word as the Sensibo app, PM2.5 and volatile organic compounds.
 
-<img src="assets/screenshots/home-elements.jpg" width="240" alt="An Elements in the Home app: the air quality word, PM2.5 and volatile organic compounds">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-elements.jpg" width="240" alt="An Elements in the Home app: the air quality word, PM2.5 and volatile organic compounds">
 
 ### Air quality: Sensibo's own limits
 
@@ -128,7 +128,7 @@ Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such
 1. **Restart the device:** unplug the Sensibo, plug it back in, and wait until it is online again. It is now in pairing mode.
 2. **Get its code from the Sensibo app:** open the device, then its settings, then **Apple HomeKit**. The page shows the **Accessory name** (for example `Sensibo-A1B2C3`), the **Setup code** (8 digits) and a QR code.
 
-   <img src="assets/screenshots/homekit-code.jpg" width="240" alt="The Sensibo app's Apple HomeKit page: accessory name, setup code and QR code (hidden here)">
+   <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/homekit-code.jpg" width="240" alt="The Sensibo app's Apple HomeKit page: accessory name, setup code and QR code (hidden here)">
 3. **Link it in the plugin:** under the device's **Options**, press **Search my network**. The device shows with the same name as **Accessory name**; each device's Options offer only that device, recognised by its address.
 4. **Type the code**, or press **Read the code with the camera** and take a photo of the QR code, then press **Link**.
 
@@ -145,6 +145,13 @@ The link is written in plain JavaScript inside the plugin; nothing is compiled o
 ## Running beside another Sensibo plugin
 
 This plugin has its own platform name (`SensiboEasy`), its own accessories and its own folder, so it can run beside `homebridge-sensibo-ac` while you try it. Give the devices different names so you can tell the tiles apart.
+
+**Moving over from another Sensibo plugin, one room at a time:**
+
+1. Keep the other plugin running. Here, press **Add** on one device only and give it a name you will recognise.
+2. It arrives in the Home app as a new accessory: put it in its room. Scenes and automations do not follow it by themselves, so add it to the ones you want and try it for a few days.
+3. Happy with it: remove that device from the other plugin's settings (or turn the other plugin's copy off), and move the scenes and automations that used it. Then the next room.
+4. Going back is the same in reverse: remove the device here (its tiles leave the Home app), and the other plugin's copy keeps working as before, since nothing of it was touched.
 
 ## Removing
 

@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon.png" width="120" alt="Sensibo Easy"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/icon.png" width="120" alt="Sensibo Easy"></p>
 
 <div dir="rtl">
 
@@ -38,33 +38,33 @@
 
 **أجهزتك بنظرة واحدة.** في الأعلى الإصدار والوضع وعدد الأجهزة المتصلة، ويُطوى الإعداد بعد اكتماله. ويظهر لكل جهاز حرارة غرفته ورطوبتها، وهل هو مرتبط على شبكتك المنزلية، وحالته الآن («تبريد إلى 22°»)، ويظهر لجهاز Elements جودة الهواء وثاني أكسيد الكربون. وتتحدّث القائمة وحدها والصفحة مفتوحة.
 
-<img src="assets/screenshots/settings-overview.jpg" width="360" alt="شارات الإصدار والوضع والأجهزة المتصلة، والإعداد مطويًا، والأجهزة في مجموعات مع حالتها الآن">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/settings-overview.jpg" width="360" alt="شارات الإصدار والوضع والأجهزة المتصلة، والإعداد مطويًا، والأجهزة في مجموعات مع حالتها الآن">
 
 **خيارات الجهاز.** تؤشّر ما يظهر في تطبيق المنزل، وتحتها الإعدادات المحفوظة لدى سينسبو، والربط على الشبكة المنزلية، وزر الإزالة، كلٌّ بعيد عن الآخر.
 
-<img src="assets/screenshots/device-options.jpg" width="360" alt="خيارات الجهاز: علامات لما يظهر، وإعدادات محفوظة لدى سينسبو، والربط المحلي، وزر الإزالة">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/device-options.jpg" width="360" alt="خيارات الجهاز: علامات لما يظهر، وإعدادات محفوظة لدى سينسبو، والربط المحلي، وزر الإزالة">
 
 **الإعداد مفتوحًا.** طريقة الوصول إلى الأجهزة، وقياس السرعة الاختياري، والحساب المرتبط مع زر يفتح صفحة مفتاح API في سينسبو.
 
-<img src="assets/screenshots/settings-setup.jpg" width="360" alt="الإعداد مفتوحًا: طريقة الوصول، وقياس السرعة، والحساب المرتبط">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/settings-setup.jpg" width="360" alt="الإعداد مفتوحًا: طريقة الوصول، وقياس السرعة، والحساب المرتبط">
 
 ## في تطبيق المنزل
 
 **غرفة المكيف.** المكيف وشريط مروحته، وجودة الهواء وثاني أكسيد الكربون من جهاز Air Pro.
 
-<img src="assets/screenshots/home-room.jpg" width="240" alt="غرفة في تطبيق المنزل: مربع المكيف وشريط المروحة وجودة الهواء وثاني أكسيد الكربون">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-room.jpg" width="240" alt="غرفة في تطبيق المنزل: مربع المكيف وشريط المروحة وجودة الهواء وثاني أكسيد الكربون">
 
 **داخل مربع المكيف.** سرعة المروحة وحالة الفلتر وعمره والرطوبة في صفحة واحدة.
 
-<img src="assets/screenshots/home-ac.jpg" width="240" alt="صفحة المكيف: سرعة المروحة وحالة الفلتر وعمره والرطوبة">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-ac.jpg" width="240" alt="صفحة المكيف: سرعة المروحة وحالة الفلتر وعمره والرطوبة">
 
 **شريط المروحة.** يدوي أو تلقائي فوق السرعة، والتأرجح أعلى وأسفل.
 
-<img src="assets/screenshots/home-fan.jpg" width="240" alt="صفحة شريط المروحة: يدوي وتلقائي فوق شريط السرعة، والتأرجح">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-fan.jpg" width="240" alt="صفحة شريط المروحة: يدوي وتلقائي فوق شريط السرعة، والتأرجح">
 
 **جهاز Elements.** كلمة جودة الهواء نفسها التي في تطبيق سينسبو، والجسيمات الدقيقة والمركّبات العضوية المتطايرة.
 
-<img src="assets/screenshots/home-elements.jpg" width="240" alt="جهاز Elements في تطبيق المنزل: كلمة جودة الهواء، والجسيمات الدقيقة والمركّبات العضوية المتطايرة">
+<img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-elements.jpg" width="240" alt="جهاز Elements في تطبيق المنزل: كلمة جودة الهواء، والجسيمات الدقيقة والمركّبات العضوية المتطايرة">
 
 ### جودة الهواء: حدود سينسبو نفسها
 
@@ -125,7 +125,7 @@
 1. **أعد تشغيل الجهاز:** افصل جهاز سينسبو عن الكهرباء ثم أعد وصله، وانتظر حتى يعود للاتصال. صار الآن في وضع الاقتران.
 2. **خذ رمزه من تطبيق سينسبو:** افتح الجهاز، ثم إعداداته، ثم **Apple HomeKit**. تعرض الصفحة **Accessory name** (مثل `Sensibo-A1B2C3`) و **Setup code** (8 أرقام) ورمز QR.
 
-   <img src="assets/screenshots/homekit-code.jpg" width="240" alt="صفحة Apple HomeKit في تطبيق سينسبو: اسم الملحق ورمز الإعداد ورمز QR (مخفي هنا)">
+   <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/homekit-code.jpg" width="240" alt="صفحة Apple HomeKit في تطبيق سينسبو: اسم الملحق ورمز الإعداد ورمز QR (مخفي هنا)">
 3. **اربطه في الإضافة:** من **خيارات** الجهاز اضغط **ابحث في شبكتي**. يظهر الجهاز بالاسم نفسه الذي في **Accessory name**، وتعرض خيارات كل جهاز ذلك الجهاز وحده لأنه يُعرف من عنوانه.
 4. **اكتب الرمز**، أو اضغط **اقرأ الرمز بالكاميرا** وصوّر رمز QR، ثم اضغط **اربط**.
 
@@ -142,6 +142,13 @@
 ## العمل بجانب إضافة سينسبو أخرى
 
 لهذه الإضافة اسم منصة خاص (`SensiboEasy`) وملحقات خاصة ومجلد خاص، فتعمل بجانب `homebridge-sensibo-ac` أثناء التجربة. اختر للأجهزة أسماء مختلفة لتميّز المربعات.
+
+**الانتقال من إضافة سينسبو أخرى، غرفة بعد غرفة:**
+
+1. أبقِ الإضافة الأخرى تعمل. واضغط هنا **إضافة** على جهاز واحد فقط، وأعطه اسمًا تعرفه.
+2. يصل إلى تطبيق المنزل جهازًا جديدًا: ضعه في غرفته. المشاهد والأتمتة لا تنتقل إليه وحدها، فأضفه إلى ما تريد منها وجرّبه بضعة أيام.
+3. إذا ارتحت له: احذف ذلك الجهاز من إعدادات الإضافة الأخرى (أو أوقف نسخته فيها)، وانقل إليه المشاهد والأتمتة التي كانت تستعمله. ثم الغرفة التالية.
+4. والرجوع بالعكس: احذف الجهاز من هنا (فتختفي بلاطاته من تطبيق المنزل)، وتبقى نسخة الإضافة الأخرى تعمل كما كانت، لأن شيئًا منها لم يُمس.
 
 ## الإزالة
 

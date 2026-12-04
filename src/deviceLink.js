@@ -260,7 +260,11 @@ export class DeviceLink extends EventEmitter {
       // As in the Samsung plugin: what was sent, how long it took, and which way it went.
       const took = (Date.now() - startedAt) / 1000;
       this.stats.command(took);
-      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? 'home network' : `cloud${localWhy ? `; ${localWhy}` : ''}`}).`);
+      // The device takes a command on the home network even when it cannot reach Sensibo, and then may not carry it
+      // out (tried on Air and Air Pro): when the cloud shows it offline, the line says so instead of reading as done.
+      const away = viaLocal && this.pod?.connectionStatus?.isAlive === false
+        ? '; Sensibo\'s cloud shows the device offline, so it may carry this out only once it is back online' : '';
+      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}).`);
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
         void speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});

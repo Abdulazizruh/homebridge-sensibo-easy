@@ -386,3 +386,40 @@ test('a command the cloud does not take goes on the home network instead (the sp
   assert.ok(dev.wrote.length > 0, 'the device itself took it');
   assert.ok(log.lines.some(([, m]) => /sent on the home network instead/.test(m)));
 });
+
+test('speed test: a change from elsewhere at the same moment is not counted, a failure counts as a try, and the summary says how many were done', async () => {
+  const { SpeedTest } = await import('../src/speedTest.js');
+  const log = makeLog();
+  let clock = 0;
+  const speed = new SpeedTest(log, { now: () => clock, wait: async () => { clock += 1000; }, giveUpMs: 5000 });
+  // Two new entries at the first look: someone used the remote too.
+  const two = { recentAcStates: async () => [{ id: 'b', status: 'Success' }, { id: 'a', status: 'Success' }, { id: 'e0', status: 'Success' }] };
+  speed.busy = true;
+  assert.equal(await speed.follow({ cloud: two, id: 'X', name: 'AC', change: '22°', route: 'local', lastId: 'e0', t0: 0, acceptedAt: 0 }), null);
+  assert.deepEqual([speed.tries.local, speed.failed.local, speed.samples.local.length], [0, 0, 0]);
+  assert.ok(log.lines.some(([, m]) => /another change reached Sensibo at the same moment; this one is not counted/.test(m)));
+  // Sensibo shows it failed: a try, not a time.
+  const bad = { recentAcStates: async () => [{ id: 'f', status: 'Failed' }, { id: 'e0', status: 'Success' }] };
+  await speed.follow({ cloud: bad, id: 'X', name: 'AC', change: '22°', route: 'local', lastId: 'e0', t0: clock, acceptedAt: clock });
+  assert.deepEqual([speed.tries.local, speed.failed.local], [1, 1]);
+  const ok = (id) => ({ recentAcStates: async () => [{ id, status: 'Success' }, { id: 'e0', status: 'Success' }] });
+  await speed.follow({ cloud: ok('g'), id: 'X', name: 'AC', change: '21°', route: 'local', lastId: 'e0', t0: clock, acceptedAt: clock });
+  await speed.follow({ cloud: ok('h'), id: 'X', name: 'AC', change: '20°', route: 'cloud', lastId: 'e0', t0: clock, acceptedAt: clock });
+  assert.deepEqual(speed.report().local, { n: 1, median: 1, tries: 2, failed: 1 });
+  assert.ok(log.lines.some(([, m]) => /home network 1\.0 s, 1 of 2 done, cloud 1\.0 s, 1 of 1 done/.test(m)));
+});
+
+test('a command taken on the home network while Sensibo shows the device offline says it may be carried out only once it is back', async () => {
+  const { local } = await localLink('thermostat');
+  const cloud = new FakeCloud([pods.air()]);
+  const log = makeLog();
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid' });
+  link.apply({ ...pods.air(), connectionStatus: { isAlive: false } });
+  link.setLocal(local);
+  await link.setAc({ on: true, mode: 'cool' });
+  assert.equal(link.lastRoute, 'home network');
+  assert.ok(log.lines.some(([, m]) => /sent: .*home network; Sensibo's cloud shows the device offline, so it may carry this out only once it is back online/.test(m)));
+  link.apply({ ...pods.air(), connectionStatus: { isAlive: true } });
+  await link.setAc({ targetTemperature: 21, temperatureUnit: 'C' });
+  assert.ok(!log.lines.at(-1)[1].includes('offline'));
+});
