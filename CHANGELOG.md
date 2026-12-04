@@ -1,9 +1,12 @@
 # Changelog
 
+## 1.0.15
+
+- The plugin's description (Homebridge's plugin page, npm) and the README's opening say what a link gives: an API key or the Sensibo email and password for every device and feature, and a device's HomeKit code on top for faster commands on the home network, or alone for the basics.
+
 ## 1.0.14
 
 - Every part of a device carries its name: a part made by an earlier version had an empty "Configured Name", which apps such as Eve list as blank rows. It now gets the name Apple Home was given for it, so nothing changes in the Home app. A name changed in the Home app is never empty, so it is never touched.
-- The plugin's description (Homebridge's plugin page, npm) and the README's opening say what a link gives: an API key or the Sensibo email and password for every device and feature, and a device's HomeKit code on top for faster commands on the home network, or alone for the basics.
 
 ## 1.0.13
 
