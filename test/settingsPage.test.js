@@ -63,3 +63,41 @@ test('linking by email and password keeps the token and how it was linked, never
   assert.ok(kept.includes('Bearer TOK123') && !kept.includes('right') && !kept.includes('me@example.com'));
   assert.ok(!JSON.stringify(status).includes('TOK123'));
 });
+
+test('switching ways: both the API key and the password sign-in are kept, choosing either switches at once, never shown', async () => {
+  const { UiServer } = await import('../homebridge-ui/server.js');
+  const storage = tmpDir();
+  const paths = pluginPaths(storage);
+  const ui = Object.create(UiServer.prototype);
+  ui.paths = paths;
+  ui.signIn = async () => ({ credential: 'Bearer TOK123', until: 9_999_999_999_999 });
+  const used = [];
+  let refuse = null;
+  ui.makeCloud = (k) => { used.push(k); return { pods: async () => { if (k === refuse) { throw Object.assign(new Error('no'), { kind: 'key' }); } return [pods.air()]; } }; };
+  // With nothing kept, a switch is refused rather than staying where it was quietly.
+  await assert.rejects(ui.bring({ use: 'key' }), (e) => e.message === 'nokey');
+  let status = await ui.bring({ apiKey: 'KEY-EARLIER-1' });
+  assert.deepEqual([status.via, status.held], ['key', ['key']]);
+  status = await ui.bring({ email: 'me@example.com', password: 'right' });
+  assert.deepEqual([status.via, status.held.sort()], ['password', ['key', 'password']]);
+  assert.ok(!JSON.stringify(status).includes('KEY-EARLIER-1') && !JSON.stringify(status).includes('TOK123'));
+  status = await ui.bring({ use: 'key' });
+  assert.deepEqual([status.linked, status.via], [true, 'key']);
+  assert.equal(used.at(-1), 'KEY-EARLIER-1');
+  assert.equal(JSON.parse(fs.readFileSync(paths.account, 'utf8')).apiKey, 'KEY-EARLIER-1');
+  status = await ui.bring({ use: 'password' });
+  assert.deepEqual([status.via, used.at(-1)], ['password', 'Bearer TOK123']);
+  // A kept sign-in that has ended is let go, and the page asks for it again; the key in use stays.
+  await ui.bring({ use: 'key' });
+  refuse = 'Bearer TOK123';
+  await assert.rejects(ui.bring({ use: 'password' }), (e) => e.message === 'expired');
+  status = ui.status();
+  assert.deepEqual([status.via, status.held], ['key', ['key']]);
+});
+
+test('an account file from before keeps working: its one way counts as kept', async () => {
+  const { heldOf } = await import('../homebridge-ui/server.js');
+  assert.deepEqual(heldOf({ apiKey: 'Bearer T', via: 'password' }), { password: 'Bearer T' });
+  assert.deepEqual(heldOf({ apiKey: 'K' }), { key: 'K' });
+  assert.deepEqual(heldOf(null), {});
+});

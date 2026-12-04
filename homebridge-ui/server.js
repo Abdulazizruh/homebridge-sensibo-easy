@@ -75,6 +75,18 @@ export function deviceView(pod, reachable, now = null) {
   };
 }
 
+/** The ways to connect kept in the account file, by way: { key?: apiKey, password?: 'Bearer …' }. Reads older files too. */
+export function heldOf(account) {
+  const held = { ...(account?.held ?? {}) };
+  if (account?.keptKey && !held.key) {
+    held.key = account.keptKey;
+  }
+  if (account?.apiKey && !held[account.via ?? 'key']) {
+    held[account.via ?? 'key'] = account.apiKey;
+  }
+  return held;
+}
+
 export class UiServer extends HomebridgePluginUiServer {
   constructor() {
     super();
@@ -103,6 +115,8 @@ export class UiServer extends HomebridgePluginUiServer {
       linked: Boolean(readJson(this.paths.account)?.apiKey),
       // How the account was linked: 'key' or 'password'. Never the key or the token itself.
       via: readJson(this.paths.account)?.apiKey ? (readJson(this.paths.account).via ?? 'key') : null,
+      // Which ways to connect are kept here ('key', 'password'), so switching back needs nothing typed. Never their values.
+      held: Object.keys(heldOf(readJson(this.paths.account))),
       running,
       // Saved options reach Apple Home without a restart; the page waits for the bridge to say what it did.
       liveOptions: running && beat.liveOptions === true,
@@ -125,9 +139,20 @@ export class UiServer extends HomebridgePluginUiServer {
    * plugin's own folder, as the key is.
    */
   async bring(payload) {
+    const before = readJson(this.paths.account) ?? {};
+    const held = heldOf(before);
     let typed = String(payload?.apiKey ?? '').trim();
     let via = 'key';
     let until = null;
+    if (!typed && (payload?.use === 'key' || payload?.use === 'password')) {
+      // Switching to a way kept from before: its key or token, as it was linked then.
+      typed = held[payload.use] ?? '';
+      if (!typed) {
+        throw new RequestError(payload.use === 'password' ? 'expired' : 'nokey', { status: 400 });
+      }
+      via = payload.use;
+      until = via === 'password' ? before.heldUntil ?? before.until ?? null : null;
+    }
     if (!typed && payload?.email && payload?.password) {
       try {
         const signed = await (this.signIn ?? signIn)(payload.email, payload.password);
@@ -138,7 +163,7 @@ export class UiServer extends HomebridgePluginUiServer {
         throw new RequestError(err.kind === 'login' ? 'badlogin' : 'away', { status: 502 });
       }
     }
-    const apiKey = typed || readJson(this.paths.account)?.apiKey;
+    const apiKey = typed || before.apiKey;
     if (!apiKey) {
       throw new RequestError('nokey', { status: 400 });
     }
@@ -146,13 +171,22 @@ export class UiServer extends HomebridgePluginUiServer {
     try {
       list = await (this.makeCloud ? this.makeCloud(apiKey) : new SensiboCloud(apiKey)).pods();
     } catch (err) {
+      if (err.kind === 'key' && payload?.use && held[payload.use]) {
+        // A kept way that no longer works is let go, so the page asks for it afresh.
+        delete held[payload.use];
+        writeJson(this.paths.account, { ...before, held });
+      }
       throw new RequestError(err.kind === 'key' ? (/^Bearer /.test(apiKey) ? 'expired' : 'badkey') : 'away', { status: 502 });
     }
     const pods = Object.fromEntries((list ?? []).map((p) => [String(p.id), p]));
     ensureDir(this.paths.credentials);
     writeJson(this.paths.devices, { at: Date.now(), pods });
     if (typed) {
-      writeJson(this.paths.account, { apiKey, via, ...(until ? { until } : {}), at: Date.now() });
+      // Both ways are kept side by side (in this file, in the plugin's own folder): the one chosen last is in use,
+      // and choosing the other again switches back with nothing typed.
+      held[via] = apiKey;
+      const heldUntil = via === 'password' ? until : before.heldUntil ?? (before.via === 'password' ? before.until : null);
+      writeJson(this.paths.account, { apiKey, via, ...(via === 'password' && until ? { until } : {}), held, ...(heldUntil ? { heldUntil } : {}), at: Date.now() });
     }
     return this.status();
   }
