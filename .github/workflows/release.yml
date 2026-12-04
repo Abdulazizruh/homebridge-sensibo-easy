@@ -16,6 +16,10 @@ on:
       tag:
         description: Version tag, for example v1.2.3 (made from main when it does not exist yet)
         required: true
+# Publishing a release also pushes its tag, which starts this workflow a second time: one run per tag at a time.
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -63,8 +67,15 @@ jobs:
           fi
           if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
       # Trusted Publishing: no stored token (needs npm 11.5.1 or later, which Node 24 carries).
+      # The other run of the same tag may have published it a moment ago: that is a success, not a failure.
       - name: Publish
-        run: npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
+        run: |
+          if npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }} 2>&1 | tee publish.log; then exit 0; fi
+          if grep -q -E "E409|previously (staged|published) version|cannot publish over" publish.log; then
+            echo "This version is already on npm, published by the other run of the same release."
+            exit 0
+          fi
+          exit 1
       # No release yet: made now that npm has the version, at the commit just published, with that version's notes.
       - name: Make the GitHub release
         if: steps.tag.outputs.make == 'true'
