@@ -159,6 +159,8 @@ Remove the devices on the settings page, or uninstall the plugin. **Diagnostics 
 
 ## Notes
 
+Something not working? [Open an issue](https://github.com/Abdulazizruh/homebridge-sensibo-easy/issues) with your Homebridge and Node.js versions and the report from the settings page (**Diagnostics and data**: it carries no key, no address and short IDs only).
+
 Unofficial project, not affiliated with Sensibo. Sensibo is a trademark of its owner. Use of the API is subject to Sensibo's terms.
 
 MIT licence.
