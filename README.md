@@ -12,6 +12,16 @@
 Sensibo air conditioners, air purifiers and air quality monitors in Apple Home, set up from one page.
 Link your Sensibo account once (API key, or email and password); the plugin brings every device, its name and what it can do, and you tick what you want to see for each one.
 
+Three ways to link:
+
+| Way | What you get |
+|---|---|
+| **API key** or **email and password** | Every device on the account with every feature: fan speed, swing, air quality, filter, Climate React and the rest. |
+| **+ HomeKit code** (Air, Air Pro, Pure) | On top of the account: power, mode and temperature go straight to the device on your home network, so commands go out faster (about 1.3 s against 2–3 s through the cloud in our tests), and changes made on the remote or in the Sensibo app show at once. |
+| **HomeKit code only, no account** | The basics on the home network: power, mode and temperature. |
+
+Either way, a Sensibo carries out a command only while it has its own internet connection: the home network makes sending faster, it does not replace the device's link to Sensibo.
+
 ## What you get
 
 - **One page, no file editing.** Link the account, bring the devices, add the ones you want.
