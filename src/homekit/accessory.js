@@ -527,6 +527,10 @@ export class SensiboAccessory {
       if (!fresh) {
         this.told.push([svc, full]);
       }
+    } else if (!svc.getCharacteristic(C.ConfiguredName).value) {
+      // A part made before its name was kept here has an empty one, shown blank in apps such as Eve. It gets
+      // the name Apple Home was given for it; a name changed in the Home app is never empty, so it is never touched.
+      svc.updateCharacteristic(C.ConfiguredName, svc.getCharacteristic(C.Name).value || full);
     }
     this.wanted.add(svc);
     return svc;

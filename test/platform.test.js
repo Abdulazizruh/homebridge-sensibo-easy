@@ -217,6 +217,22 @@ test('a name changed in the Home app stays after a restart', async () => {
   again.stop();
 });
 
+test('a part with an empty name gets the name Apple Home was given, so apps like Eve show it; a chosen name stays', async () => {
+  const t = await boot([pods.air()]);
+  const accessory = t.acc('AIR00001');
+  t.svc('AIR00001', 'dry').updateCharacteristic(t.C.ConfiguredName, '');
+  t.svc('AIR00001', 'main').updateCharacteristic(t.C.ConfiguredName, 'My AC');
+  t.stop();
+  const again = new SensiboEasyPlatform(makeLog(), t.platform.config, t.api, { createCloud: () => t.cloud, watch: false, pollMs: 3_600_000 });
+  again.configureAccessory(accessory);
+  await again.start();
+  const name = (sub) => accessory.services.find((s) => s.subtype === sub).getCharacteristic(t.C.ConfiguredName).value;
+  assert.equal(name('dry'), accessory.services.find((s) => s.subtype === 'dry').getCharacteristic(t.C.Name).value);
+  assert.ok(name('dry'));
+  assert.equal(name('main'), 'My AC');
+  again.stop();
+});
+
 test('without a key it says what to do once and adds nothing; the key is never logged', async () => {
   const t = await boot([pods.air()], {}, { key: null });
   assert.equal(t.platform.devices.size, 0);

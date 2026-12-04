@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.14
+
+- Every part of a device carries its name: a part made by an earlier version had an empty "Configured Name", which apps such as Eve list as blank rows. It now gets the name Apple Home was given for it, so nothing changes in the Home app. A name changed in the Home app is never empty, so it is never touched.
+
 ## 1.0.13
 
 - Settings page: "HomeKit code only" is offered again under "Way to connect", for anyone who would rather not link a Sensibo account. Tried in real use, it works: the plugin needs no account, and the device carries out commands through its own internet connection. Its name says what it gives, "basics", in place of "trial", and short enough to fit a phone. Its note says plainly what needs an account (fan speed, swing, air quality, the filter and the rest), and the three steps to link are laid out one under another.
