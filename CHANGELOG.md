@@ -3,6 +3,7 @@
 ## 1.0.13
 
 - Settings page: "HomeKit code only" is offered again under "Way to connect", for anyone who would rather not link a Sensibo account. Tried in real use, it works: the plugin needs no account, and the device carries out commands through its own internet connection. Its name says what it gives, "basics", in place of "trial", and short enough to fit a phone. Its note says plainly what needs an account (fan speed, swing, air quality, the filter and the rest), and the three steps to link are laid out one under another.
+- Settings page: "Local only" is offered again as a mode, the same as before, named "Local only (basics)" in place of "trial". Power, mode and temperature go on the home network; the other parts stay in the Home app and show No Response; the plugin asks nothing of Sensibo's cloud, while each device still needs its own internet connection to carry out commands. So every way tried earlier is back where it was: Through Sensibo's cloud, Local first, Local only; and the API key, the email and password, the HomeKit code.
 
 ## 1.0.12
 

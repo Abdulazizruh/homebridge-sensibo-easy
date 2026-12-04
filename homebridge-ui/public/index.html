@@ -138,10 +138,10 @@
   const T = {
     en: {
       subtitle: 'Sensibo devices in Apple Home', modeTitle: 'How your devices are reached', choose: 'Choose…',
-      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback', m_local: 'Local only (trial)',
+      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback', m_local: 'Local only (basics)',
       n_cloud: 'Every feature of every device. Commands go out at once, and a change made on the remote or in the Sensibo app shows within seconds.',
       n_hybrid: 'Optional: speeds up commands. Power, mode and temperature go straight to each linked device; the rest goes through Sensibo\'s cloud. Internet still required. Link each Air, Air Pro or Pure under its Options.',
-      n_local: 'Commands on the home network only: power, mode and temperature. Other parts stay in the Home app and show No Response. Internet still required.',
+      n_local: 'Commands on the home network only: power, mode and temperature. The other parts stay in the Home app and show No Response. The plugin asks nothing of Sensibo\'s cloud, but each device still needs its own internet connection to carry out commands.',
       measure: 'Speed test',
       measureNote: 'Commands take turns between the home network and the cloud, and each one\'s time appears in the log. Send about 20 commands, then switch it off.',
       l_title: 'Link on the home network', l_note: 'Optional: speeds up commands. Internet still required. 1) Unplug the Sensibo and plug it back in. 2) Sensibo app: device, settings, Apple HomeKit: take the code. 3) Search my network, pick the device, enter the code, Link.',
@@ -189,10 +189,10 @@
     },
     ar: {
       subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
-      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة', m_local: 'محلي فقط (تجريبي)',
+      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة', m_local: 'محلي فقط (الأساسيات)',
       n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال ثوانٍ.',
       n_hybrid: 'اختياري: يسرّع إرسال الأوامر. التشغيل والوضع والحرارة تذهب مباشرة إلى كل جهاز مرتبط، والباقي عبر سحابة سينسبو. الإنترنت شرط. اربط كل جهاز Air أو Air Pro أو Pure من خياراته.',
-      n_local: 'الأوامر عبر الشبكة المنزلية فقط: التشغيل والوضع والحرارة. وتبقى بقية الأجزاء في تطبيق المنزل وتظهر «لا توجد استجابة». الإنترنت شرط.',
+      n_local: 'الأوامر عبر الشبكة المنزلية فقط: التشغيل والوضع والحرارة. وتبقى بقية الأجزاء في تطبيق المنزل وتظهر «لا توجد استجابة». والإضافة لا تطلب شيئًا من سحابة سينسبو، لكن كل جهاز يحتاج اتصاله بالإنترنت لينفّذ الأوامر.',
       measure: 'قياس السرعة',
       measureNote: 'تتناوب الأوامر بين الشبكة المنزلية والسحابة، ويظهر زمن كل أمر في السجل. أرسل نحو ٢٠ أمرًا ثم أوقف القياس.',
       l_title: 'الربط على الشبكة المنزلية', l_note: 'اختياري: يسرّع إرسال الأوامر. الإنترنت شرط. 1) افصل جهاز سينسبو عن الكهرباء وأعد وصله. 2) تطبيق سينسبو: الجهاز ثم الإعدادات ثم Apple HomeKit، وخذ الرمز. 3) «ابحث في شبكتي»، اختر الجهاز، أدخل الرمز، ثم «اربط».',
@@ -688,9 +688,8 @@
     $('se-lang').textContent = lang === 'ar' ? 'English' : 'العربية';
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     const mode = status.modes.includes(config.mode) ? config.mode : '';
-    // Local only and the HomeKit code alone were tried and set aside: the device carries out a command only
-    // through Sensibo's cloud anyway, and most of its abilities live there. They stay for a setup already on them.
-    $('se-mode').innerHTML = `<option value="" disabled ${mode ? '' : 'selected'}>${t('choose')}</option>` + status.modes.filter((m) => m !== 'local' || mode === 'local').map((m) => {
+    // Every mode is offered; each one's name and note say what it gives. Local only carries the basics.
+    $('se-mode').innerHTML = `<option value="" disabled ${mode ? '' : 'selected'}>${t('choose')}</option>` + status.modes.map((m) => {
       const ready = status.modesReady.includes(m);
       return `<option value="${m}" ${ready ? '' : 'disabled'} ${m === mode ? 'selected' : ''}>${t(`m_${m}`)}</option>`;
     }).join('');

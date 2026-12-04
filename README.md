@@ -99,12 +99,13 @@ Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High*
 
 ## How devices are reached
 
-You choose one of two ways on the settings page.
+You choose one of three ways on the settings page.
 
 | Way | What it does |
 |---|---|
 | Through Sensibo's cloud | Every feature of every device. A command goes out at once, and a change made on the remote or in the Sensibo app shows within seconds through Sensibo's event stream. |
 | Local first, cloud as a fallback | Optional: speeds up commands. Power, mode and temperature go straight to the device; the rest through the cloud. Internet still required. |
+| Local only (basics) | Power, mode and temperature on the home network only; the other parts stay in the Home app and show No Response. The plugin asks nothing of Sensibo's cloud, but each device still needs its own internet connection to carry out commands. |
 
 ### The local link
 
