@@ -362,3 +362,17 @@ test('the settings page gets each device as it is: room readings, air quality an
   assert.equal(states.PURE0001.fan, pods.pure().acState.fanLevel);
   t.stop();
 });
+
+test('live updates refused (an email-and-password sign-in): said once, and the regular read carries on', async () => {
+  const { EventEmitter } = await import('node:events');
+  const streams = [];
+  const t = await boot([pods.air()], {}, { key: 'Bearer token-123456' });
+  t.platform.overrides.createStream = () => { const s = new EventEmitter(); s.start = () => {}; s.stop = () => {}; streams.push(s); return s; };
+  t.platform.stream = null;
+  await t.platform.reload();
+  streams[0].emit('refused');
+  streams[0].emit('refused');
+  const said = t.log.lines.filter(([, m]) => /not given to an email-and-password sign-in/.test(m));
+  assert.equal(said.length, 1);
+  t.stop();
+});

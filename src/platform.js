@@ -167,6 +167,9 @@ export class SensiboEasyPlatform {
     stream.on('hello', () => this.poll());
     stream.on('up', () => this.#once('stream', () => this.log.info('Live updates from Sensibo are on.')));
     stream.on('down', () => this.said.delete('stream'));
+    stream.on('refused', () => this.#once('streamRefused', () => this.log.info(/^Bearer /.test(key)
+      ? 'Live updates from Sensibo are not given to an email-and-password sign-in; changes made outside Apple Home (the remote, the Sensibo app) show within a minute. Linking with an API key brings them at once.'
+      : 'Sensibo refused live updates for this key; changes made outside Apple Home show within a minute.')));
     stream.on('measurements', (e) => {
       const d = this.devices.get(String(e.podId ?? e.id));
       if (!d?.link.pod || !e.measurements) {

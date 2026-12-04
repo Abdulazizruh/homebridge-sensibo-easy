@@ -59,8 +59,10 @@ export class SensiboStream extends EventEmitter {
         signal: this.ctrl.signal,
       });
       if (res.status === 401 || res.status === 403) {
-        // A refused key is reported by the regular reads; the stream just waits for a new key.
+        // A refused key is reported by the regular reads; the stream just waits for a new key. Said once, so
+        // the owner knows changes made elsewhere come with the regular read instead of at once.
         this.failures = 99;
+        this.emit('refused');
         throw new Error('key refused');
       }
       if (!res.ok || !res.body) {

@@ -7,6 +7,8 @@
 - The README has a table of these limits, each reading with its ranges and where it shows in Apple Home.
 - Settings page: signing in with email and password is no longer marked as a trial; it links and works like the API key.
 - Settings page: "Local only" and "HomeKit code only, no account" are no longer offered. Tried in real use, a Sensibo carries out a command only once Sensibo's cloud reaches it, and most of its abilities live there, so the ways to connect are the API key or the email and password. A setup already on either keeps working and still sees it.
+- Settings page: the API key steps say exactly what to do on Sensibo's page (sign in with the Sensibo app's email and password, name the key, press Add API Key, copy it), with a link to Sensibo's help page about API keys.
+- When Sensibo refuses live updates, the log says so once. With an email-and-password sign-in, changes made outside Apple Home (the remote, the Sensibo app) then show with the regular read, within a minute; an API key brings them at once.
 
 ## 1.0.11
 
