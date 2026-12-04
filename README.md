@@ -89,7 +89,7 @@ Sensibo's words in Apple Home's: **Good** is Good, **Moderate** is Fair, **High*
 1. Install **Sensibo Easy** from the Homebridge plugins page and open its settings.
 2. Choose how your devices are reached.
 3. Under **How to connect**, pick a way:
-   - **API key** (the official way): the button opens [home.sensibo.com/me/api](https://home.sensibo.com/me/api). Sign in with your Sensibo app's email and password; under **API Keys** type a name for the key (for example Homebridge), press **Add API Key** and copy the key that appears; paste it back here and press **Bring my devices**. One key covers every device on your account; delete it on the same page to end the link.
+   - **API key** (the official way): the button opens Sensibo's website, [home.sensibo.com/webapp/settings](https://home.sensibo.com/webapp/settings). Sign in with your Sensibo app's email and password; under **Account**, press **Manage** next to **API keys**; type a name for the key (for example Homebridge), press **Add API Key** and copy the key that appears; paste it back here and press **Bring my devices**. One key covers every device on your account; delete it on the same page to end the link.
    - **Email and password**: signs in the way the Sensibo app does. The password is used once and kept nowhere; only the sign-in token is kept. Sensibo documents API keys only, so this way may stop working one day.
 
    Once linked, the section folds itself away to keep the page short.

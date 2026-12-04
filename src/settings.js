@@ -10,7 +10,10 @@ export const UUID_NAMESPACE = 'homebridge-sensibo-easy:device:';
 /** Sensibo's public API, as documented at https://sensibo.github.io */
 export const API_BASE = 'https://home.sensibo.com/api/v2';
 /** Where the owner makes an API key. */
-export const API_KEY_PAGE = 'https://home.sensibo.com/me/api';
+// Sensibo's web app settings, where Account → API keys → Manage leads to the keys. Its address opens in the
+// browser on an iPhone too; the key page's own address (home.sensibo.com/me/api) opens the Sensibo app there,
+// which has no API key page.
+export const API_KEY_PAGE = 'https://home.sensibo.com/webapp/settings';
 
 /** How often every device is read from the account. Sensibo asks integrations to stay near a minute. */
 export const POLL_MS = 60_000;
