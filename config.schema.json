@@ -16,7 +16,7 @@
         "description": "Chosen on the settings page.",
         "oneOf": [
           { "title": "Through Sensibo's cloud", "enum": ["cloud"] },
-          { "title": "Local first, cloud as a fallback (trial)", "enum": ["hybrid"] },
+          { "title": "Local first, cloud as a fallback", "enum": ["hybrid"] },
           { "title": "Local only (trial)", "enum": ["local"] }
         ]
       },

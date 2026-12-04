@@ -103,7 +103,7 @@ You choose one of two ways on the settings page.
 | Way | What it does |
 |---|---|
 | Through Sensibo's cloud | Every feature of every device. A command goes out at once, and a change made on the remote or in the Sensibo app shows within seconds through Sensibo's event stream. |
-| Local first, cloud as a fallback (trial) | Optional: speeds up commands. Power, mode and temperature go straight to the device; the rest through the cloud. Internet still required. |
+| Local first, cloud as a fallback | Optional: speeds up commands. Power, mode and temperature go straight to the device; the rest through the cloud. Internet still required. |
 
 ### The local link
 

@@ -138,7 +138,7 @@
   const T = {
     en: {
       subtitle: 'Sensibo devices in Apple Home', modeTitle: 'How your devices are reached', choose: 'Choose…',
-      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback (trial)', m_local: 'Local only (trial)',
+      m_cloud: 'Through Sensibo\'s cloud', m_hybrid: 'Local first, cloud as a fallback', m_local: 'Local only (trial)',
       n_cloud: 'Every feature of every device. Commands go out at once, and a change made on the remote or in the Sensibo app shows within seconds.',
       n_hybrid: 'Optional: speeds up commands. Power, mode and temperature go straight to each linked device; the rest goes through Sensibo\'s cloud. Internet still required. Link each Air, Air Pro or Pure under its Options.',
       n_local: 'Commands on the home network only: power, mode and temperature. Other parts stay in the Home app and show No Response. Internet still required.',
@@ -188,7 +188,7 @@
     },
     ar: {
       subtitle: 'أجهزة سينسبو في تطبيق المنزل', modeTitle: 'طريقة الوصول إلى أجهزتك', choose: 'اختر…',
-      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة (تجريبي)', m_local: 'محلي فقط (تجريبي)',
+      m_cloud: 'عبر سحابة سينسبو', m_hybrid: 'محلي أولًا ثم السحابة', m_local: 'محلي فقط (تجريبي)',
       n_cloud: 'كل مزايا كل جهاز. الأمر يُرسل فورًا، والتغيير من الريموت أو من تطبيق سينسبو يظهر خلال ثوانٍ.',
       n_hybrid: 'اختياري: يسرّع إرسال الأوامر. التشغيل والوضع والحرارة تذهب مباشرة إلى كل جهاز مرتبط، والباقي عبر سحابة سينسبو. الإنترنت شرط. اربط كل جهاز Air أو Air Pro أو Pure من خياراته.',
       n_local: 'الأوامر عبر الشبكة المنزلية فقط: التشغيل والوضع والحرارة. وتبقى بقية الأجزاء في تطبيق المنزل وتظهر «لا توجد استجابة». الإنترنت شرط.',
@@ -498,7 +498,7 @@
         if (s.linkedElsewhere?.length) { inner += `<div class="se-muted mt-1">${t('l_elsewhere')}: <span dir="auto">${s.linkedElsewhere.map(esc).join('، ')}</span></div>`; }
       }
     }
-    return `<div class="se-way mt-3"><strong>${t('l_title')}</strong> <span class="se-pill se-warn">${t('trial')}</span><div class="mt-1">${inner}</div></div>`;
+    return `<div class="se-way mt-3"><strong>${t('l_title')}</strong><div class="mt-1">${inner}</div></div>`;
   }
   // A HomeKit QR code is "X-HM://" and nine characters; the 8-digit setup code is inside them.
   function codeFromQr(text) {
