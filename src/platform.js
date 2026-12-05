@@ -5,6 +5,7 @@ import { isHomeKitOnly } from './homekitOnly.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
 import { LocalLink } from './localLink.js';
+import { MatterSide } from './matter/side.js';
 import { SensiboAccessory } from './homekit/accessory.js';
 import { shortId } from './redact.js';
 import { SensiboCloud } from './sensiboCloud.js';
@@ -32,6 +33,7 @@ export class SensiboEasyPlatform {
     this.api = api;
     this.overrides = overrides;
     this.cached = new Map(); // uuid -> PlatformAccessory restored by Homebridge
+    this.detached = new Map(); // uuid -> accessory of a device shown over Matter alone (built, not in HomeKit)
     this.devices = new Map(); // deviceId -> {link, handler, accessory}
     this.timers = new Set();
     this.paths = pluginPaths(api.user.storagePath());
@@ -41,6 +43,16 @@ export class SensiboEasyPlatform {
     this.polledAt = 0;
     this.said = new Set();
     this.stopping = false;
+
+    // The Matter side exists only where Matter is switched on for this bridge in Homebridge (Homebridge 2).
+    this.matterSide = null;
+    try {
+      if (api.matter && (typeof api.isMatterEnabled !== 'function' || api.isMatterEnabled())) {
+        this.matterSide = new MatterSide({ api, log, plugin: PLUGIN_NAME, platform: PLATFORM_NAME });
+      }
+    } catch (err) {
+      this.log.warn(`Matter could not be prepared: ${err.message} HomeKit is not affected.`);
+    }
 
     api.on('didFinishLaunching', () => {
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
@@ -52,6 +64,23 @@ export class SensiboEasyPlatform {
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
     this.#pruneCached(accessory);
+  }
+
+  /** Called by Homebridge for every Matter accessory it kept from the last run. */
+  configureMatterAccessory(accessory) {
+    this.matterSide?.configure(accessory);
+  }
+
+  /**
+   * How a device is shown: 'homekit' (as always), 'both', or 'matter' alone. The device's own choice comes first,
+   * then the one for all devices. Without Matter on this bridge it is HomeKit, whatever was chosen.
+   */
+  via(entry) {
+    if (!this.matterSide) {
+      return 'homekit';
+    }
+    const pick = (v) => (v === 'both' || v === 'matter' || v === 'homekit' ? v : null);
+    return pick(entry?.via) ?? pick(this.config.via) ?? 'homekit';
   }
 
   /**
@@ -124,6 +153,7 @@ export class SensiboEasyPlatform {
     this.unwatch?.();
     this.devices.forEach((d) => d.local?.stop());
     this.stream?.stop();
+    this.matterSide?.stop();
     try {
       fs.rmSync(this.paths.running, { force: true });
     } catch { /* nothing to remove */ }
@@ -309,6 +339,7 @@ export class SensiboEasyPlatform {
     const allRecords = readJson(this.paths.local) ?? {};
     const records = this.mode === 'cloud' ? Object.fromEntries(Object.entries(allRecords).filter(([id]) => isHomeKitOnly(id))) : allRecords;
     let added = 0;
+    let moved = 0;
     for (const entry of this.config.devices ?? []) {
       const id = String(entry?.id ?? '');
       const pod = pods[id];
@@ -325,8 +356,8 @@ export class SensiboEasyPlatform {
       const desc = describePod(pod ?? d.link.pod);
       const name = nameFor(desc, entry);
       if (!d) {
-        let accessory = this.cached.get(uuid);
-        const isNew = !accessory;
+        let accessory = this.cached.get(uuid) ?? this.detached.get(uuid);
+        const isNew = !this.cached.has(uuid);
         if (isNew) {
           accessory = new this.api.platformAccessory(name, uuid);
         }
@@ -365,6 +396,8 @@ export class SensiboEasyPlatform {
         ? { ...entry, features: { ...(entry.features ?? {}), fan: false } }
         : entry;
       const signature = JSON.stringify([shown, this.config.look, desc.parts]);
+      const via = this.via(entry);
+      let rebuilt = false;
       if (d.built !== signature) {
         const did = d.handler.build(desc, shown, { look: this.config.look });
         if (!d.fresh && did && (did.added.length || did.removed.length || did.renamed)) {
@@ -374,14 +407,43 @@ export class SensiboEasyPlatform {
           this.removedAtStart = true;
         }
         d.built = signature;
-        if (d.fresh) {
+        rebuilt = true;
+      }
+      if (via === 'matter') {
+        // Shown over Matter alone: taken out of HomeKit if it was there, and kept built beside it.
+        if (this.cached.has(uuid)) {
+          this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [d.accessory]);
+          this.cached.delete(uuid);
+          moved += 1;
+        }
+        this.detached.set(uuid, d.accessory);
+      } else {
+        this.detached.delete(uuid);
+        if (!this.cached.has(uuid)) {
           this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [d.accessory]);
           this.cached.set(uuid, d.accessory);
           added += 1;
-          d.fresh = false;
-        } else {
+        } else if (rebuilt) {
           this.api.updatePlatformAccessories([d.accessory]);
         }
+      }
+      d.fresh = false;
+      // The same parts, names and options over Matter, where the device is to be shown there.
+      const matterSig = JSON.stringify([via, signature, entry.matterGroup !== false]);
+      if (this.matterSide && d.matterSig !== matterSig) {
+        d.matterSig = matterSig;
+        this.matterSide.show(id, via === 'homekit' ? null : { name, accessory: d.accessory, link: d.link, desc, entry: shown, group: entry.matterGroup !== false })
+          .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
+      }
+    }
+    // A device no longer wanted that was over Matter alone has no HomeKit accessory to remove: it is closed here.
+    for (const [id, d] of this.devices) {
+      if (!wanted.has(d.accessory.UUID) && !this.cached.has(d.accessory.UUID)) {
+        d.local?.stop();
+        d.link.removeAllListeners();
+        this.matterSide?.release(id);
+        this.detached.delete(d.accessory.UUID);
+        this.devices.delete(id);
       }
     }
     const gone = [...this.cached.values()].filter((a) => !wanted.has(a.UUID));
@@ -393,18 +455,48 @@ export class SensiboEasyPlatform {
           if (d.accessory === a) {
             d.local?.stop();
             d.link.removeAllListeners();
+            this.matterSide?.release(id);
             this.devices.delete(id);
           }
         }
       }
     }
     const count = this.devices.size;
-    if ((this.lastCount ?? 0) !== count || added || gone.length) {
-      this.lastCount = count;
-      this.log.info(`${count} device${count === 1 ? '' : 's'} in HomeKit${added ? `, ${added} new` : ''}${gone.length ? `, ${gone.length} removed` : ''}.`);
+    const inHomeKit = [...this.devices.values()].filter((d) => this.cached.has(d.accessory.UUID)).length;
+    const overMatter = this.matterSide ? [...this.devices.values()].filter((d) => this.via(this.#entry(d)) !== 'homekit').length : 0;
+    const said = JSON.stringify([count, inHomeKit, overMatter]);
+    if ((this.lastCount ?? '[0,0,0]') !== said || added || gone.length || moved) {
+      this.lastCount = said;
+      this.log.info(`${inHomeKit} device${inHomeKit === 1 ? '' : 's'} in HomeKit${added ? `, ${added} new` : ''}${gone.length ? `, ${gone.length} removed` : ''}${moved ? `, ${moved} moved to Matter alone` : ''}${overMatter ? `; ${overMatter} over Matter` : ''}.`);
     }
+    if (moved) {
+      // Apple Home is told to read the bridge again, so an accessory moved to Matter alone does not linger.
+      const t = setTimeout(() => this.refreshHome('a device was moved to Matter alone'), this.overrides.refreshAfterMs ?? 15_000);
+      t.unref?.();
+    }
+    this.#sweepMatter();
     const missing = (this.config.devices ?? []).filter((e) => e?.id && e.enabled !== false && !isHomeKitOnly(e.id) && Object.keys(accountPods).length && !accountPods[String(e.id)]);
     missing.forEach((e) => this.#once(`missing:${e.id}`, () => this.log.warn(`${e.name ?? shortId(e.id)} is not in the Sensibo account any more.`)));
+  }
+
+  #entry(d) {
+    return (this.config.devices ?? []).find((e) => String(e?.id) === String(d.link.id)) ?? {};
+  }
+
+  /**
+   * Matter accessories that belong to no device shown are removed, once the devices have been opened. A device
+   * still waiting for the account keeps what Matter holds for it.
+   */
+  #sweepMatter() {
+    if (!this.matterSide) {
+      return;
+    }
+    clearTimeout(this.sweepTimer);
+    this.sweepTimer = setTimeout(() => {
+      const waiting = new Set((this.config.devices ?? []).filter((e) => e?.id && e.enabled !== false && this.via(e) !== 'homekit' && !this.devices.has(String(e.id))).map((e) => String(e.id)));
+      this.matterSide.sweep(waiting).catch(() => {});
+    }, this.overrides.matterSweepMs ?? 3000);
+    this.sweepTimer.unref?.();
   }
 
   /** Starts, replaces or stops the link on the home network for one device, to match the settings. */
@@ -479,7 +571,7 @@ export class SensiboEasyPlatform {
         offers: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.offers).map(([id, d]) => [id, d.local.offers])),
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
         routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])),
-        speed: this.speed?.report() ?? null, liveOptions: true,
+        speed: this.speed?.report() ?? null, liveOptions: true, matter: Boolean(this.matterSide),
         unconfirmed: Object.fromEntries([...this.devices].filter(([, d]) => d.link.unconfirmed).map(([id, d]) => [id, d.link.unconfirmedView])),
         // A short state per device for the settings page's list: on or off, mode, set and room temperature.
         states: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => {

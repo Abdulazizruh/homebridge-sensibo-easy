@@ -128,6 +128,8 @@ export class UiServer extends HomebridgePluginUiServer {
       running,
       // Saved options reach Apple Home without a restart; the page waits for the bridge to say what it did.
       liveOptions: running && beat.liveOptions === true,
+      // Whether Matter is switched on for this bridge in Homebridge: the page offers the choice only then.
+      matter: running && beat.matter === true,
       applied: readJson(this.paths.applied),
       // The speed test's middle values so far, while it runs: { local: {n, median}, cloud: {n, median} }.
       speed: beat.speed ?? null,

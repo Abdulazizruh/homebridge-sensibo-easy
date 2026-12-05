@@ -92,6 +92,10 @@
   .se-part { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; min-height: 44px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; cursor: pointer; }
   .se-part input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
   .se-part:has(input:checked) { border-color: rgba(43,179,192,.7); background: rgba(43,179,192,.08); }
+  .se-mt-table { width: 100%; font-size: 13.5px; margin-top: 8px; border-collapse: collapse; }
+  .se-mt-table td { padding: 6px 4px; border-top: 1px solid rgba(128,128,128,.2); vertical-align: top; }
+  .se-mt-table td:last-child { text-align: end; white-space: nowrap; width: 34%; }
+  .se-mt-yes { color: #1e7a3c; font-weight: 600; } .se-mt-no { color: #8a6100; font-weight: 600; }
   .se-cap-table { width: 100%; font-size: 13px; margin-top: 6px; border-collapse: collapse; table-layout: fixed; }
   .se-cap-table td:nth-child(1) { width: 22%; } .se-cap-table td:nth-child(2) { width: 32%; }
   .se-cap-table td { padding: 5px 4px; border-top: 1px solid rgba(128,128,128,.2); vertical-align: top; }
@@ -128,6 +132,18 @@
       <select class="form-control se-pick" id="se-look"></select>
       <div class="se-muted mt-2" data-t="lookNote"></div>
     </div>
+    <div class="se-card"><details class="se-more" id="se-matter"><summary><span data-t="mtTitle"></span> <span id="se-matter-sum"></span></summary>
+      <div class="mt-2">
+        <div class="se-muted" data-t="mtNote"></div>
+        <div class="se-way mt-2" id="se-matter-off" style="display:none"><span data-t="mtOff"></span></div>
+        <div id="se-matter-on" style="display:none">
+          <label class="mt-3 mb-1" for="se-via"><strong data-t="mtAll"></strong></label>
+          <select class="form-control se-pick" id="se-via"></select>
+          <div class="se-muted mt-2" id="se-via-note"></div>
+          <div class="se-way mt-2"><span data-t="mtPair"></span></div>
+        </div>
+      </div>
+    </details></div>
     <div class="se-card"><details class="se-more"><summary data-t="moreTitle"></summary>
       <div class="se-way"><strong data-t="diagTitle"></strong><div class="se-muted" data-t="diagNote"></div>
         <button class="btn btn-secondary mt-2" id="se-diag" data-t="diagBtn"></button>
@@ -185,6 +201,16 @@
       timerMin: 'Timer length (minutes)', co2Alert: 'CO2 alert above (ppm)', nameLabel: 'Name in HomeKit',
       apply: 'Update configuration', addNow: 'Add to HomeKit', confirmQ: 'Apply these changes now?', yes: 'Yes, apply', cancel: 'Cancel',
       saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', appliedMany: '{n} devices changed; the log lists what changed on each.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
+      mtTitle: 'Matter (optional)', mtNote: 'Shows your devices over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and others. HomeKit stays as it is until you choose otherwise.',
+      mtOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here. It needs Homebridge 2.',
+      mtAll: 'How all devices are shown', mtPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice.',
+      mv_homekit: 'HomeKit', mv_both: 'HomeKit and Matter', mv_matter: 'Matter alone',
+      mvNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', mvNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: changed from one side, it changes on the other.',
+      mvNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked, so its room, scenes and automations are set again. What Matter has no place for (the filter, Eve history) is not shown.',
+      mtDev: 'Shown through', mtNow: 'Now', mtAsAll: 'As all devices ({v})', mtGroup: 'Over Matter, hold its parts in one accessory', mtGroupNote: 'Ticked, the device and its parts are one accessory over Matter, as in HomeKit. Unticked, each part is its own accessory, with its own room. Changing this adds the device again over Matter, so its room is set once more. HomeKit is not affected.',
+      mtPart: 'Part', mtOver: 'Over Matter', mtYes: '✓ Over Matter', mtIn: '✓ Inside the device', mtNo: 'HomeKit only', mtSwitch: 'as a switch', mtAutoHeat: 'Matter\'s Auto needs Heat ticked too.',
+      mtMain_ac: 'The air conditioner itself', mtMainNote_ac: 'On and off, cooling, the temperature within the remote\'s range and step, and the room temperature.', mtMain_purifier: 'The purifier itself', mtMainNote_purifier: 'Shown as a fan: on and off, with its speeds.', mtMain_monitor: 'The air sensor', mtMainNote_monitor: 'One air quality sensor holding its readings.',
+      mtTableNote: 'The name, the parts and the options are the same either way; a part unticked above is gone from both.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner', look_thermostat: 'Thermostat',
       lookNote: 'Air conditioner: fan speed and modes on one page. Only the look changes; changing it later makes the Home app set the tile up again.',
       moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', hrTitle: 'Refresh the Home app', hrNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', hrBtn: 'Refresh the Home app', hrDone: 'Asked: the Home app reads the accessories again within a minute.', hrOff: 'The bridge is not running: start it, then press again.', diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
@@ -242,6 +268,16 @@
       timerMin: 'مدة المؤقت (بالدقائق)', co2Alert: 'تنبيه ثاني أكسيد الكربون فوق (ppm)', nameLabel: 'الاسم في HomeKit',
       apply: 'تحديث الإعدادات', addNow: 'أضف إلى HomeKit', confirmQ: 'هل تطبّق هذه التغييرات الآن؟', yes: 'نعم، طبّق', cancel: 'إلغاء',
       saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', appliedMany: 'تغيّر {n} أجهزة، والسجل يذكر ما تغيّر في كل جهاز.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
+      mtTitle: 'Matter (اختياري)', mtNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. HomeKit يبقى كما هو حتى تختار غير ذلك.',
+      mtOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا. ويحتاج Homebridge 2.',
+      mtAll: 'كيف تُعرض كل الأجهزة', mtPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين.',
+      mv_homekit: 'HomeKit', mv_both: 'HomeKit و Matter', mv_matter: 'Matter فقط',
+      mvNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', mvNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
+      mvNote_matter: 'يخرج كل جهاز من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود جهازًا جديدًا بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وما لا يجد له Matter مكانًا (الفلتر، سجل Eve) يبقى دون عرض.',
+      mtDev: 'يُعرض عبر', mtNow: 'الآن', mtAsAll: 'كما في كل الأجهزة ({v})', mtGroup: 'عبر Matter، اجمع أجزاءه في ملحق واحد', mtGroupNote: 'عند التفعيل يكون الجهاز وأجزاؤه ملحقًا واحدًا عبر Matter كما في HomeKit. عند الإلغاء يكون كل جزء ملحقًا مستقلًا له غرفته. تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',
+      mtPart: 'الجزء', mtOver: 'عبر Matter', mtYes: '✓ عبر Matter', mtIn: '✓ داخل الجهاز', mtNo: 'HomeKit فقط', mtSwitch: 'مفتاحًا', mtAutoHeat: 'الوضع التلقائي في Matter يحتاج تفعيل التدفئة أيضًا.',
+      mtMain_ac: 'المكيف نفسه', mtMainNote_ac: 'تشغيل وإيقاف، تبريد، الحرارة بحدود الريموت وخطوته، وحرارة الغرفة.', mtMain_purifier: 'المنقّي نفسه', mtMainNote_purifier: 'يُعرض مروحة: تشغيل وإيقاف مع سرعاته.', mtMain_monitor: 'حساس الهواء', mtMainNote_monitor: 'حساس جودة هواء واحد يحمل قراءاته.',
+      mtTableNote: 'الاسم والأجزاء والخيارات نفسها في الطريقتين، وما تلغيه في الأعلى يختفي من الاثنين.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف', look_thermostat: 'ثرموستات',
       lookNote: 'المكيف: السرعة والأوضاع في صفحة واحدة. يتغير المظهر فقط، وتغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
       moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', hrTitle: 'تحديث تطبيق المنزل', hrNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', hrBtn: 'حدّث تطبيق المنزل', hrDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', hrOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
@@ -471,6 +507,7 @@
       <div class="se-parts">${d.parts.map((p) => `<label class="se-part"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
       ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
       ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
+      ${matterBlock(d)}
       ${remoteBlock(d)}
       ${sensiboBlock(d)}
       ${localBlock(d)}
@@ -478,6 +515,32 @@
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
       ${o.adding ? '' : `<div class="se-rm"><div class="se-muted mb-1"><span dir="ltr">${esc(d.model)}</span>${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div><button class="btn btn-sm btn-outline-danger" data-act="remove">✕ ${t(removing === d.id ? 'removeSure' : 'removeTitle')}</button></div>`}
     </div>`;
+  }
+  const viaAll = () => (['both', 'matter'].includes(config.via) ? config.via : 'homekit');
+  const viaOf = (e) => (!status.matter ? 'homekit' : ['homekit', 'both', 'matter'].includes(e?.via) ? e.via : viaAll());
+  /** How each part of a device is shown over Matter: inside the device, as a part of its own, or in HomeKit only. */
+  const MT_INSIDE = { ac: ['heat', 'auto', 'fan', 'humidity'], purifier: ['fan'], monitor: ['temperature', 'humidity', 'airQuality', 'co2'] };
+  const MT_HOMEKIT = ['filter', 'history'];
+  function matterBlock(d) {
+    if (!status.matter) { return ''; }
+    const o = open;
+    const all = viaAll();
+    const mine = ['homekit', 'both', 'matter'].includes(o.via) ? o.via : '';
+    const now = mine || all;
+    const on = d.parts.filter((p) => tick(d, o.features, p));
+    const own = on.filter((p) => !MT_INSIDE[d.kind].includes(p.key) && !MT_HOMEKIT.includes(p.key));
+    const row = (label, note, how) => `<tr><td>${label}${note ? `<div class="se-muted">${note}</div>` : ''}</td><td class="${how === 'no' ? 'se-mt-no' : 'se-mt-yes'}">${how === 'no' ? t('mtNo') : how === 'in' ? t('mtIn') : t('mtYes')}</td></tr>`;
+    const rows = [row(t(`mtMain_${d.kind}`), t(`mtMainNote_${d.kind}`), 'yes'),
+      ...on.map((p) => {
+        // Matter's Auto needs both a heating and a cooling point: without Heat ticked it stays in HomeKit.
+        const autoAlone = d.kind === 'ac' && p.key === 'auto' && !on.some((x) => x.key === 'heat');
+        return row(esc(t(`p_${p.key}`)), autoAlone ? t('mtAutoHeat') : d.kind === 'ac' && p.key === 'swing' ? t('mtSwitch') : '', MT_HOMEKIT.includes(p.key) || autoAlone ? 'no' : MT_INSIDE[d.kind].includes(p.key) ? 'in' : 'yes');
+      })].join('');
+    return `<div class="se-sect">${t('mtDev')} <span class="se-pill ${now === 'homekit' ? '' : 'se-ok'}">${t('mtNow')}: ${t(`mv_${now}`)}</span></div>
+      <div class="se-row mt-1"><select class="form-control se-pick" id="se-o-via"><option value="" ${mine ? '' : 'selected'}>${t('mtAsAll').replace('{v}', t(`mv_${all}`))}</option>${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`mv_${v}`)}</option>`).join('')}</select></div>
+      ${now === 'homekit' ? '' : `${own.length ? `<label class="se-part mt-2"><input type="checkbox" id="se-o-group" ${o.matterGroup !== false ? 'checked' : ''}> <span style="flex:1"><strong>${t('mtGroup')}</strong><div class="se-muted">${t('mtGroupNote')}</div></span></label>` : ''}
+      <table class="se-mt-table"><tr class="se-muted"><td>${t('mtPart')}</td><td>${t('mtOver')}</td></tr>${rows}</table>
+      <div class="se-muted mt-1">${t('mtTableNote')}</div>`}`;
   }
   // Swing names as the remote gives them, said in words; an unknown one keeps its own name.
   function swingName(v) { const k = `sw_${v}`; const w = t(k); return w === k ? v : w; }
@@ -662,10 +725,12 @@
     if ($('se-o-swon')) { open.swingOn = $('se-o-swon').value; }
     if ($('se-o-swoff')) { open.swingOff = $('se-o-swoff').value; }
     if ($('se-o-tstep')) { open.tempStep = $('se-o-tstep').value === '1' ? 1 : null; }
+    if ($('se-o-via')) { open.via = $('se-o-via').value || null; }
+    if ($('se-o-group')) { open.matterGroup = $('se-o-group').checked ? null : false; }
   }
   function openFor(d, adding) {
     const e = entryOf(d.id);
-    open = { id: d.id, adding, confirm: false, name: nameOf(e, d), features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert, swingOn: e?.swingOn, swingOff: e?.swingOff, tempStep: e?.tempStep };
+    open = { id: d.id, adding, confirm: false, name: nameOf(e, d), features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert, swingOn: e?.swingOn, swingOff: e?.swingOff, tempStep: e?.tempStep, via: e?.via, matterGroup: e?.matterGroup };
     removing = null;
     scan = null;
     render();
@@ -685,6 +750,8 @@
     if (open.swingOn && open.swingOn !== defOn) { entry.swingOn = open.swingOn; }
     if (open.swingOff && open.swingOff !== defOff) { entry.swingOff = open.swingOff; }
     if (Number(open.tempStep) === 1) { entry.tempStep = 1; }
+    if (['homekit', 'both', 'matter'].includes(open.via)) { entry.via = open.via; }
+    if (open.matterGroup === false) { entry.matterGroup = false; }
     config.devices = config.devices.filter((e) => String(e.id) !== String(d.id)).concat(entry);
     open = null;
     await save();
@@ -730,7 +797,7 @@
         const temp = d.now && num(d.now.temp) ? `<span class="se-read">${deg(d.now.temp)}${num(d.now.hum) ? ` · <span dir="ltr">${Math.round(d.now.hum)}%</span>` : ''}</span>` : '';
         return `<div class="se-dev ${isOpen ? 'se-open' : ''}" data-dev="${esc(d.id)}"><div class="se-line">
           <span class="se-who"><span class="se-name" dir="auto">${esc(nameOf(e, d))}</span>${e ? temp : ''}</span>
-          <span class="se-tags">${e ? `${linkPill(d)}${nowPill(d)}` : `<span class="se-pill">${t('notAdded')}</span>`}</span>
+          <span class="se-tags">${e ? `${linkPill(d)}${status.matter && viaOf(e) !== 'homekit' ? `<span class="se-pill se-ok">${viaOf(e) === 'matter' ? 'Matter' : 'HomeKit + Matter'}</span>` : ''}${nowPill(d)}` : `<span class="se-pill">${t('notAdded')}</span>`}</span>
           ${e ? `<button class="btn btn-outline-secondary se-exp" data-act="options" aria-expanded="${isOpen}" aria-label="${esc(t('options'))}">${chevron}</button>`
             : `<button class="btn btn-sm btn-primary se-addbtn" data-act="add">${t('add')}</button>`}
         </div>${isOpen ? optionsPanel(d) : ''}</div>`;
@@ -754,6 +821,11 @@
     });
     if (open) {
       const d = status.devices.find((x) => x.id === open.id);
+      // The Matter table follows the choice and the ticks as they are made.
+      if ($('se-o-via')) {
+        $('se-o-via').onchange = () => { readPanel(); render(); };
+        document.querySelectorAll('#se-mine [data-part]').forEach((box) => { box.onchange = () => { readPanel(); render(); }; });
+      }
       if ($('se-o-apply')) { $('se-o-apply').onclick = () => { readPanel(); open.confirm = true; render(); }; }
       if ($('se-o-yes')) { $('se-o-yes').onclick = () => { readPanel(); applyPanel(d); }; }
       if ($('se-o-no')) { $('se-o-no').onclick = () => { if (open.confirm) { readPanel(); open.confirm = false; } else { open = null; } render(); }; }
@@ -791,6 +863,12 @@
     if (!setupSet) { $('se-setup').open = !done; setupSet = true; }
     $('se-measure-row').style.display = mode === 'hybrid' ? 'flex' : 'none';
     $('se-measure').checked = config.measure === true;
+    // Matter: the choice only where Homebridge has it switched on for this bridge.
+    $('se-matter-off').style.display = status.matter ? 'none' : '';
+    $('se-matter-on').style.display = status.matter ? '' : 'none';
+    $('se-via').innerHTML = ['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === viaAll() ? 'selected' : ''}>${t(`mv_${v}`)}</option>`).join('');
+    $('se-via-note').textContent = t(`mvNote_${viaAll()}`);
+    $('se-matter-sum').innerHTML = status.matter && viaAll() !== 'homekit' ? `<span class="se-pill se-ok">${t(`mv_${viaAll()}`)}</span>` : '';
     const sp = status.speed;
     const secs = (v) => `<span dir="ltr">${(Math.round(Number(v) * 10) / 10).toFixed(1)}</span>`;
     // How many of the timed commands Sensibo showed done: a middle value alone would hide the ones that failed.
@@ -816,6 +894,7 @@
   $('se-lang').onclick = () => { readPanel(); lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('se-lang', lang); } catch { /* not kept */ } render(); };
   $('se-mode').onchange = async () => { config.mode = $('se-mode').value; await save(); };
   $('se-measure').onchange = async () => { config.measure = $('se-measure').checked; await save(); };
+  $('se-via').onchange = async () => { if ($('se-via').value === 'homekit') { delete config.via; } else { config.via = $('se-via').value; } await save(); };
   $('se-look').onchange = async () => { config.look = $('se-look').value; await save(); };
   // The report shows on the page with a Copy button: a download from inside this frame does nothing on an
   // iPhone or iPad, so the text itself is the way out, and a file stays for a computer.

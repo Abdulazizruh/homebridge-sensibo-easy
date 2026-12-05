@@ -25,6 +25,7 @@ Either way, a Sensibo carries out a command only while it has its own internet c
 ## What you get
 
 - **One page, no file editing.** Link the account, bring the devices, add the ones you want.
+- **Matter too, if you want it.** With Homebridge 2, the same devices can be shown over Matter for Google Home, Alexa, SmartThings and others, next to HomeKit or instead of it, with the same names, parts and options. HomeKit is not changed by it.
 - **You choose what shows.** Under each device, a list of ticks with only what that device reports: Heat and Auto modes (Heat is off until ticked; Cool is always there), fan speed, swing, Dry, Fan Only, Light Display, humidity, filter and a **Filter cleaned** press that starts the count again, Climate React, air quality, CO2 with an alert level, room sensor motion, Home/Away, timer.
 - **One command, one beep.** Changes made together in the Home app (power, mode, temperature, fan) go out as one command.
 - **Two looks for an air conditioner:** an air conditioner page (fan speed in the Sensibo app's order with Auto at 100 %, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
@@ -143,6 +144,29 @@ Do steps 3 and 4 soon after the restart: pairing mode closes after a while. If t
 - **Remove the local link** frees the device again.
 
 The link is written in plain JavaScript inside the plugin; nothing is compiled on your Homebridge machine.
+
+## Matter (optional)
+
+Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it is switched on for this plugin's bridge, the same devices can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings and other Matter controllers. HomeKit stays exactly as it is until you choose otherwise.
+
+1. In Homebridge: **Plugins**, this plugin, **Settings**, **Child Bridge Settings**, tick **Enable Matter**, save and restart the bridge.
+2. In this plugin's settings page, under **Matter (optional)**, choose how all devices are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any single device can have its own choice under **Shown through** in its Options, where a table says how each of its parts is shown.
+3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-choice.png" width="300" alt="The Matter section of the settings page: HomeKit, HomeKit and Matter, or Matter alone"> <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-device.png" width="300" alt="A device's Options: shown through HomeKit and Matter, its parts in one accessory, and a table of how each part is shown over Matter"></p>
+
+There is one device and one state: the name, the parts you ticked and the options are the same either way, a change from one side shows on the other, and a command from Matter follows the same rules as one from HomeKit (the remote's own modes, temperature range and step, speeds in the Sensibo app's order, and the way of reaching the device you chose).
+
+| Device | Over Matter |
+|---|---|
+| Air conditioner (Air, Air Pro, Sky) | A room air conditioner: on and off, Cool, Heat where ticked, Auto where Heat is ticked too, the temperature, the room temperature and humidity, and the fan speeds with Auto. Dry and Fan only are modes for the apps that show them, and switches too. The up-down swing is a switch. With it: the switches you ticked (Light Display, Climate React, Timer, Sync, Filter cleaned), air quality with CO2, Feels Like, occupancy and room sensors. |
+| Pure | A fan, until Homebridge offers Matter's air purifier: on and off with its speeds. With it: air quality (PM2.5), its light, Pure Boost. |
+| Elements | One air quality sensor holding air quality, CO2, PM2.5, VOC, temperature and humidity. |
+| HomeKit only | The filter's state and the Eve history: Matter has no place for them in these device types. |
+
+A device and its parts are one accessory over Matter, as in HomeKit; in its Options it can be set to show each part as its own accessory. A device shown both ways and linked to Apple Home both ways appears there twice. **Matter alone** takes the device out of HomeKit: in Apple Home it comes back as a new accessory, so its room, scenes and automations are set again, and the HomeKit-only parts are not shown. For Apple Home, HomeKit remains the fuller way; Matter is there for the other systems, or next to it.
+
+Homebridge's Matter support is new and is not certified; some apps warn about that when linking. How each app draws an air conditioner differs, and this was built against Homebridge's own Matter server: tell us what you see in yours.
 
 ## Running beside another Sensibo plugin
 

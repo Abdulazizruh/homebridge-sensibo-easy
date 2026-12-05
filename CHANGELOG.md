@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Matter, next to HomeKit (Homebridge 2, where Matter is switched on for this plugin's bridge). Chosen for all devices or for each: HomeKit as always, HomeKit and Matter, or Matter alone. The name, the parts ticked and the options are the same either way, there is one state, and a command from Matter follows the same rules as one from HomeKit.
+- An air conditioner is a Matter room air conditioner: on and off, Cool, Heat where ticked, Auto where Heat is ticked too, the temperature within the remote's range and step, the room temperature and humidity, the speeds in the Sensibo app's order with Auto, and Dry and Fan only as modes. Its switches, air quality, CO2 and room sensors come with it, and the up-down swing is a switch.
+- Elements is one air quality sensor holding all its readings. A Pure is a fan with its air quality, light and Pure Boost, until Homebridge offers Matter's air purifier.
+- A device and its parts are one accessory over Matter, as in HomeKit; each part can be its own accessory instead, per device.
+- The settings page: a Matter section, a "Shown through" choice in each device's Options with what it is shown through now, and a table of how each part is shown over Matter. The devices list marks what is over Matter.
+- The filter's state and the Eve history stay in HomeKit only. With Matter left off, or on a Homebridge without it, nothing changes.
+
 ## 1.0.21
 
 - When the internet is down: a command the device takes on the home network while Sensibo cannot confirm it online is now noted as not confirmed also when Sensibo itself cannot be read (an outage of the home's internet), not only when Sensibo shows the device offline.

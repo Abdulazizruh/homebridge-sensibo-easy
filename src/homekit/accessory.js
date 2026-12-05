@@ -2,6 +2,7 @@ import { airQualityLevel, nameFor, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
 import { fanStop, levelOf, speedOf } from '../fanScale.js';
 import { History } from '../history.js';
+import { tempStep } from '../tempStep.js';
 
 const LABELS = {
   fan: 'Fan', dry: 'Dry', fanMode: 'Fan Only', swingH: 'Swing L-R', light: 'Light Display', humidity: 'Humidity',
@@ -513,13 +514,7 @@ export class SensiboAccessory {
    * remote's half degrees. Never finer than the remote: a half degree it cannot set would only be refused or rounded.
    */
   #tempStep(range) {
-    // A Fahrenheit remote keeps half a degree Celsius, about one degree Fahrenheit: a whole degree Celsius would
-    // jump about two degrees Fahrenheit and skip settings the remote has.
-    if (range.unit !== 'C') {
-      return 0.5;
-    }
-    const own = range.step ?? 1;
-    return Number(this.entry?.tempStep) === 1 && own < 1 ? 1 : own;
+    return tempStep(range, this.entry);
   }
 
   /**

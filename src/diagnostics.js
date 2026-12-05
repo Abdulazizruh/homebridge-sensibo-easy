@@ -14,6 +14,7 @@ export function buildReport({ paths, version, config }) {
     `bridge running: ${bridgeRunning(paths)}`,
     `api key saved: ${Boolean(key)}`,
     `mode: ${config?.mode ?? 'not chosen'}, look: ${config?.look ?? 'ac'}`,
+    `matter on this bridge: ${beat ? beat.matter === true : '?'}, all devices shown through: ${config?.via ?? 'homekit'}`,
     `devices in account: ${Object.keys(readJson(paths.devices)?.pods ?? {}).length}, by HomeKit code alone: ${Object.keys(readJson(paths.homekit)?.pods ?? {}).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
   ];
   const sp = beat?.speed;
@@ -48,6 +49,9 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
     lines.push(`  localLink=${local[d.id] ? `${local[d.id].shape ?? '?'} answering=${beat?.local?.[d.id] ?? '?'}` : 'none'} homekit=${Boolean(pod.homekitSupported)}`);
+    if (entry?.via || entry?.matterGroup === false) {
+      lines.push(`  shownThrough=${entry.via ?? 'as all'} matterPartsInOne=${entry.matterGroup !== false}`);
+    }
     const waiting = beat?.unconfirmed?.[d.id];
     if (waiting) {
       lines.push(`  notConfirmedYet: "${waiting.change}" taken on the home network at ${new Date(waiting.at).toISOString()} while Sensibo could not confirm the device online; Sensibo has not reported it yet`);

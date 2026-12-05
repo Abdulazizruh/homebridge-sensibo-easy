@@ -7,17 +7,38 @@
   "footerDisplay": "Unofficial project, not affiliated with Sensibo. Run this plugin as a child bridge.",
   "schema": {
     "type": "object",
-    "required": ["name"],
+    "required": [
+      "name"
+    ],
     "properties": {
-      "name": { "title": "Name", "type": "string", "default": "Sensibo Easy" },
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "Sensibo Easy"
+      },
       "mode": {
         "title": "How the devices are reached",
         "type": "string",
         "description": "Chosen on the settings page.",
         "oneOf": [
-          { "title": "Through Sensibo's cloud", "enum": ["cloud"] },
-          { "title": "Local first, cloud as a fallback", "enum": ["hybrid"] },
-          { "title": "Local only (trial)", "enum": ["local"] }
+          {
+            "title": "Through Sensibo's cloud",
+            "enum": [
+              "cloud"
+            ]
+          },
+          {
+            "title": "Local first, cloud as a fallback",
+            "enum": [
+              "hybrid"
+            ]
+          },
+          {
+            "title": "Local only (trial)",
+            "enum": [
+              "local"
+            ]
+          }
         ]
       },
       "measure": {
@@ -26,13 +47,48 @@
         "default": false,
         "description": "Commands take turns between the home network and the cloud; each one's time appears in the log."
       },
+      "via": {
+        "title": "Shown through (Matter needs it switched on for this bridge in Homebridge 2)",
+        "type": "string",
+        "default": "homekit",
+        "oneOf": [
+          {
+            "title": "HomeKit",
+            "enum": [
+              "homekit"
+            ]
+          },
+          {
+            "title": "HomeKit and Matter",
+            "enum": [
+              "both"
+            ]
+          },
+          {
+            "title": "Matter alone",
+            "enum": [
+              "matter"
+            ]
+          }
+        ]
+      },
       "look": {
         "title": "How an air conditioner looks",
         "type": "string",
         "default": "ac",
         "oneOf": [
-          { "title": "Air conditioner", "enum": ["ac"] },
-          { "title": "Thermostat", "enum": ["thermostat"] }
+          {
+            "title": "Air conditioner",
+            "enum": [
+              "ac"
+            ]
+          },
+          {
+            "title": "Thermostat",
+            "enum": [
+              "thermostat"
+            ]
+          }
         ]
       },
       "devices": {
@@ -40,22 +96,74 @@
         "type": "array",
         "items": {
           "type": "object",
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "properties": {
-            "id": { "title": "Device ID (filled from the account)", "type": "string", "description": "Stable ID of the device. Do not edit." },
-            "name": { "title": "Name", "type": "string", "description": "Shown in HomeKit exactly as typed." },
-            "enabled": { "title": "Enabled", "type": "boolean", "default": true },
+            "id": {
+              "title": "Device ID (filled from the account)",
+              "type": "string",
+              "description": "Stable ID of the device. Do not edit."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Shown in HomeKit exactly as typed."
+            },
+            "enabled": {
+              "title": "Enabled",
+              "type": "boolean",
+              "default": true
+            },
             "features": {
               "title": "Shown in HomeKit",
               "type": "object",
               "description": "One entry per part of the device (for example fan, swing, dry, light, climateReact). Set on the settings page, where only what the device reports is offered.",
-              "additionalProperties": { "type": "boolean" }
+              "additionalProperties": {
+                "type": "boolean"
+              }
             },
-            "timerMinutes": { "title": "Timer length (minutes)", "type": "integer", "minimum": 1, "maximum": 1440 },
-            "swingOn": { "title": "Swing on means (one of the remote's positions)", "type": "string" },
-            "swingOff": { "title": "Swing off means (one of the remote's positions)", "type": "string" },
-            "tempStep": { "title": "Temperature step: 1 for whole degrees on a remote that takes half degrees", "type": "integer", "enum": [1] },
-            "co2Alert": { "title": "CO2 alert above (ppm)", "type": "integer", "minimum": 400, "maximum": 10000 }
+            "timerMinutes": {
+              "title": "Timer length (minutes)",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            },
+            "swingOn": {
+              "title": "Swing on means (one of the remote's positions)",
+              "type": "string"
+            },
+            "swingOff": {
+              "title": "Swing off means (one of the remote's positions)",
+              "type": "string"
+            },
+            "tempStep": {
+              "title": "Temperature step: 1 for whole degrees on a remote that takes half degrees",
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            },
+            "co2Alert": {
+              "title": "CO2 alert above (ppm)",
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 10000
+            },
+            "via": {
+              "title": "Shown through, for this device (empty: as all devices)",
+              "type": "string",
+              "enum": [
+                "homekit",
+                "both",
+                "matter"
+              ]
+            },
+            "matterGroup": {
+              "title": "Over Matter, hold its parts in one accessory",
+              "type": "boolean",
+              "default": true
+            }
           }
         }
       }
