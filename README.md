@@ -6,10 +6,12 @@
 [![npm beta](https://img.shields.io/npm/v/homebridge-sensibo-easy/beta?label=beta)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![downloads](https://img.shields.io/npm/dt/homebridge-sensibo-easy)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![CI](https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml)
+![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue) ![Matter](https://img.shields.io/badge/Matter-supported-blue)
 
 [العربية](README.ar.md)
 
 Sensibo air conditioners, air purifiers and air quality monitors in Apple Home, set up from one page.
+**HomeKit and Matter:** the same devices can also be shown over Matter (Homebridge 2) for Google Home, Alexa, SmartThings and others, next to HomeKit or instead of it. See [Matter](#matter-optional).
 Link your Sensibo account once (API key, or email and password); the plugin brings every device, its name and what it can do, and you tick what you want to see for each one.
 
 Three ways to link:

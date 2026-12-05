@@ -3,7 +3,7 @@
   "pluginType": "platform",
   "singular": true,
   "customUi": true,
-  "headerDisplay": "Sensibo devices in Apple Home. Use the form above to paste your API key once and bring your devices.",
+  "headerDisplay": "Sensibo devices in Apple Home, and over Matter for other systems (HomeKit, Matter, or both). Use the form above to paste your API key once and bring your devices.",
   "footerDisplay": "Unofficial project, not affiliated with Sensibo. Run this plugin as a child bridge.",
   "schema": {
     "type": "object",

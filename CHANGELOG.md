@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- The plugin's description, shown in the Homebridge plugin search and on npm, and the top of the README now say that Matter is supported next to HomeKit.
+
 ## 1.1.0
 
 - Matter, next to HomeKit (Homebridge 2, where Matter is switched on for this plugin's bridge). Chosen for all devices or for each: HomeKit as always, HomeKit and Matter, or Matter alone. The name, the parts ticked and the options are the same either way, there is one state, and a command from Matter follows the same rules as one from HomeKit.
