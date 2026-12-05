@@ -513,7 +513,12 @@ export class SensiboAccessory {
    * remote's half degrees. Never finer than the remote: a half degree it cannot set would only be refused or rounded.
    */
   #tempStep(range) {
-    const own = range.unit === 'C' ? range.step ?? 1 : 0.5;
+    // A Fahrenheit remote keeps half a degree Celsius, about one degree Fahrenheit: a whole degree Celsius would
+    // jump about two degrees Fahrenheit and skip settings the remote has.
+    if (range.unit !== 'C') {
+      return 0.5;
+    }
+    const own = range.step ?? 1;
     return Number(this.entry?.tempStep) === 1 && own < 1 ? 1 : own;
   }
 

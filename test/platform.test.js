@@ -500,4 +500,6 @@ test('whole degrees can be chosen on a remote that takes half degrees, never hal
   assert.equal(await step([{ id: 'AIR00001' }]), 0.5, 'the remote\'s own half degree by default');
   assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }]), 1, 'whole degrees when chosen');
   assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }], pods.air()), 1, 'a whole-degree remote stays whole');
+  const f = { ...base, remoteCapabilities: { modes: { ...modes, cool: { ...modes.cool, temperatures: { F: { values: Array.from({ length: 26 }, (_, i) => 61 + i) } } } } } };
+  assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }], f), 0.5, 'a Fahrenheit remote keeps about one degree Fahrenheit');
 });

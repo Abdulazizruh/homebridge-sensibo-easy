@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.20
+
+- Temperature step: a remote that works in Fahrenheit keeps half a degree Celsius, about one degree Fahrenheit, whatever was chosen, and its page says so. A whole degree Celsius there would jump about two degrees Fahrenheit and skip settings the remote has.
+
 ## 1.0.19
 
 - Device page: "Temperature step in Apple Home". On a remote that takes half degrees, whole degrees can be chosen instead, so the dial moves a degree at a time; the remote's own half degree stays the default. On a remote that takes whole degrees only, the page says so and offers nothing finer, since the AC cannot set half a degree.
