@@ -177,7 +177,7 @@
       added: 'In HomeKit', notAdded: 'Not added', offline: 'Offline', sensors: 'room sensor(s)',
       add: 'Add', options: 'Options', rename: 'Rename', remove: 'Remove', removeSure: 'Press again to remove', done: 'Done',
       capTitle: 'What this AC\'s remote offers (from Sensibo)', capNote: 'Read from Sensibo for your AC\'s brand and remote; the plugin follows it in every mode.', capMode: 'Mode', capTemp: 'Temperature', capFan: 'Fan speeds', capNoTemp: 'no temperature', capStep: 'steps of {s}', capSwing: 'Swing positions',
-      swTitle: 'Swing in Apple Home', swNote: 'Apple Home has swing on and off only: choose which of this remote\'s positions each one means.', swOn: 'When swing is on', swOff: 'When swing is off',
+      swTitle: 'Swing in Apple Home', swNote: 'Apple Home has swing on and off only: choose which of this remote\'s positions each one means.', swFixed: 'This remote has two positions only, so nothing to choose: on is {on}, off is {off}.', swOn: 'When swing is on', swOff: 'When swing is off',
       syncHint: 'This AC\'s remote toggles its power with one button, so the state shown can drift from the unit. Ticking Sync gives you a press that corrects it.',
       md_cool: 'Cool', md_heat: 'Heat', md_auto: 'Auto', md_dry: 'Dry', md_fan: 'Fan',
       sw_stopped: 'Stopped', sw_rangeFull: 'Full range', sw_rangeTop: 'Upper range', sw_rangeMiddle: 'Middle range', sw_rangeBottom: 'Lower range', sw_fixedTop: 'Top', sw_fixedMiddleTop: 'Upper middle', sw_fixedMiddle: 'Middle', sw_fixedMiddleBottom: 'Lower middle', sw_fixedBottom: 'Bottom', sw_horizontal: 'Horizontal', sw_both: 'Both ways',
@@ -233,7 +233,7 @@
       added: 'في HomeKit', notAdded: 'غير مضاف', offline: 'غير متصل', sensors: 'حساس غرفة',
       add: 'إضافة', options: 'خيارات', rename: 'تسمية', remove: 'إزالة', removeSure: 'اضغط مرة أخرى للإزالة', done: 'تم',
       capTitle: 'ما يدعمه ريموت مكيفك (من سينسبو)', capNote: 'تُقرأ من سينسبو حسب ماركة مكيفك وريموته، والإضافة تتبعها في كل وضع.', capMode: 'الوضع', capTemp: 'الحرارة', capFan: 'سرعات المروحة', capNoTemp: 'بلا حرارة', capStep: 'بخطوة {s}', capSwing: 'مواضع التأرجح',
-      swTitle: 'التأرجح في تطبيق المنزل', swNote: 'تطبيق المنزل فيه تشغيل وإيقاف للتأرجح فقط: اختر أي موضع من مواضع هذا الريموت يعنيه كل منهما.', swOn: 'عند تشغيل التأرجح', swOff: 'عند إيقاف التأرجح',
+      swTitle: 'التأرجح في تطبيق المنزل', swNote: 'تطبيق المنزل فيه تشغيل وإيقاف للتأرجح فقط: اختر أي موضع من مواضع هذا الريموت يعنيه كل منهما.', swFixed: 'هذا الريموت فيه موضعان فقط، فلا يوجد ما تختاره: التشغيل يعني {on}، والإيقاف يعني {off}.', swOn: 'عند تشغيل التأرجح', swOff: 'عند إيقاف التأرجح',
       syncHint: 'ريموت هذا المكيف يشغّل ويطفئ بزر واحد، فقد تختلف الحالة الظاهرة عن المكيف. فعّل Sync ليظهر لك زر يصححها.',
       md_cool: 'تبريد', md_heat: 'تدفئة', md_auto: 'تلقائي', md_dry: 'تجفيف', md_fan: 'مروحة',
       sw_stopped: 'متوقف', sw_rangeFull: 'كامل المدى', sw_rangeTop: 'المدى العلوي', sw_rangeMiddle: 'المدى الأوسط', sw_rangeBottom: 'المدى السفلي', sw_fixedTop: 'أعلى', sw_fixedMiddleTop: 'وسط علوي', sw_fixedMiddle: 'وسط', sw_fixedMiddleBottom: 'وسط سفلي', sw_fixedBottom: 'أسفل', sw_horizontal: 'أفقي', sw_both: 'بالاتجاهين',
@@ -493,7 +493,10 @@
     const swing = swingShown && c.swing.length > 2
       ? `<div class="se-sect">${t('swTitle')}</div><div class="se-muted">${t('swNote')}</div>
         <div class="se-row mt-1"><span class="se-muted" style="flex:1">${t('swOn')}</span>${sel('se-o-swon', o.swingOn ?? defOn, c.swing.filter((v) => v !== 'stopped'))}</div>
-        <div class="se-row mt-1"><span class="se-muted" style="flex:1">${t('swOff')}</span>${sel('se-o-swoff', o.swingOff ?? defOff, c.swing)}</div>` : '';
+        <div class="se-row mt-1"><span class="se-muted" style="flex:1">${t('swOff')}</span>${sel('se-o-swoff', o.swingOff ?? defOff, c.swing)}</div>`
+      : swingShown && c.swing.length
+        // A remote with two positions leaves nothing to choose: the page says what on and off are, for every AC alike.
+        ? `<div class="se-sect">${t('swTitle')}</div><div class="se-muted">${t('swFixed').replace('{on}', esc(swingName(defOn))).replace('{off}', esc(swingName(defOff)))}</div>` : '';
     const sync = c.toggle && !tick(d, o.features, d.parts.find((p) => p.key === 'sync') ?? { key: 'sync', default: false })
       ? `<div class="se-pill se-warn mt-2" style="white-space:normal;border-radius:8px;display:block;padding:8px 10px">${t('syncHint')}</div>` : '';
     // Speeds written as the Sensibo app writes them: Quiet, Low, Medium high …

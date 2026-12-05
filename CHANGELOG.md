@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.19
+
+- Device page: "Swing in Apple Home" shows on every AC with swing. Where the remote has two positions only, it says what on and off are instead of offering a choice; the choice of positions shows where the remote has more (Hall General's has Horizontal and Both ways too).
+
 ## 1.0.18
 
 - A part that a mode does not have on this remote is not sent at all: some remotes offer no fan speed in Dry, and a slider moved there sent one that Sensibo refused. Now nothing goes, the log says why, and the slider goes back to what is true. Seen in real reports from Fujitsu remotes.
