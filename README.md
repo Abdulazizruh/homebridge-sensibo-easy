@@ -6,7 +6,7 @@
 [![npm beta](https://img.shields.io/npm/v/homebridge-sensibo-easy/beta?label=beta)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![downloads](https://img.shields.io/npm/dt/homebridge-sensibo-easy)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![CI](https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml)
-[![Matter](https://img.shields.io/badge/Matter-optional%2C%20beside%20HomeKit-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional) [![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app)
+[![Matter](https://img.shields.io/badge/Matter-supported%2C%20alone%20or%20beside%20HomeKit-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional) [![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app)
 
 [العربية](README.ar.md)
 
