@@ -517,6 +517,15 @@ test('if Sensibo still reports something else a while after the device is back, 
   await link2.setAc({ targetTemperature: 24, temperatureUnit: 'C' });
   link2.apply({ ...base, acState: { ...base.acState, targetTemperature: 75, temperatureUnit: 'F' }, connectionStatus: { isAlive: true } });
   assert.equal(link2.unconfirmed, null);
+  // Half a degree away is not the same setting on a remote that takes half degrees.
+  const link3 = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid', confirmMs: 60_000 });
+  link3.apply({ ...base, connectionStatus: { isAlive: false } });
+  link3.setLocal(local);
+  await link3.setAc({ targetTemperature: 24, temperatureUnit: 'C' });
+  link3.apply({ ...base, acState: { ...base.acState, targetTemperature: 23.5 }, connectionStatus: { isAlive: true } });
+  assert.ok(link3.unconfirmed, '23.5° is not 24°');
+  link3.apply({ ...base, acState: { ...base.acState, targetTemperature: 76, temperatureUnit: 'F' }, connectionStatus: { isAlive: true } });
+  assert.ok(link3.unconfirmed, '76 °F is not 24 °C');
 });
 
 test('a change sent normally after the device is back replaces the one still waiting for Sensibo', async () => {

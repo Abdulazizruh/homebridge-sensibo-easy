@@ -208,7 +208,7 @@
       mvNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', mvNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: changed from one side, it changes on the other.',
       mvNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked, so its room, scenes and automations are set again. What Matter has no place for (the filter, Eve history) is not shown.',
       mtDev: 'Shown through', mtNow: 'Now', mtAsAll: 'As all devices ({v})', mtGroup: 'Over Matter, hold its parts in one accessory', mtGroupNote: 'Ticked, the device and its parts are one accessory over Matter, as in HomeKit. Unticked, each part is its own accessory, with its own room. Changing this adds the device again over Matter, so its room is set once more. HomeKit is not affected.',
-      mtPart: 'Part', mtOver: 'Over Matter', mtYes: '✓ Over Matter', mtIn: '✓ Inside the device', mtNo: 'HomeKit only', mtSwitch: 'as a switch', mtAutoHeat: 'Matter\'s Auto needs Heat ticked too.',
+      mtPart: 'Part', mtOver: 'Over Matter', mtYes: '✓ Over Matter', mtIn: '✓ Inside the device', mtNo: 'HomeKit only', mtAgainT: 'Over Matter, this adds the device again', mtAgain: 'A part shown over Matter is being added or removed, so the other app (Google Home, Alexa, Apple Home through Matter) will see a new accessory: set its room, scenes and automations there once more. HomeKit is not affected.', mtSwitch: 'as a switch', mtAutoHeat: 'Matter\'s Auto needs Heat ticked too.',
       mtMain_ac: 'The air conditioner itself', mtMainNote_ac: 'On and off, cooling, the temperature within the remote\'s range and step, and the room temperature.', mtMain_purifier: 'The purifier itself', mtMainNote_purifier: 'Shown as a fan: on and off, with its speeds.', mtMain_monitor: 'The air sensor', mtMainNote_monitor: 'One air quality sensor holding its readings.',
       mtTableNote: 'The name, the parts and the options are the same either way; a part unticked above is gone from both.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner', look_thermostat: 'Thermostat',
@@ -275,7 +275,7 @@
       mvNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', mvNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
       mvNote_matter: 'يخرج كل جهاز من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود جهازًا جديدًا بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وما لا يجد له Matter مكانًا (الفلتر، سجل Eve) يبقى دون عرض.',
       mtDev: 'يُعرض عبر', mtNow: 'الآن', mtAsAll: 'كما في كل الأجهزة ({v})', mtGroup: 'عبر Matter، اجمع أجزاءه في ملحق واحد', mtGroupNote: 'عند التفعيل يكون الجهاز وأجزاؤه ملحقًا واحدًا عبر Matter كما في HomeKit. عند الإلغاء يكون كل جزء ملحقًا مستقلًا له غرفته. تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',
-      mtPart: 'الجزء', mtOver: 'عبر Matter', mtYes: '✓ عبر Matter', mtIn: '✓ داخل الجهاز', mtNo: 'HomeKit فقط', mtSwitch: 'مفتاحًا', mtAutoHeat: 'الوضع التلقائي في Matter يحتاج تفعيل التدفئة أيضًا.',
+      mtPart: 'الجزء', mtOver: 'عبر Matter', mtYes: '✓ عبر Matter', mtIn: '✓ داخل الجهاز', mtNo: 'HomeKit فقط', mtAgainT: 'عبر Matter، هذا يضيف الجهاز من جديد', mtAgain: 'أنت تضيف أو تزيل جزءًا معروضًا عبر Matter، فسيرى التطبيق الآخر (Google Home أو Alexa أو تطبيق المنزل عبر Matter) ملحقًا جديدًا: اضبط غرفته ومشاهده وأتمتته هناك مرة أخرى. ويبقى HomeKit دون تأثر.', mtSwitch: 'مفتاحًا', mtAutoHeat: 'الوضع التلقائي في Matter يحتاج تفعيل التدفئة أيضًا.',
       mtMain_ac: 'المكيف نفسه', mtMainNote_ac: 'تشغيل وإيقاف، تبريد، الحرارة بحدود الريموت وخطوته، وحرارة الغرفة.', mtMain_purifier: 'المنقّي نفسه', mtMainNote_purifier: 'يُعرض مروحة: تشغيل وإيقاف مع سرعاته.', mtMain_monitor: 'حساس الهواء', mtMainNote_monitor: 'حساس جودة هواء واحد يحمل قراءاته.',
       mtTableNote: 'الاسم والأجزاء والخيارات نفسها في الطريقتين، وما تلغيه في الأعلى يختفي من الاثنين.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف', look_thermostat: 'ثرموستات',
@@ -511,7 +511,7 @@
       ${remoteBlock(d)}
       ${sensiboBlock(d)}
       ${localBlock(d)}
-      ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
+      ${o.confirm ? `<div class="se-confirm">${matterAgain(d) ? `<div class="se-way mb-2"><strong>${t('mtAgainT')}</strong><div>${t('mtAgain')}</div></div>` : ''}<strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
       ${o.adding ? '' : `<div class="se-rm"><div class="se-muted mb-1"><span dir="ltr">${esc(d.model)}</span>${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div><button class="btn btn-sm btn-outline-danger" data-act="remove">✕ ${t(removing === d.id ? 'removeSure' : 'removeTitle')}</button></div>`}
     </div>`;
@@ -521,6 +521,18 @@
   /** How each part of a device is shown over Matter: inside the device, as a part of its own, or in HomeKit only. */
   const MT_INSIDE = { ac: ['heat', 'auto', 'fan', 'humidity'], purifier: ['fan'], monitor: ['temperature', 'humidity', 'airQuality', 'co2'] };
   const MT_HOMEKIT = ['filter', 'history'];
+  /**
+   * Whether saving would add the device again over Matter: a part shown there was ticked or unticked, or its
+   * grouping changed. The other app then sees a new accessory, so the owner is told before saving.
+   */
+  function matterAgain(d) {
+    const e = entryOf(d.id);
+    if (!status.matter || open.adding || !e || viaOf(e) === 'homekit') { return false; }
+    const next = ['homekit', 'both', 'matter'].includes(open.via) ? open.via : viaAll();
+    if (next === 'homekit') { return false; }
+    const over = (features) => d.parts.filter((p) => !MT_HOMEKIT.includes(p.key) && tick(d, features, p)).map((p) => p.key).join(',');
+    return over(e.features ?? {}) !== over(open.features) || (e.matterGroup !== false) !== (open.matterGroup !== false);
+  }
   function matterBlock(d) {
     if (!status.matter) { return ''; }
     const o = open;

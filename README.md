@@ -168,6 +168,8 @@ There is one device and one state: the name, the parts you ticked and the option
 
 A device and its parts are one accessory over Matter, as in HomeKit; in its Options it can be set to show each part as its own accessory. A device shown both ways and linked to Apple Home both ways appears there twice. **Matter alone** takes the device out of HomeKit: in Apple Home it comes back as a new accessory, so its room, scenes and automations are set again, and the HomeKit-only parts are not shown. For Apple Home, HomeKit remains the fuller way; Matter is there for the other systems, or next to it.
 
+Ticking or unticking a part that is shown over Matter adds the device again there (the other app sees a new accessory, so its room and automations are set once more); the settings page says so before you save. HomeKit is not affected by this.
+
 Homebridge's Matter support is new and is not certified; some apps warn about that when linking. How each app draws an air conditioner differs, and this was built against Homebridge's own Matter server: tell us what you see in yours.
 
 ## Running beside another Sensibo plugin

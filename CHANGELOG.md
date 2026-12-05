@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3
+
+- Matter: before saving a change that adds the device again over Matter (a part shown there ticked or unticked, or its grouping changed), the settings page says that the other app will see a new accessory and that HomeKit is not affected.
+- After an outage: a temperature is compared with Sensibo's report in the unit Sensibo reports, exactly. A report of 23.5° no longer counts as the 24° that was asked.
+
 ## 1.1.2
 
 - Matter: stopping or restarting the bridge can no longer remove what Matter holds (a clean-up could run a moment after a stop), so rooms and scenes set in the other app stay.

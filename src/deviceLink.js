@@ -533,8 +533,13 @@ const LOG_WORDS = { fanLevel: 'fan', swing: 'swing', horizontalSwing: 'left-righ
 /** Whether Sensibo's report holds what was asked for one part. */
 function sameAs(key, wanted, ac) {
   if (key === 'targetTemperature') {
-    const c = targetC(ac);
-    return c !== null && Math.abs(c - Number(wanted)) <= 0.6;
+    // Compared in the unit Sensibo reports, as the device rounds it: a Fahrenheit remote holds whole degrees
+    // Fahrenheit, a Celsius one its own steps, so 23.5° is never taken for 24°.
+    const t = Number(ac?.targetTemperature);
+    if (!Number.isFinite(t)) {
+      return false;
+    }
+    return ac.temperatureUnit === 'F' ? Math.round((Number(wanted) * 9) / 5 + 32) === Math.round(t) : Math.abs(t - Number(wanted)) < 0.05;
   }
   if (key === 'on') {
     return Boolean(ac?.on) === Boolean(wanted);
