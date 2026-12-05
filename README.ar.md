@@ -6,7 +6,7 @@
 
 [English](README.md)
 
-[![HomeKit](https://img.shields.io/badge/HomeKit-supported-brightgreen?logo=apple&logoColor=white)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app) [![Matter](https://img.shields.io/badge/Matter-supported-brightgreen?logo=matter&logoColor=white)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional)
+[![Matter](https://img.shields.io/badge/Matter-optional%2C%20beside%20HomeKit-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional) [![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app)
 
 مكيفات سينسبو ومنقيات الهواء وحساسات جودة الهواء في تطبيق المنزل من Apple، والإعداد كله من صفحة واحدة.
 **HomeKit و Matter:** تُعرض الأجهزة نفسها عبر Matter أيضًا (Homebridge 2) لـ Google Home و Alexa و SmartThings وغيرها، بجانب HomeKit أو بدلًا منه. انظر [Matter](#matter-اختياري).
