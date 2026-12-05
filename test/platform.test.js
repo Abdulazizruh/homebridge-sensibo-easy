@@ -466,3 +466,20 @@ test('a part turned off is taken away before Homebridge shows the saved accessor
   assert.ok(again.log.lines.some(([, m]) => /Asking the Home app to read every accessory again \(parts turned off were taken away at start\)/.test(m)));
   again.stop();
 });
+
+test('a part a mode lacks on this remote (no fan speed in Dry) is not sent, and the slider goes back', async () => {
+  const base = pods.air();
+  const modes = base.remoteCapabilities.modes;
+  const pod = { ...base, acState: { ...base.acState, on: true, mode: 'dry', fanLevel: 'low' },
+    remoteCapabilities: { modes: { ...modes, dry: { ...modes.dry, fanLevels: [] } } } };
+  const t = await boot([pod]);
+  const n = t.cloud.calls.length;
+  await t.set('AIR00001', 'fan', t.C.RotationSpeed, 75);
+  assert.equal(t.cloud.calls.length, n, 'nothing sent');
+  assert.ok(t.log.lines.some(([, m]) => /dry takes no fan speed on this remote; nothing was sent/.test(m)));
+  assert.equal(t.platform.devices.get('AIR00001').link.busy, 0);
+  // The next command still goes.
+  await t.set('AIR00001', 'fan', t.C.SwingMode, 1);
+  assert.equal(t.cloud.list[0].acState.swing, 'rangeFull');
+  t.stop();
+});

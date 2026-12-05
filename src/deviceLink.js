@@ -245,8 +245,35 @@ export class DeviceLink extends EventEmitter {
           throw new Error(`Sensibo's cloud cannot reach the device (it shows as offline there)${localWhy ? `, and ${localWhy}` : ''}`);
         }
         this.lastRoute = 'cloud';
-        const keys = Object.keys(p.patch).filter((k) => k !== 'temperatureUnit');
         const full = cleanState(p.wanted, this.pod);
+        // A part this mode does not have on this remote (no fan speed in Dry on some, say) is not sent at all:
+        // Sensibo would refuse it, and the slider goes back to what is true.
+        const modeCaps = this.pod?.remoteCapabilities?.modes?.[full.mode];
+        const LIST = { fanLevel: 'fanLevels', swing: 'swing', horizontalSwing: 'horizontalSwing', light: 'light' };
+        const keys = Object.keys(p.patch).filter((k) => {
+          if (k === 'temperatureUnit') {
+            return false;
+          }
+          if (modeCaps && LIST[k] && !(modeCaps[LIST[k]] ?? []).length && Object.keys(p.patch).every((x) => ALONE.includes(x) || x === 'temperatureUnit')) {
+            this.log.info(`[${this.name ?? this.id}] ${full.mode} takes no ${k === 'fanLevel' ? 'fan speed' : k === 'light' ? 'light setting' : 'swing'} on this remote; nothing was sent.`);
+            return false;
+          }
+          return true;
+        });
+        if (!keys.length) {
+          this.lastRoute = null;
+          if (newest()) {
+            this.holdUntil = 0;
+            this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
+          }
+          p.waiters.forEach((w) => w.resolve());
+          if (turn) {
+            speed.busy = false;
+          }
+          this.busy -= 1;
+          this.emit('change');
+          return;
+        }
         let result;
         try {
           if (keys.length && keys.every((k) => ALONE.includes(k))) {

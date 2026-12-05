@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.18
+
+- A part that a mode does not have on this remote is not sent at all: some remotes offer no fan speed in Dry, and a slider moved there sent one that Sensibo refused. Now nothing goes, the log says why, and the slider goes back to what is true. Seen in real reports from Fujitsu remotes.
+- The toggling-remote check reads the field Sensibo really sends (`remote.toggle`), confirmed from a real report.
+
 ## 1.0.17
 
 - Each AC follows its own brand's remote, mode by mode, as Sensibo keeps it:
