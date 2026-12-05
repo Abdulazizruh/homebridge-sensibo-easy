@@ -2,6 +2,7 @@
 
 ## 1.0.16
 
+- Fan sliders move in equal stops, as in the Samsung plugin: dragging jumps from step to step, the number shown is the one it will land on, and the numbers in between (15, 16 …) no longer show. Medium stays in the middle: on a unit with Quiet, Low, Medium and High the stops are 17, 33, 50, then any stop above Medium is High and the slider settles on 100. A value that is not on a stop (Siri, an automation) goes to the step at or above it.
 - When Sensibo's cloud stops reaching a device that the home network still reaches, the log says so once, and once again when it is back. Until now the parts that need the cloud (feels-like, fan speed, air quality) turned to No Response in the Home app with nothing in the log to say why; power, mode and temperature kept working on the home network.
 - The README says where to report a problem: an issue on GitHub with the Homebridge and Node.js versions and the settings page's diagnostics report.
 

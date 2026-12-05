@@ -1,6 +1,6 @@
 import { airQualityLevel, nameFor, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
-import { levelOf, speedOf } from '../fanScale.js';
+import { fanStop, levelOf, speedOf } from '../fanScale.js';
 import { History } from '../history.js';
 
 const LABELS = {
@@ -397,6 +397,8 @@ export class SensiboAccessory {
     const steps = caps.fanSteps;
     if (shown('fan') && steps.length) {
       const toSpeed = (level) => speedOf(steps, level);
+      // Equal stops, as in the Samsung plugin: the slider jumps from step to step and shows only those numbers.
+      svc.getCharacteristic(C.RotationSpeed).setProps({ minValue: 0, maxValue: 100, minStep: fanStop(steps) });
       this.#bind(svc, C.RotationSpeed, () => toSpeed(this.link.ac.fanLevel), async (v) => {
         this.speedAt = Date.now();
         if (v <= 0) {
@@ -414,7 +416,7 @@ export class SensiboAccessory {
           this.#snap();
           return null;
         }
-        // The nearest step (Medium in the middle of the slider); 0 % is Auto where the unit has it.
+        // The step at or above the stop (Medium in the middle of the slider); 0 % is Auto where the unit has it.
         const level = levelOf(steps, v, caps.fanAuto);
         // The slider settles on the step really chosen, once the finger has let go, on every tile at once.
         this.#snap();

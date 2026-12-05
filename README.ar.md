@@ -54,7 +54,7 @@
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-room.jpg" width="240" alt="غرفة في تطبيق المنزل: مربع المكيف وشريط المروحة وجودة الهواء وثاني أكسيد الكربون">
 
-**داخل مربع المكيف.** سرعة المروحة وحالة الفلتر وعمره والرطوبة في صفحة واحدة.
+**داخل مربع المكيف.** سرعة المروحة وحالة الفلتر وعمره والرطوبة في صفحة واحدة. وشريط المروحة يقفز من سرعة إلى سرعة، وMedium في منتصفه.
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-ac.jpg" width="240" alt="صفحة المكيف: سرعة المروحة وحالة الفلتر وعمره والرطوبة">
 

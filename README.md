@@ -57,7 +57,7 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-room.jpg" width="240" alt="A room in the Home app: the air conditioner tile, its fan strip, air quality and CO2">
 
-**Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page.
+**Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page. The fan slider jumps from step to step, with Medium in the middle.
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-ac.jpg" width="240" alt="The air conditioner's page: fan speed, filter condition and life, humidity">
 

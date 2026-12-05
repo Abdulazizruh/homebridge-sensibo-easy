@@ -279,18 +279,28 @@ test('a saved name that is only the room\'s name is the old default: the device 
   mine.stop();
 });
 
-test('the fan scale puts Medium in the middle, and a slider value lands on the nearest step', async () => {
-  const { fanPoints, levelOf, speedOf } = await import('../src/fanScale.js');
-  assert.deepEqual(fanPoints(['quiet', 'low', 'medium', 'high']), [25 / 1.5, 100 / 3, 50, 100].map(Math.round));
-  assert.deepEqual(fanPoints(['low', 'medium', 'high']), [25, 50, 100]);
-  assert.deepEqual(fanPoints(['low', 'medium_low', 'medium', 'medium_high', 'high', 'strong']), [17, 33, 50, 67, 83, 100]);
-  assert.deepEqual(fanPoints(['low', 'high']), [50, 100]);
+test('the fan scale puts Medium in the middle, the slider moves in equal stops, and a stop between two steps is the stronger one', async () => {
+  const { fanPoints, fanStop, levelOf, speedOf } = await import('../src/fanScale.js');
+  const r = (list) => list.map((v) => Math.round(v * 100) / 100);
+  assert.deepEqual(r(fanPoints(['quiet', 'low', 'medium', 'high'])), [16.67, 33.33, 50, 100]);
+  assert.equal(Math.round(fanStop(['quiet', 'low', 'medium', 'high']) * 100) / 100, 16.67);
+  assert.deepEqual(r(fanPoints(['low', 'medium', 'high'])), [25, 50, 100]);
+  assert.equal(fanStop(['low', 'medium', 'high']), 25);
+  assert.deepEqual(r(fanPoints(['low', 'medium_low', 'medium', 'medium_high', 'high', 'strong'])), [16.67, 33.33, 50, 66.67, 83.33, 100]);
+  assert.deepEqual(r(fanPoints(['low', 'high'])), [50, 100]);
+  // Every step sits on a stop, so the slider shows only real steps' numbers.
+  for (const steps of [['quiet', 'low', 'medium', 'high'], ['low', 'medium', 'high'], ['low', 'medium', 'high', 'strong', 'turbo', 'max'], ['low', 'high']]) {
+    const stop = fanStop(steps);
+    fanPoints(steps).forEach((p) => assert.ok(Math.abs(p / stop - Math.round(p / stop)) < 1e-9, `${steps}: ${p} on a stop of ${stop}`));
+  }
   const air = ['quiet', 'low', 'medium', 'high'];
-  assert.equal(levelOf(air, 30, true), 'low');
+  assert.equal(levelOf(air, 100 / 3, true), 'low');
   assert.equal(levelOf(air, 50, true), 'medium');
-  assert.equal(levelOf(air, 10, true), 'quiet');
-  assert.equal(levelOf(air, 80, true), 'high');
+  assert.equal(levelOf(air, 50 / 3, true), 'quiet');
+  assert.equal(levelOf(air, 200 / 3, true), 'high', 'any stop above Medium is the next speed up');
+  assert.equal(levelOf(air, 250 / 3, true), 'high');
   assert.equal(levelOf(air, 0, true), 'auto');
+  assert.equal(levelOf(air, 30, true), 'low', 'a value off the stops (Siri, an automation) goes to the step at or above it');
   assert.equal(speedOf(air, 'auto'), 0);
 });
 
@@ -318,8 +328,11 @@ test('the fan sliders: 0 % is Auto and keeps the AC on, a tap switches on with i
   // From Auto, a move of the strip's slider comes with Manual: the slider's speed wins, not the last one.
   await Promise.all([t.set('AIR00001', 'fan', t.C.TargetFanState, 0), t.set('AIR00001', 'fan', t.C.RotationSpeed, 30)]);
   assert.equal(t.cloud.list[0].acState.fanLevel, 'low');
-  assert.equal(await t.get('AIR00001', 'main', t.C.RotationSpeed), 33, 'both sliders show the same step');
-  assert.equal(await t.get('AIR00001', 'fan', t.C.RotationSpeed), 33);
+  assert.equal(Math.round(await t.get('AIR00001', 'main', t.C.RotationSpeed)), 33, 'both sliders show the same step');
+  assert.equal(Math.round(await t.get('AIR00001', 'fan', t.C.RotationSpeed)), 33);
+  for (const sub of ['main', 'fan']) {
+    assert.equal(Math.round(t.svc('AIR00001', sub).getCharacteristic(t.C.RotationSpeed).props.minStep * 100) / 100, 16.67, 'the slider moves in equal stops');
+  }
   // A real "off" later is off.
   await new Promise((r) => setTimeout(r, 3100));
   await t.set('AIR00001', 'main', t.C.Active, 0);
