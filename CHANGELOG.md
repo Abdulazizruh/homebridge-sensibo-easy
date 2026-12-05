@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.21
+
+- When the internet is down: a command the device takes on the home network while Sensibo cannot confirm it online is now noted as not confirmed also when Sensibo itself cannot be read (an outage of the home's internet), not only when Sensibo shows the device offline.
+- Such a change is kept, newest values only, until Sensibo reports it. Once the device is back the log says when Sensibo reports it, or warns with both values if Sensibo still reports something else two minutes later. The Home app keeps showing what the device itself reports, and an old report never steps it back. The diagnostics report lists a change still waiting.
+- Speed test: each way is shown on its own, so a way that never gets a command done shows "0 of 7, no successful time" instead of "no results yet". What was not done is counted by reason: refused when sent, not confirmed by Sensibo in time, failed at Sensibo, or left out because another change arrived at the same moment. A command whose turn's way refused it no longer gives a time to the other way.
+- Tests for two commands in a row during an outage, a change from the remote while a Home app command travels, and accessories keeping their identity after an upgrade.
+
 ## 1.0.20
 
 - Temperature step: a remote that works in Fahrenheit keeps half a degree Celsius, about one degree Fahrenheit, whatever was chosen, and its page says so. A whole degree Celsius there would jump about two degrees Fahrenheit and skip settings the remote has.

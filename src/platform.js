@@ -480,6 +480,7 @@ export class SensiboEasyPlatform {
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
         routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])),
         speed: this.speed?.report() ?? null, liveOptions: true,
+        unconfirmed: Object.fromEntries([...this.devices].filter(([, d]) => d.link.unconfirmed).map(([id, d]) => [id, d.link.unconfirmedView])),
         // A short state per device for the settings page's list: on or off, mode, set and room temperature.
         states: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => {
           const ac = d.link.ac;

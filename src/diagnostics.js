@@ -17,8 +17,11 @@ export function buildReport({ paths, version, config }) {
     `devices in account: ${Object.keys(readJson(paths.devices)?.pods ?? {}).length}, by HomeKit code alone: ${Object.keys(readJson(paths.homekit)?.pods ?? {}).length}, added: ${(config?.devices ?? []).filter((d) => d.enabled !== false).length}`,
   ];
   const sp = beat?.speed;
-  if (sp && (sp.local.n || sp.cloud.n)) {
-    const one = (r) => (r.n ? `${r.median.toFixed(1)} s (${r.n} of ${r.tries ?? r.n} done)` : 'none yet');
+  if (sp && (sp.local.tries || sp.cloud.tries || sp.local.n || sp.cloud.n)) {
+    const one = (r) => {
+      const why = [r.refused && `refused ${r.refused}`, r.timedOut && `not confirmed in time ${r.timedOut}`, r.failedAt && `failed at Sensibo ${r.failedAt}`, r.excluded && `left out ${r.excluded}`].filter(Boolean);
+      return `${r.n ? `${r.median.toFixed(1)} s` : 'no successful time'} (${r.n} of ${r.tries ?? r.n} done${why.length ? `; ${why.join(', ')}` : ''})`;
+    };
     lines.push(`speed test (middle value until Sensibo recorded it): home network ${one(sp.local)}, cloud ${one(sp.cloud)}`);
   }
   lines.push('');
@@ -45,6 +48,10 @@ export function buildReport({ paths, version, config }) {
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);
     lines.push(`  localLink=${local[d.id] ? `${local[d.id].shape ?? '?'} answering=${beat?.local?.[d.id] ?? '?'}` : 'none'} homekit=${Boolean(pod.homekitSupported)}`);
+    const waiting = beat?.unconfirmed?.[d.id];
+    if (waiting) {
+      lines.push(`  notConfirmedYet: "${waiting.change}" taken on the home network at ${new Date(waiting.at).toISOString()} while Sensibo could not confirm the device online; Sensibo has not reported it yet`);
+    }
     if (beat?.drops?.[d.id]) {
       lines.push(`  homeNetworkDropsSinceStart=${beat.drops[d.id]}`);
     }

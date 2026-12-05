@@ -201,7 +201,8 @@
       p_pureBoost: 'Pure Boost', p_temperature: 'Temperature', p_feelsLike: 'Feels-like temperature', p_roomTemp: 'Room sensor temperature',
       aqPill: 'Air', aq_1: 'excellent', aq_2: 'good', aq_3: 'fair', aq_4: 'inferior', aq_5: 'poor',
       fan_quiet: 'quiet', fan_low: 'low', fan_medium_low: 'medium-low', fan_medium: 'medium', fan_medium_high: 'medium-high', fan_high: 'high', fan_strong: 'strong', fan_auto: 'auto',
-      speedSoFar: 'Results so far ({n} each): home network {a} s, {ad} · cloud {b} s, {bd}', speedDone: '{x} of {y} done', speedNone: 'No results yet: send a few commands from the Home app.',
+      speedSoFar: 'Results so far: home network {a} · cloud {b}', speedSecs: '{v} s', speedNoTime: 'no successful time', speedDone: '{x} of {y} done', speedNone: 'No results yet: send a few commands from the Home app.',
+      speedWhyLocal: 'Home network', speedWhyCloud: 'Cloud', speedRefused: '{x} refused when sent', speedTimeout: '{x} not confirmed by Sensibo within {s} s', speedFailed: '{x} failed at Sensibo', speedExcluded: '{x} left out (another change arrived at the same moment)',
       sec_name: 'Name', sec_numbers: 'Numbers', toTemp: 'to',
     },
     ar: {
@@ -257,7 +258,8 @@
       p_pureBoost: 'Pure Boost', p_temperature: 'الحرارة', p_feelsLike: 'الحرارة المحسوسة', p_roomTemp: 'حرارة حساس الغرفة',
       aqPill: 'الهواء', aq_1: 'ممتاز', aq_2: 'جيد', aq_3: 'مقبول', aq_4: 'رديء', aq_5: 'سيئ',
       fan_quiet: 'هادئة', fan_low: 'منخفضة', fan_medium_low: 'متوسطة منخفضة', fan_medium: 'متوسطة', fan_medium_high: 'متوسطة عالية', fan_high: 'عالية', fan_strong: 'قوية', fan_auto: 'تلقائية',
-      speedSoFar: 'النتيجة حتى الآن ({n} لكل طريقة): الشبكة المنزلية {a} ث، {ad} · السحابة {b} ث، {bd}', speedDone: 'نُفّذ {x} من {y}', speedNone: 'ما من نتيجة بعد: أرسل بضعة أوامر من تطبيق المنزل.',
+      speedSoFar: 'النتيجة حتى الآن: الشبكة المنزلية {a} · السحابة {b}', speedSecs: '{v} ث', speedNoTime: 'لا يوجد زمن نجاح', speedDone: 'نُفّذ {x} من {y}', speedNone: 'لا توجد نتيجة بعد: أرسل بضعة أوامر من تطبيق المنزل.',
+      speedWhyLocal: 'الشبكة المنزلية', speedWhyCloud: 'السحابة', speedRefused: 'رُفض {x} عند الإرسال', speedTimeout: 'لم يؤكد سينسبو تنفيذ {x} خلال {s} ث', speedFailed: 'فشل {x} عند سينسبو', speedExcluded: 'استُبعد {x} لأن تغييراً آخر وصل في اللحظة نفسها',
       sec_name: 'الاسم', sec_numbers: 'الأرقام', toTemp: 'إلى',
     },
   };
@@ -792,9 +794,18 @@
     const sp = status.speed;
     const secs = (v) => `<span dir="ltr">${(Math.round(Number(v) * 10) / 10).toFixed(1)}</span>`;
     // How many of the timed commands Sensibo showed done: a middle value alone would hide the ones that failed.
-    const doneOf = (r) => t('speedDone').replace('{x}', `<span dir="ltr">${r.n}</span>`).replace('{y}', `<span dir="ltr">${r.tries ?? r.n}</span>`);
-    $('se-speed').innerHTML = config.measure !== true ? '' : sp?.local?.n && sp?.cloud?.n
-      ? t('speedSoFar').replace('{n}', `<span dir="ltr">${Math.min(sp.local.n, sp.cloud.n)}</span>`).replace('{a}', secs(sp.local.median)).replace('{b}', secs(sp.cloud.median)).replace('{ad}', doneOf(sp.local)).replace('{bd}', doneOf(sp.cloud))
+    const num = (v) => `<span dir="ltr">${v ?? 0}</span>`;
+    const doneOf = (r) => t('speedDone').replace('{x}', num(r.n)).replace('{y}', num(r.tries ?? r.n));
+    // Each way on its own: a way that never got a command done shows 0 of n, not "no results".
+    const wayOf = (r) => `${r.n ? t('speedSecs').replace('{v}', secs(r.median)) : t('speedNoTime')}${lang === 'ar' ? '، ' : ', '}${doneOf(r)}`;
+    const whyOf = (r) => [r.refused && t('speedRefused').replace('{x}', num(r.refused)),
+      r.timedOut && t('speedTimeout').replace('{x}', num(r.timedOut)).replace('{s}', num(r.giveUpS ?? 20)),
+      r.failedAt && t('speedFailed').replace('{x}', num(r.failedAt)),
+      r.excluded && t('speedExcluded').replace('{x}', num(r.excluded))].filter(Boolean).join(' · ');
+    const tried = sp && ((sp.local?.tries ?? sp.local?.n) || (sp.cloud?.tries ?? sp.cloud?.n) || sp.local?.excluded || sp.cloud?.excluded);
+    const why = tried ? [['speedWhyLocal', sp.local], ['speedWhyCloud', sp.cloud]].map(([k, r]) => (whyOf(r) ? `<div class="se-muted">${t(k)}: ${whyOf(r)}</div>` : '')).join('') : '';
+    $('se-speed').innerHTML = config.measure !== true ? '' : tried
+      ? `<div>${t('speedSoFar').replace('{a}', wayOf(sp.local)).replace('{b}', wayOf(sp.cloud))}</div>${why}`
       : t('speedNone');
     $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
     $('se-wipe').textContent = t(wiping ? 'wipeSure' : 'wipe');

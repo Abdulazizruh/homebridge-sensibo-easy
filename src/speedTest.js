@@ -15,7 +15,12 @@ export class SpeedTest {
     this.samples = { local: [], cloud: [] };
     // Every timed command per way, and the ones Sensibo did not show done: a middle value alone would hide them.
     this.tries = { local: 0, cloud: 0 };
-    this.failed = { local: 0, cloud: 0 };
+    // Why a try gave no time: refused when sent, no final word from Sensibo in time, or Sensibo shows it failed.
+    // A try mixed with another change at the same moment is left out: neither a time nor a failure.
+    this.refused = { local: 0, cloud: 0 };
+    this.timedOut = { local: 0, cloud: 0 };
+    this.failedAt = { local: 0, cloud: 0 };
+    this.excluded = { local: 0, cloud: 0 };
     this.turn = 0;
     this.busy = false;
     this.doneSaid = false;
@@ -43,17 +48,33 @@ export class SpeedTest {
     }
   }
 
+  /** A command that took its turn and was not taken by its way: a refusal, so a way that never works shows 0 of n. */
+  refuse(route) {
+    if (route === 'local' || route === 'cloud') {
+      this.tries[route] += 1;
+      this.refused[route] += 1;
+      this.#sum();
+    }
+    this.busy = false;
+  }
+
   /** Waits for Sensibo to show the command done, then logs and keeps its time. */
   async follow({ cloud, id, name, change, route, lastId, t0, acceptedAt }) {
     this.tries[route] += 1;
     try {
       const done = await this.#follow({ cloud, id, name, change, route, lastId, t0, acceptedAt });
-      if (done === null) {
-        this.failed[route] += 1;
+      if (done === 'timeout') {
+        this.timedOut[route] += 1;
+      } else if (done === null) {
+        this.failedAt[route] += 1;
       } else if (done === undefined) {
-        this.tries[route] -= 1; // mixed with another change: neither a time nor a failure
+        this.tries[route] -= 1;
+        this.excluded[route] += 1;
       }
-      return done ?? null;
+      if (typeof done !== 'number') {
+        this.#sum();
+      }
+      return typeof done === 'number' ? done : null;
     } finally {
       this.busy = false;
     }
@@ -101,23 +122,32 @@ export class SpeedTest {
       return done;
     }
     this.log.warn(`Speed test · ${name}: ${change} — ${label(route)}: ${mine ? 'still pending at Sensibo' : 'Sensibo shows nothing'} after ${this.giveUpMs / 1000} s.`);
-    return null;
+    return 'timeout';
   }
 
   /** {local: {n, median}, cloud: {n, median}} for the heartbeat and the diagnostics report. */
   report() {
-    const one = (route) => ({ n: this.samples[route].length, median: median(this.samples[route]), tries: this.tries[route], failed: this.failed[route] });
+    const one = (route) => ({
+      n: this.samples[route].length, median: median(this.samples[route]), tries: this.tries[route],
+      failed: this.refused[route] + this.timedOut[route] + this.failedAt[route],
+      refused: this.refused[route], timedOut: this.timedOut[route], failedAt: this.failedAt[route], excluded: this.excluded[route],
+      giveUpS: this.giveUpMs / 1000,
+    });
     return { local: one('local'), cloud: one('cloud') };
   }
 
+  /** A line once both ways have had the same number of tries, with what did not get done counted, not hidden. */
   #sum() {
     const { local, cloud } = this.report();
-    if (!local.n || !cloud.n || local.n !== cloud.n) {
+    if (!local.tries || local.tries !== cloud.tries) {
       return;
     }
-    const enough = local.n >= 10;
-    const way = (r) => `${secs(r.median)}, ${r.n} of ${r.tries} done`;
-    this.log.info(`Speed test so far (${local.n} each): home network ${way(local)}, cloud ${way(cloud)} (middle value of those done).${enough && !this.doneSaid ? ' Enough to compare; the test can be switched off in the settings.' : ''}`);
+    const enough = local.tries >= 10;
+    const way = (r) => {
+      const why = [r.refused && `${r.refused} refused`, r.timedOut && `${r.timedOut} not confirmed in ${r.giveUpS} s`, r.failedAt && `${r.failedAt} failed at Sensibo`].filter(Boolean);
+      return `${r.n ? secs(r.median) : 'no successful time'}, ${r.n} of ${r.tries} done${why.length ? ` (${why.join(', ')})` : ''}`;
+    };
+    this.log.info(`Speed test so far (${local.tries} each): home network ${way(local)}, cloud ${way(cloud)} (middle value of those done).${enough && !this.doneSaid ? ' Enough to compare; the test can be switched off in the settings.' : ''}`);
     if (enough) {
       this.doneSaid = true;
     }

@@ -55,6 +55,22 @@ test('two commands in a row: the second waits for the first, and the newest deci
   await third;
 });
 
+test('a change from the remote while a Home app command travels: the command holds, then the remote\'s value shows', async () => {
+  const cloud = new FakeCloud([pods.air()]);
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10 });
+  const base = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'cool', targetTemperature: 22, temperatureUnit: 'C' } };
+  link.apply(base);
+  const sent = link.setAc({ targetTemperature: 25, temperatureUnit: 'C' });
+  // Someone presses the remote: Sensibo reports 21° before the command is through.
+  link.apply({ ...base, acState: { ...base.acState, targetTemperature: 21 } });
+  assert.equal(link.ac.targetTemperature, 25, 'the Home app does not jump while its own command travels');
+  await sent;
+  link.apply({ ...base, acState: { ...base.acState, targetTemperature: 21 } });
+  assert.equal(link.ac.targetTemperature, 25, 'nor in the few seconds after Sensibo took it');
+  link.apply({ ...base, acState: { ...base.acState, targetTemperature: 21 } }, Date.now() + 5_000);
+  assert.equal(link.ac.targetTemperature, 21, 'then the newest report shows: the remote\'s value');
+});
+
 test('a refused command: what is shown goes back to the truth, and a later success still lands', async () => {
   const cloud = new FakeCloud([pods.air()]);
   const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });

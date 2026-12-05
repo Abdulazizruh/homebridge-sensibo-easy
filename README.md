@@ -119,7 +119,9 @@ You choose one of three ways on the settings page.
 
 ### The local link
 
-**Optional: it speeds up commands. Internet still required:** Sensibo Air and Air Pro carry out commands only while online (tested with the plugin and with the Home app directly). To check the gain on your own devices, tick **Speed test** under Local first: commands take turns between the two ways, and the log shows each one's time.
+**Optional: it speeds up commands. Internet still required:** Sensibo Air and Air Pro carry out commands only while online (tested with the plugin and with the Home app directly). To check the gain on your own devices, tick **Speed test** under Local first: commands take turns between the two ways, and the log shows each one's time. The settings page shows each way on its own, with how many were done and why the rest were not (refused, not confirmed by Sensibo in time, or left out because another change arrived at the same moment).
+
+**When the internet is down.** A device takes a command on the home network even when it cannot reach Sensibo, and may carry it out only once it is back. The Home app shows what the device itself reports, and the log says the command is not confirmed yet. When the device is back, the plugin checks Sensibo's report: it says so when Sensibo reports the change, and warns with both values if Sensibo still reports something else two minutes later. The diagnostics report lists a change still waiting.
 
 Sensibo Air, Air Pro and Pure carry HomeKit themselves. The plugin links to such a device on your home network with the device's own HomeKit setup code (8 digits, in the Sensibo app), then shows it in Apple Home with this plugin's names and parts.
 

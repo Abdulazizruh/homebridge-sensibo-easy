@@ -217,6 +217,28 @@ test('a name changed in the Home app stays after a restart', async () => {
   again.stop();
 });
 
+test('after an upgrade each accessory and part keeps its identity, so rooms, names, scenes and automations stay', async () => {
+  const t = await boot([pods.air(), pods.pure()]);
+  // The accessory's identity comes from the Sensibo device id alone: a changed formula would make new accessories.
+  assert.equal(t.acc('AIR00001').UUID, '2c59e15d-4b81-4247-82c2-3772191e102b');
+  const shape = (acc) => acc.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`).sort();
+  const before = new Map(['AIR00001', 'PURE0001'].map((id) => [id, { acc: t.acc(id), parts: shape(t.acc(id)) }]));
+  const registered = t.api.registered.length;
+  t.stop();
+  const again = new SensiboEasyPlatform(makeLog(), t.platform.config, t.api, { createCloud: () => t.cloud, watch: false, pollMs: 3_600_000 });
+  for (const { acc } of before.values()) {
+    again.configureAccessory(acc);
+  }
+  await again.start();
+  assert.equal(t.api.registered.length, registered, 'no accessory is added again');
+  assert.equal(t.api.unregistered.length, 0, 'none is removed');
+  for (const [id, b] of before) {
+    assert.equal(again.devices.get(id).accessory, b.acc, 'the cached accessory itself is used');
+    assert.deepEqual(shape(b.acc), b.parts, 'every part keeps its kind and its id');
+  }
+  again.stop();
+});
+
 test('a part with an empty name gets the name Apple Home was given, so apps like Eve show it; a chosen name stays', async () => {
   const t = await boot([pods.air()]);
   const accessory = t.acc('AIR00001');

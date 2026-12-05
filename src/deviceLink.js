@@ -4,6 +4,8 @@ import { DeviceStats } from './stats.js';
 
 /** Polls in a row that may fail before the device shows "No Response". */
 const MISSES_ALLOWED = 2;
+/** How long after the device is back Sensibo has to report a change it took on the home network while away. */
+const CONFIRM_MS = 120_000;
 
 /**
  * One Sensibo device as the plugin holds it: the last thing the account said about it, and the
@@ -32,6 +34,11 @@ export class DeviceLink extends EventEmitter {
     this.chain = Promise.resolve();
     this.busy = 0;
     this.speed = deps.speed ?? (() => null); // the speed test, while it is switched on
+    this.confirmMs = deps.confirmMs ?? CONFIRM_MS;
+    // A change the device took on the home network while Sensibo could not confirm it online: the device may carry
+    // it out only once it is back (tried on Air and Air Pro). Kept until Sensibo reports it, newest values only.
+    this.unconfirmed = null; // {wanted, since, at, backAt}
+    this.reported = null; // the AC state as Sensibo last reported it, before anything of ours is laid over it
     this.stats = new DeviceStats(); // for the daily account in the log
   }
 
@@ -115,15 +122,75 @@ export class DeviceLink extends EventEmitter {
     return this.pod?.acState ?? {};
   }
 
+  /**
+   * Why Sensibo cannot confirm the device online right now, or null: it shows the device offline, or Sensibo
+   * itself cannot be read (an outage of the home's internet looks like this, and the old "online" means nothing).
+   */
+  get away() {
+    if (!this.cloud || this.mode === 'local' || !this.pod) {
+      return null;
+    }
+    if (this.pod.connectionStatus?.isAlive === false) {
+      return 'offline';
+    }
+    return this.misses > MISSES_ALLOWED ? 'unknown' : null;
+  }
+
+  /** For the settings page and the diagnostics report: the change waiting for Sensibo to report it. */
+  get unconfirmedView() {
+    const u = this.unconfirmed;
+    return u ? { change: describeChange(u.wanted), at: u.at, since: u.since } : null;
+  }
+
   /** What the account says now. */
   apply(pod, now = Date.now()) {
     this.sure = pod.acState;
+    this.reported = pod.acState ?? null;
     const kept = (now < this.holdUntil || this.busy || this.pending) && this.pod ? this.pod.acState : null;
     this.pod = kept ? { ...pod, acState: kept } : pod;
     this.misses = 0;
     this.#overlay();
     this.#sayAlive();
+    this.#confirm(now);
     this.emit('change');
+  }
+
+  /**
+   * Once the device is back, Sensibo's report is compared with what the device took on the home network while it was
+   * away. Sensibo may first report the state from before; so a difference is said only if it is still there after a
+   * while. What the Home app shows is not touched here: it follows what the device itself reports.
+   */
+  #confirm(now) {
+    const u = this.unconfirmed;
+    if (!u) {
+      return;
+    }
+    clearTimeout(u.timer);
+    if (this.away) {
+      u.backAt = null;
+      return;
+    }
+    u.backAt ??= now;
+    const raw = this.reported ?? {};
+    const name = this.name ?? this.id;
+    const when = clock(u.at);
+    const differs = Object.keys(u.wanted).filter((k) => !sameAs(k, u.wanted[k], raw));
+    if (!differs.length) {
+      this.unconfirmed = null;
+      this.log.info(`[${name}] Sensibo now reports ${describeChange(u.wanted)}, as the device took it on the home network at ${when} while it was away.`);
+      this.emit('change');
+      return;
+    }
+    if (now - u.backAt >= this.confirmMs) {
+      this.unconfirmed = null;
+      const said = Object.fromEntries(differs.map((k) => [k, k === 'targetTemperature' ? celsius(raw) : raw[k]]));
+      this.log.warn(`[${name}] Sensibo reports ${describeChange(said)}, not ${describeChange(Object.fromEntries(differs.map((k) => [k, u.wanted[k]])))} that the device took on the home network at ${when} while it was away. The Home app shows what the device itself reports.`);
+      this.emit('change');
+      return;
+    }
+    // Looked at again when the time is up, even if no new report comes by then.
+    u.timer = setTimeout(() => this.#confirm(Date.now()), Math.max(0, u.backAt + this.confirmMs - now) + 10);
+    u.timer.unref?.();
   }
 
   /**
@@ -164,6 +231,10 @@ export class DeviceLink extends EventEmitter {
   missed() {
     this.misses += 1;
     if (this.misses === MISSES_ALLOWED + 1) {
+      if (this.unconfirmed) {
+        clearTimeout(this.unconfirmed.timer);
+        this.unconfirmed.backAt = null;
+      }
       this.emit('change');
     }
   }
@@ -315,13 +386,21 @@ export class DeviceLink extends EventEmitter {
       this.stats.command(took);
       // The device takes a command on the home network even when it cannot reach Sensibo, and then may not carry it
       // out (tried on Air and Air Pro): when the cloud shows it offline, the line says so instead of reading as done.
-      const away = viaLocal && this.pod?.connectionStatus?.isAlive === false
-        ? '; Sensibo\'s cloud shows the device offline, so it may carry this out only once it is back online' : '';
+      const gone = viaLocal ? this.away : null;
+      const away = gone === 'offline'
+        ? '; Sensibo\'s cloud shows the device offline, so it may carry this out only once it is back online'
+        : gone === 'unknown' ? '; Sensibo cannot be reached to confirm the device is online, so it may carry this out only once the internet is back' : '';
       this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}).`);
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
-        void speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
+        if (route === turn) {
+          void speed.follow({ cloud: this.cloud, id: this.id, name: this.name ?? this.id, change: describeChange(p.patch), route, lastId, t0, acceptedAt: speed.now() }).catch(() => {});
+        } else {
+          // Its turn's way did not take it and the other one did: a refusal for its way, and no time for the other.
+          speed.refuse(turn);
+        }
       }
+      this.#track(p.patch, gone);
       this.sure = { ...(this.sure ?? p.before), ...confirmed };
       if (newest()) {
         this.pod = { ...this.pod, acState: { ...this.ac, ...confirmed } };
@@ -330,7 +409,7 @@ export class DeviceLink extends EventEmitter {
       p.waiters.forEach((w) => w.resolve());
     } catch (err) {
       if (turn) {
-        speed.busy = false; // not timed: the next command may be
+        speed.refuse(turn); // counted as refused for its way; the next command may be timed
       }
       if (newest()) {
         // Refused: what is shown goes back to what is known to be true.
@@ -347,6 +426,29 @@ export class DeviceLink extends EventEmitter {
     if (this.usedCloud && !this.busy) {
       this.usedCloud = false;
       this.emit('sent');
+    }
+  }
+
+  /** Keeps a change taken on the home network while away, newest values only; a later change sent normally replaces it. */
+  #track(patch, gone) {
+    const values = Object.fromEntries(Object.entries(patch).filter(([k]) => k !== 'temperatureUnit'));
+    if (gone) {
+      const u = this.unconfirmed ?? { wanted: {}, since: Date.now() };
+      clearTimeout(u.timer);
+      Object.assign(u.wanted, values);
+      u.at = Date.now();
+      u.backAt = null;
+      this.unconfirmed = u;
+      return;
+    }
+    if (this.unconfirmed) {
+      for (const k of Object.keys(values)) {
+        delete this.unconfirmed.wanted[k];
+      }
+      if (!Object.keys(this.unconfirmed.wanted).length) {
+        clearTimeout(this.unconfirmed.timer);
+        this.unconfirmed = null;
+      }
     }
   }
 
@@ -428,6 +530,31 @@ function saturation(t) {
 }
 
 const LOG_WORDS = { fanLevel: 'fan', swing: 'swing', horizontalSwing: 'left-right swing', light: 'light' };
+
+/** A target temperature as Sensibo reports it, in Celsius (to half a degree for a Fahrenheit remote). */
+function celsius(ac) {
+  const t = Number(ac?.targetTemperature);
+  if (!Number.isFinite(t)) {
+    return ac?.targetTemperature;
+  }
+  return ac.temperatureUnit === 'F' ? Math.round(((t - 32) * 5) / 9 * 2) / 2 : t;
+}
+
+/** Whether Sensibo's report holds what was asked for one part. */
+function sameAs(key, wanted, ac) {
+  if (key === 'targetTemperature') {
+    const c = celsius(ac);
+    return Number.isFinite(Number(c)) && Math.abs(Number(c) - Number(wanted)) <= 0.6;
+  }
+  if (key === 'on') {
+    return Boolean(ac?.on) === Boolean(wanted);
+  }
+  return ac?.[key] === wanted;
+}
+
+function clock(at) {
+  return new Date(at).toTimeString().slice(0, 5);
+}
 
 export function describeChange(patch) {
   const parts = [];
