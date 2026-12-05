@@ -6,6 +6,8 @@
 
 [English](README.md)
 
+[![HomeKit](https://img.shields.io/badge/HomeKit-supported-brightgreen?logo=apple&logoColor=white)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app) [![Matter](https://img.shields.io/badge/Matter-supported-brightgreen?logo=matter&logoColor=white)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional)
+
 مكيفات سينسبو ومنقيات الهواء وحساسات جودة الهواء في تطبيق المنزل من Apple، والإعداد كله من صفحة واحدة.
 **HomeKit و Matter:** تُعرض الأجهزة نفسها عبر Matter أيضًا (Homebridge 2) لـ Google Home و Alexa و SmartThings وغيرها، بجانب HomeKit أو بدلًا منه. انظر [Matter](#matter-اختياري).
 اربط حسابك في سينسبو مرة واحدة (بمفتاح API أو بالبريد وكلمة المرور)، فتسحب الإضافة كل جهاز باسمه وقدراته، ثم تختار لكل جهاز ما تريد ظهوره.
