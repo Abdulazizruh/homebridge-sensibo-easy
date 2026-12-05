@@ -52,6 +52,8 @@
               "additionalProperties": { "type": "boolean" }
             },
             "timerMinutes": { "title": "Timer length (minutes)", "type": "integer", "minimum": 1, "maximum": 1440 },
+            "swingOn": { "title": "Swing on means (one of the remote's positions)", "type": "string" },
+            "swingOff": { "title": "Swing off means (one of the remote's positions)", "type": "string" },
             "co2Alert": { "title": "CO2 alert above (ppm)", "type": "integer", "minimum": 400, "maximum": 10000 }
           }
         }

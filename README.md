@@ -153,6 +153,16 @@ This plugin has its own platform name (`SensiboEasy`), its own accessories and i
 3. Happy with it: remove that device from the other plugin's settings (or turn the other plugin's copy off), and move the scenes and automations that used it. Then the next room.
 4. Going back is the same in reverse: remove the device here (its tiles leave the Home app), and the other plugin's copy keeps working as before, since nothing of it was touched.
 
+## Troubleshooting
+
+**A part shows No Response in the Home app, yet it is turned off on the settings page** (for example Feels Like, or a separate Humidity tile after humidity moved inside the AC's tile). The plugin removed it; the Home app is still showing its own saved copy. The Eve app shows what the plugin really offers, so you can check there. Try these in order and stop at the one that works:
+
+1. Close the Home app fully and open it again.
+2. Restart your home hub (HomePod or Apple TV): it keeps its own copy of each accessory's parts.
+3. On the settings page, tick the part, press **Update configuration**, wait ten seconds, untick it and press **Update configuration** again. This makes the Home app fetch the list afresh, and it worked in our tests.
+4. Only if it is still there: in Homebridge, remove that one accessory from the cached accessories (Settings → Remove single cached accessory) and restart this plugin's bridge. The accessory comes back as new, so put it back in its room and its scenes and automations.
+5. The last resort: remove this plugin's bridge from the Home app and add it again. Every accessory of the bridge comes back as new, with its room, scenes and automations to set again.
+
 ## Removing
 
 Remove the devices on the settings page, or uninstall the plugin. **Diagnostics and data → Delete data** removes the plugin's folder, including the API key.

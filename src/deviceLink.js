@@ -254,7 +254,12 @@ export class DeviceLink extends EventEmitter {
             // keeps the rest of the state as it knows it. A whole state built from what is shown here could
             // carry an old "off" (or an old mode) and switch the unit off when only the fan was moved.
             for (const k of keys) {
-              result = await this.cloud.setAcProperty(this.id, k, k === 'light' ? p.patch.light : full[k] ?? p.patch[k]);
+              const value = k === 'light' ? p.patch.light : full[k] ?? p.patch[k];
+              if (value !== p.patch[k]) {
+                // The mode does not offer what was asked: the nearest it does goes, and the log says so.
+                this.log.info(`[${this.name ?? this.id}] ${k === 'fanLevel' ? 'fan' : k} ${p.patch[k]} is not offered in ${full.mode ?? 'this mode'}; ${value} is sent instead.`);
+              }
+              result = await this.cloud.setAcProperty(this.id, k, value);
             }
           } else {
             result = await this.cloud.setAcState(this.id, full);
@@ -272,7 +277,8 @@ export class DeviceLink extends EventEmitter {
           }
         }
         if (!viaLocal) {
-          confirmed = result?.acState ?? (keys.every((k) => ALONE.includes(k)) ? p.patch : full);
+          confirmed = result?.acState ?? (keys.every((k) => ALONE.includes(k))
+            ? Object.fromEntries(keys.map((k) => [k, k === 'light' ? p.patch.light : full[k] ?? p.patch[k]])) : full);
           this.usedCloud = true;
         }
       }
@@ -345,7 +351,7 @@ export function cleanState(state, pod) {
     if (!list?.length) {
       return;
     }
-    out[key] = list.includes(state[key]) ? state[key] : (list.includes('auto') ? 'auto' : list[0]);
+    out[key] = list.includes(state[key]) ? state[key] : key === 'fanLevel' ? nearestFan(list, state[key]) : (list.includes('auto') ? 'auto' : list[0]);
   };
   pick('fanLevel', mode.fanLevels);
   pick('swing', mode.swing);
@@ -365,6 +371,18 @@ export function cleanState(state, pod) {
     out.temperatureUnit = unit;
   }
   return out;
+}
+
+const FAN_LADDER = ['quiet', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'strong', 'auto'];
+
+/**
+ * The speed a mode offers nearest to the one asked for (Dry often has Low alone, the Fan mode no Auto):
+ * nearest on the ladder from Quiet up to Auto, a tie going to the stronger one.
+ */
+export function nearestFan(list, wanted) {
+  const at = (l) => (FAN_LADDER.includes(l) ? FAN_LADDER.indexOf(l) : FAN_LADDER.indexOf('medium'));
+  const w = at(wanted);
+  return list.reduce((best, l) => (Math.abs(at(l) - w) <= Math.abs(at(best) - w) ? l : best), list[0]);
 }
 
 /** The target temperature of a state in °C, whatever unit the device keeps. */

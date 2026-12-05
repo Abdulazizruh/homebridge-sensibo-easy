@@ -92,6 +92,10 @@
   .se-part { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 10px; min-height: 44px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; cursor: pointer; }
   .se-part input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
   .se-part:has(input:checked) { border-color: rgba(43,179,192,.7); background: rgba(43,179,192,.08); }
+  .se-cap-table { width: 100%; font-size: 13px; margin-top: 6px; border-collapse: collapse; table-layout: fixed; }
+  .se-cap-table td:nth-child(1) { width: 22%; } .se-cap-table td:nth-child(2) { width: 32%; }
+  .se-cap-table td { padding: 5px 4px; border-top: 1px solid rgba(128,128,128,.2); vertical-align: top; }
+  .se-caps summary { cursor: pointer; }
   .se-sect { font-weight: 700; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(128,128,128,.2); }
   .se-read { opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .se-aq-1, .se-aq-2 { background: rgba(40,167,69,.18); } .se-aq-3 { background: rgba(255,193,7,.25); } .se-aq-4, .se-aq-5 { background: rgba(220,53,69,.2); }
@@ -126,7 +130,13 @@
     </div>
     <div class="se-card"><details class="se-more"><summary data-t="moreTitle"></summary>
       <div class="se-way"><strong data-t="diagTitle"></strong><div class="se-muted" data-t="diagNote"></div>
-        <button class="btn btn-secondary mt-2" id="se-diag" data-t="diagBtn"></button></div>
+        <button class="btn btn-secondary mt-2" id="se-diag" data-t="diagBtn"></button>
+        <div id="se-diag-box" style="display:none" class="mt-2">
+          <textarea id="se-diag-text" class="form-control" rows="8" readonly dir="ltr" style="font-family:monospace;font-size:12px"></textarea>
+          <div class="mt-2" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" id="se-diag-copy" data-t="diagCopy"></button>
+            <button class="btn btn-sm btn-outline-secondary" id="se-diag-save" data-t="diagSave"></button>
+          </div></div></div>
       <div class="se-way"><strong data-t="wipeTitle"></strong><div class="se-muted" data-t="wipeNote"></div>
         <button class="btn btn-outline-danger mt-2" id="se-wipe"></button></div>
     </details></div>
@@ -164,13 +174,18 @@
       g_ac: 'Air conditioners', g_purifier: 'Air purifiers', g_monitor: 'Air quality monitors',
       added: 'In HomeKit', notAdded: 'Not added', offline: 'Offline', sensors: 'room sensor(s)',
       add: 'Add', options: 'Options', rename: 'Rename', remove: 'Remove', removeSure: 'Press again to remove', done: 'Done',
+      capTitle: 'What this AC\'s remote offers (from Sensibo)', capNote: 'Read from Sensibo for your AC\'s brand and remote; the plugin follows it in every mode.', capMode: 'Mode', capTemp: 'Temperature', capFan: 'Fan speeds', capNoTemp: 'no temperature', capStep: 'steps of {s}', capSwing: 'Swing positions',
+      swTitle: 'Swing in Apple Home', swNote: 'Apple Home has swing on and off only: choose which of this remote\'s positions each one means.', swOn: 'When swing is on', swOff: 'When swing is off',
+      syncHint: 'This AC\'s remote toggles its power with one button, so the state shown can drift from the unit. Ticking Sync gives you a press that corrects it.',
+      md_cool: 'Cool', md_heat: 'Heat', md_auto: 'Auto', md_dry: 'Dry', md_fan: 'Fan',
+      sw_stopped: 'Stopped', sw_rangeFull: 'Full range', sw_rangeTop: 'Upper range', sw_rangeMiddle: 'Middle range', sw_rangeBottom: 'Lower range', sw_fixedTop: 'Top', sw_fixedMiddleTop: 'Upper middle', sw_fixedMiddle: 'Middle', sw_fixedMiddleBottom: 'Lower middle', sw_fixedBottom: 'Bottom', sw_horizontal: 'Horizontal', sw_both: 'Both ways',
       shown: 'Shown in HomeKit', shownNote: 'Only what this device reports is listed. Tick what you want to see.', trial: 'trial',
       timerMin: 'Timer length (minutes)', co2Alert: 'CO2 alert above (ppm)', nameLabel: 'Name in HomeKit',
       apply: 'Update configuration', addNow: 'Add to HomeKit', confirmQ: 'Apply these changes now?', yes: 'Yes, apply', cancel: 'Cancel',
       saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', appliedMany: '{n} devices changed; the log lists what changed on each.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner', look_thermostat: 'Thermostat',
       lookNote: 'Air conditioner: fan speed and modes on one page. Only the look changes; changing it later makes the Home app set the tile up again.',
-      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Download diagnostics',
+      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes only this plugin\'s own folder (the key and what was brought). Other plugins are never touched.', wipe: 'Delete data', wipeSure: 'Press again to delete', wiped: 'Deleted.',
       e_nokey: 'Paste the API key first.', e_badkey: 'Sensibo refused this key. Copy it again from the page.', e_away: 'Sensibo did not answer. Check the internet and try again.',
       p_heat: 'Heat mode', p_auto: 'Auto mode', p_fan: 'Fan speed (100 = Auto)', p_swing: 'Swing up-down (on the fan strip)', p_swingH: 'Swing left-right (switch)', p_dry: 'Dry mode (switch)', p_fanMode: 'Fan only mode (switch)',
@@ -215,13 +230,18 @@
       g_ac: 'المكيفات', g_purifier: 'منقيات الهواء', g_monitor: 'حساسات جودة الهواء',
       added: 'في HomeKit', notAdded: 'غير مضاف', offline: 'غير متصل', sensors: 'حساس غرفة',
       add: 'إضافة', options: 'خيارات', rename: 'تسمية', remove: 'إزالة', removeSure: 'اضغط مرة أخرى للإزالة', done: 'تم',
+      capTitle: 'ما يدعمه ريموت مكيفك (من سينسبو)', capNote: 'تُقرأ من سينسبو حسب ماركة مكيفك وريموته، والإضافة تتبعها في كل وضع.', capMode: 'الوضع', capTemp: 'الحرارة', capFan: 'سرعات المروحة', capNoTemp: 'بلا حرارة', capStep: 'بخطوة {s}', capSwing: 'مواضع التأرجح',
+      swTitle: 'التأرجح في تطبيق المنزل', swNote: 'تطبيق المنزل فيه تشغيل وإيقاف للتأرجح فقط: اختر أي موضع من مواضع هذا الريموت يعنيه كل منهما.', swOn: 'عند تشغيل التأرجح', swOff: 'عند إيقاف التأرجح',
+      syncHint: 'ريموت هذا المكيف يشغّل ويطفئ بزر واحد، فقد تختلف الحالة الظاهرة عن المكيف. فعّل Sync ليظهر لك زر يصححها.',
+      md_cool: 'تبريد', md_heat: 'تدفئة', md_auto: 'تلقائي', md_dry: 'تجفيف', md_fan: 'مروحة',
+      sw_stopped: 'متوقف', sw_rangeFull: 'كامل المدى', sw_rangeTop: 'المدى العلوي', sw_rangeMiddle: 'المدى الأوسط', sw_rangeBottom: 'المدى السفلي', sw_fixedTop: 'أعلى', sw_fixedMiddleTop: 'وسط علوي', sw_fixedMiddle: 'وسط', sw_fixedMiddleBottom: 'وسط سفلي', sw_fixedBottom: 'أسفل', sw_horizontal: 'أفقي', sw_both: 'بالاتجاهين',
       shown: 'يظهر في HomeKit', shownNote: 'تُعرض هنا فقط القدرات التي يبلّغ بها هذا الجهاز. اختر ما تريد ظهوره.', trial: 'تجريبي',
       timerMin: 'مدة المؤقت (بالدقائق)', co2Alert: 'تنبيه ثاني أكسيد الكربون فوق (ppm)', nameLabel: 'الاسم في HomeKit',
       apply: 'تحديث الإعدادات', addNow: 'أضف إلى HomeKit', confirmQ: 'هل تطبّق هذه التغييرات الآن؟', yes: 'نعم، طبّق', cancel: 'إلغاء',
       saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', appliedMany: 'تغيّر {n} أجهزة، والسجل يذكر ما تغيّر في كل جهاز.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف', look_thermostat: 'ثرموستات',
       lookNote: 'المكيف: السرعة والأوضاع في صفحة واحدة. يتغير المظهر فقط، وتغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
-      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'تنزيل التشخيص',
+      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يُحذف مجلد هذه الإضافة فقط (المفتاح وما سُحب)، وتبقى الإضافات الأخرى كما هي.', wipe: 'حذف البيانات', wipeSure: 'اضغط مرة أخرى للحذف', wiped: 'تم الحذف.',
       e_nokey: 'الصق مفتاح API أولًا.', e_badkey: 'رفضت سينسبو هذا المفتاح. انسخه من الصفحة مرة أخرى.', e_away: 'لم تُجب سينسبو. تحقق من الإنترنت وحاول ثانية.',
       p_heat: 'وضع التدفئة (Heat)', p_auto: 'الوضع التلقائي (Auto)', p_fan: 'سرعة المروحة (100 = Auto)', p_swing: 'التأرجح أعلى-أسفل (داخل شريط المروحة)', p_swingH: 'التأرجح يمين-يسار (مفتاح)', p_dry: 'وضع Dry (مفتاح)', p_fanMode: 'وضع المروحة فقط (مفتاح)',
@@ -447,12 +467,45 @@
       <div class="se-parts">${d.parts.map((p) => `<label class="se-part"><input type="checkbox" data-part="${esc(p.key)}" ${tick(d, o.features, p) ? 'checked' : ''}> <span style="flex:1">${esc(t(`p_${p.key}`))}${p.key === 'motion' && d.sensors ? ` · <span dir="ltr">${d.sensors}</span> ${t('sensors')}` : ''} ${p.trial ? `<span class="se-pill se-warn">${t('trial')}</span>` : ''}</span></label>`).join('')}</div>
       ${d.parts.some((p) => p.key === 'timer') ? `<div class="se-row mt-1"><span class="se-muted">${t('timerMin')}</span><input type="number" min="1" max="1440" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-timer" value="${esc(o.timerMinutes ?? 60)}"></div>` : ''}
       ${d.parts.some((p) => p.key === 'co2') ? `<div class="se-row mt-1"><span class="se-muted">${t('co2Alert')}</span><input type="number" min="400" max="10000" class="form-control form-control-sm" style="max-width:110px" dir="ltr" id="se-o-co2" value="${esc(o.co2Alert ?? 1500)}"></div>` : ''}
+      ${remoteBlock(d)}
       ${sensiboBlock(d)}
       ${localBlock(d)}
       ${o.confirm ? `<div class="se-confirm"><strong>${t('confirmQ')}</strong><div class="se-row"><button class="btn btn-primary" id="se-o-yes">${t('yes')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div></div>`
         : `<div class="se-row mt-3"><button class="btn btn-primary" id="se-o-apply">${t(o.adding ? 'addNow' : 'apply')}</button><button class="btn btn-secondary" id="se-o-no">${t('cancel')}</button></div>`}
       ${o.adding ? '' : `<div class="se-rm"><div class="se-muted mb-1"><span dir="ltr">${esc(d.model)}</span>${d.room ? ` · <span dir="auto">${esc(d.room)}</span>` : ''}</div><button class="btn btn-sm btn-outline-danger" data-act="remove">✕ ${t(removing === d.id ? 'removeSure' : 'removeTitle')}</button></div>`}
     </div>`;
+  }
+  // Swing names as the remote gives them, said in words; an unknown one keeps its own name.
+  function swingName(v) { const k = `sw_${v}`; const w = t(k); return w === k ? v : w; }
+  function modeName(m) { const k = `md_${m}`; const w = t(k); return w === k ? m : w; }
+  /** What this AC's remote offers, the swing positions to use, and a word on Sync for a toggling remote. */
+  function remoteBlock(d) {
+    const c = d.caps;
+    if (d.kind !== 'ac' || !c?.byMode || !Object.keys(c.byMode).length) { return ''; }
+    const o = open;
+    const swingShown = tick(d, o.features, d.parts.find((p) => p.key === 'swing') ?? { key: 'swing', default: false });
+    const moving = c.swing.filter((v) => v !== 'stopped' && !/^fixed/i.test(v));
+    const defOn = c.swing.includes('rangeFull') ? 'rangeFull' : (moving[0] ?? c.swing[0]);
+    const defOff = c.swing.includes('stopped') ? 'stopped' : c.swing[0];
+    const sel = (id, value, list) => `<select class="form-select form-select-sm" id="${id}" style="max-width:190px">${list.map((v) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(swingName(v))}</option>`).join('')}</select>`;
+    const swing = swingShown && c.swing.length > 2
+      ? `<div class="se-sect">${t('swTitle')}</div><div class="se-muted">${t('swNote')}</div>
+        <div class="se-row mt-1"><span class="se-muted" style="flex:1">${t('swOn')}</span>${sel('se-o-swon', o.swingOn ?? defOn, c.swing.filter((v) => v !== 'stopped'))}</div>
+        <div class="se-row mt-1"><span class="se-muted" style="flex:1">${t('swOff')}</span>${sel('se-o-swoff', o.swingOff ?? defOff, c.swing)}</div>` : '';
+    const sync = c.toggle && !tick(d, o.features, d.parts.find((p) => p.key === 'sync') ?? { key: 'sync', default: false })
+      ? `<div class="se-pill se-warn mt-2" style="white-space:normal;border-radius:8px;display:block;padding:8px 10px">${t('syncHint')}</div>` : '';
+    // Speeds written as the Sensibo app writes them: Quiet, Low, Medium high …
+    const word = (v) => String(v).replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase());
+    const cell = (list) => (list.length ? `<span dir="ltr">${esc(list.join(' · '))}</span>` : `<span class="se-muted">—</span>`);
+    const rows = Object.entries(c.byMode).map(([m, x]) => `<tr><td>${esc(modeName(m))}</td>
+      <td>${x.temps ? `<span dir="ltr" style="white-space:nowrap">${x.temps.min}–${x.temps.max}°</span><div class="se-muted" style="font-size:12px">${t('capStep').replace('{s}', `<span dir="ltr">${x.temps.unit === 'C' ? x.temps.step : 0.5}°</span>`)}</div>` : `<span class="se-muted">${t('capNoTemp')}</span>`}</td>
+      <td>${cell(x.fan.map(word))}</td></tr>`).join('');
+    return `${sync}${swing}
+      <details class="se-caps mt-3"><summary><strong>${t('capTitle')}</strong></summary>
+        <div class="se-muted">${t('capNote')}</div>
+        <table class="se-cap-table"><tr class="se-muted"><td>${t('capMode')}</td><td>${t('capTemp')}</td><td>${t('capFan')}</td></tr>${rows}</table>
+        ${c.swing.length ? `<div class="se-muted mt-1">${t('capSwing')}: ${cell(c.swing.map(swingName))}</div>` : ''}
+      </details>`;
   }
   function sensiboBlock(d) {
     const s = d.settings;
@@ -589,10 +642,12 @@
     document.querySelectorAll('#se-mine [data-part]').forEach((box) => { open.features[box.dataset.part] = box.checked; });
     if ($('se-o-timer')) { open.timerMinutes = Math.min(1440, Math.max(1, Number($('se-o-timer').value) || 60)); }
     if ($('se-o-co2')) { open.co2Alert = Math.min(10000, Math.max(400, Number($('se-o-co2').value) || 1500)); }
+    if ($('se-o-swon')) { open.swingOn = $('se-o-swon').value; }
+    if ($('se-o-swoff')) { open.swingOff = $('se-o-swoff').value; }
   }
   function openFor(d, adding) {
     const e = entryOf(d.id);
-    open = { id: d.id, adding, confirm: false, name: nameOf(e, d), features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert };
+    open = { id: d.id, adding, confirm: false, name: nameOf(e, d), features: { ...(e?.features ?? {}) }, timerMinutes: e?.timerMinutes, co2Alert: e?.co2Alert, swingOn: e?.swingOn, swingOff: e?.swingOff };
     removing = null;
     scan = null;
     render();
@@ -605,6 +660,12 @@
     }
     if (open.timerMinutes && open.timerMinutes !== 60) { entry.timerMinutes = open.timerMinutes; }
     if (open.co2Alert && open.co2Alert !== 1500) { entry.co2Alert = open.co2Alert; }
+    // Stored only when it differs from the remote's own default, so a default the remote changes still reaches it.
+    const sw = d.caps?.swing ?? [];
+    const defOn = sw.includes('rangeFull') ? 'rangeFull' : (sw.find((v) => v !== 'stopped' && !/^fixed/i.test(v)) ?? sw[0]);
+    const defOff = sw.includes('stopped') ? 'stopped' : sw[0];
+    if (open.swingOn && open.swingOn !== defOn) { entry.swingOn = open.swingOn; }
+    if (open.swingOff && open.swingOff !== defOff) { entry.swingOff = open.swingOff; }
     config.devices = config.devices.filter((e) => String(e.id) !== String(d.id)).concat(entry);
     open = null;
     await save();
@@ -728,14 +789,32 @@
   $('se-mode').onchange = async () => { config.mode = $('se-mode').value; await save(); };
   $('se-measure').onchange = async () => { config.measure = $('se-measure').checked; await save(); };
   $('se-look').onchange = async () => { config.look = $('se-look').value; await save(); };
+  // The report shows on the page with a Copy button: a download from inside this frame does nothing on an
+  // iPhone or iPad, so the text itself is the way out, and a file stays for a computer.
   $('se-diag').onclick = async () => {
     try {
       const { text } = await homebridge.request('/diagnostics', { config });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-      a.download = `sensibo-easy-diagnostics-${new Date().toISOString().slice(0, 10)}.txt`;
-      a.click();
+      $('se-diag-text').value = text;
+      $('se-diag-box').style.display = '';
     } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
+  };
+  $('se-diag-copy').onclick = async () => {
+    const box = $('se-diag-text');
+    try {
+      await navigator.clipboard.writeText(box.value);
+      homebridge.toast.success(t('diagCopied'));
+    } catch {
+      box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+      let done = false;
+      try { done = document.execCommand('copy'); } catch { /* selected for the owner to copy */ }
+      homebridge.toast.info(t(done ? 'diagCopied' : 'diagSelected'));
+    }
+  };
+  $('se-diag-save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('se-diag-text').value], { type: 'text/plain' }));
+    a.download = `sensibo-easy-diagnostics-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
   };
   $('se-wipe').onclick = async () => {
     if (!wiping) { wiping = true; render(); return; }

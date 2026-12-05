@@ -48,13 +48,27 @@ export function capabilities(pod) {
   // A level this list does not know keeps its place at the end, so no speed is lost.
   steps.push(...fanLevels.filter((l) => l !== 'auto' && !steps.includes(l)));
   const temps = {};
+  const byMode = {};
   for (const [mode, m] of Object.entries(modes)) {
     const c = m?.temperatures?.C?.values;
     const f = m?.temperatures?.F?.values;
     const values = c?.length ? c : (f ?? []).map((v) => Math.round(((v - 32) * 5) / 9 * 2) / 2);
     if (values.length) {
-      temps[mode] = { min: Math.min(...values), max: Math.max(...values), unit: c?.length ? 'C' : 'F' };
+      // The remote's own step: a whole degree on most, half a degree on some, whatever the list holds.
+      const sorted = [...new Set(values)].sort((a, b) => a - b);
+      const gaps = sorted.slice(1).map((v, i) => Math.round((v - sorted[i]) * 10) / 10).filter((g) => g > 0);
+      const step = c?.length ? (gaps.length ? Math.min(...gaps) : 1) : 0.5;
+      temps[mode] = { min: Math.min(...values), max: Math.max(...values), unit: c?.length ? 'C' : 'F', step };
     }
+    const levels = m?.fanLevels ?? [];
+    byMode[mode] = {
+      temps: temps[mode] ?? null,
+      // In the order the Sensibo app lists them, Auto last.
+      fan: [...FAN_ORDER.filter((l) => levels.includes(l)), ...levels.filter((l) => l !== 'auto' && !FAN_ORDER.includes(l)), ...(levels.includes('auto') ? ['auto'] : [])],
+      swing: m?.swing ?? [],
+      swingH: m?.horizontalSwing ?? [],
+      light: m?.light ?? [],
+    };
   }
   return {
     modes: Object.keys(modes),
@@ -64,6 +78,9 @@ export function capabilities(pod) {
     swingH: all('horizontalSwing'),
     light: all('light'),
     temps,
+    byMode,
+    // A remote whose power button toggles: what is shown can drift from the unit, so Sync earns its place.
+    toggle: pod?.remote?.toggle === true || pod?.remoteCapabilities?.toggle === true,
   };
 }
 

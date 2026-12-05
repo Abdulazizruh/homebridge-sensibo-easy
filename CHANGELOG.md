@@ -1,8 +1,19 @@
 # Changelog
 
+## 1.0.17
+
+- Each AC follows its own brand's remote, mode by mode, as Sensibo keeps it:
+  - Fan speeds: a mode that offers fewer speeds (Dry often has Low alone, the Fan mode no Auto) gets the nearest speed it has, the log says which, and the slider settles on what really went.
+  - Temperature: the dial moves in the remote's own step (half a degree where the remote has it). In a mode that takes no temperature (Auto on some remotes, Fan on all), Apple Home cannot hide the dial, so a move there sends nothing, the dial goes back, and the log says why.
+  - Swing: Apple Home has swing on and off only. The device's page now lets you choose which of the remote's positions each means (full range, top, middle, bottom …); by default the widest movement and Stopped.
+  - The device's page shows what the remote offers in each mode: temperature range and step, fan speeds and swing positions.
+  - A remote that toggles its power with one button is noticed, and the page suggests Sync for it.
+- Settings page: the Eve history and the temperature and humidity corrections kept at Sensibo are no longer marked as trials: both were tried on real devices and work. The timer, Sync, Climate React's limits and Pure Boost's sensitivity keep the mark until they are tried.
+- Diagnostics: the report shows on the settings page with a Copy button, since a download from inside the page does nothing on an iPhone or iPad; saving it as a file stays for a computer. The report also lists what the remote offers in each mode and how Sensibo describes the remote.
+- README: a Troubleshooting section for a part that shows No Response in the Home app although it is turned off here (the Home app's own saved copy), with the steps from the lightest to removing the bridge as the last resort.
+
 ## 1.0.16
 
-- Settings page: the Eve history and the temperature and humidity corrections kept at Sensibo are no longer marked as trials: both were tried on real devices and work. The timer, Sync, Climate React's limits and Pure Boost's sensitivity keep the mark until they are tried.
 - Fan sliders follow the Sensibo app's order and move in equal stops, as in the Samsung plugin: Quiet 0 %, Low 25 %, Medium 50 %, High 75 %, Auto 100 %. Dragging jumps from speed to speed, the number shown is the one it will land on, and the numbers in between (15, 16 …) no longer show. Before, 0 % was Auto and the steps were not evenly spaced. Dragging to 0 % still keeps the AC on; the speed Apple Home adds when the AC is switched on from its tile is still ignored, so a switch-on never turns the fan to Auto. A unit with other speeds has them in its own order, Auto last where it has one.
 - When Sensibo's cloud stops reaching a device that the home network still reaches, the log says so once, and once again when it is back. Until now the parts that need the cloud (feels-like, fan speed, air quality) turned to No Response in the Home app with nothing in the log to say why; power, mode and temperature kept working on the home network.
 - The README says where to report a problem: an issue on GitHub with the Homebridge and Node.js versions and the settings page's diagnostics report.

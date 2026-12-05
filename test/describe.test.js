@@ -19,7 +19,7 @@ test('an Air with a room sensor offers what it reports, and nothing else', () =>
 test('a Sky with a simple remote offers only fan speed, humidity and the trial parts', () => {
   const d = describePod(pods.sky());
   assert.deepEqual(keys(d), ['fan', 'humidity', 'climateReact', 'occupancy', 'history', 'timer', 'sync']);
-  assert.deepEqual(d.caps.temps.cool, { min: 18, max: 26, unit: 'C' });
+  assert.deepEqual(d.caps.temps.cool, { min: 18, max: 26, unit: 'C', step: 1 });
 });
 
 test('an Air Pro adds air quality and CO2', () => {
@@ -67,4 +67,14 @@ test('a device is named as the Sensibo app names it: the room, then what the dev
   assert.equal(named('Living Door AC', 'skyplus'), 'Living Door AC', 'never twice');
   assert.equal(describePod({ ...pods.pure(), room: { name: 'Bed' } }).name, 'Bed Pure');
   assert.equal(describePod({ ...pods.elements(), room: { name: 'Bed' } }).name, 'Bed Elements');
+});
+
+test('each mode carries its own temperatures, step, speeds in the Sensibo app\'s order and swing; a toggling remote is noticed', () => {
+  const c = describePod({ ...pods.air(), remote: { toggle: true } }).caps;
+  assert.deepEqual(c.byMode.dry.fan, ['low', 'auto']);
+  assert.deepEqual(c.byMode.cool.fan, ['quiet', 'low', 'medium', 'high', 'auto']);
+  assert.equal(c.byMode.fan.temps, null);
+  assert.equal(c.byMode.cool.temps.step, 1);
+  assert.equal(c.toggle, true);
+  assert.equal(describePod(pods.air()).caps.toggle, false);
 });

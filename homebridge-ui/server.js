@@ -56,6 +56,8 @@ export function deviceView(pod, reachable, now = null) {
   const d = describePod(pod);
   return {
     id: d.id, kind: d.kind, model: d.model, name: d.name, room: d.room, parts: d.parts,
+    // What this AC's remote offers in each mode, as Sensibo keeps it: shown on the page, and the choices built from it.
+    caps: { byMode: d.caps.byMode, swing: d.caps.swing, toggle: d.caps.toggle },
     sensors: d.sensors.length,
     alive: reachable ?? pod.connectionStatus?.isAlive !== false,
     // As the bridge last showed it: on or off, mode, set and room temperature. Null while the bridge has not read it.

@@ -303,8 +303,8 @@ export class SensiboAccessory {
     for (const [mode, char] of [['cool', C.CoolingThresholdTemperature], ['heat', C.HeatingThresholdTemperature]]) {
       const range = caps.temps[mode] ?? (mode === 'cool' ? caps.temps.auto : null);
       if (range) {
-        svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
-        this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }), 'basic');
+        svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? range.step ?? 1 : 0.5 });
+        this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.#setTemp(v), 'basic');
       }
     }
     this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null, 'basic');
@@ -363,9 +363,11 @@ export class SensiboAccessory {
       }, 'basic');
     this.#bind(svc, C.CurrentTemperature, () => this.#measure('temperature', 0), null, 'basic');
     const all = Object.values(caps.temps);
-    const range = all.length ? { min: Math.min(...all.map((r) => r.min)), max: Math.max(...all.map((r) => r.max)), unit: all[0].unit } : { min: 16, max: 30, unit: 'C' };
-    svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? 1 : 0.5 });
-    this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' }), 'basic');
+    const range = all.length
+      ? { min: Math.min(...all.map((r) => r.min)), max: Math.max(...all.map((r) => r.max)), unit: all[0].unit, step: Math.min(...all.map((r) => r.step ?? 1)) }
+      : { min: 16, max: 30, unit: 'C', step: 1 };
+    svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? range.step : 0.5 });
+    this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.#setTemp(v), 'basic');
     this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null, 'basic');
     if (shown('fan') || shown('swing')) {
       this.#fanStrip(shown);
@@ -455,9 +457,15 @@ export class SensiboAccessory {
     }
     if (withSwing && shown('swing')) {
       const list = caps.swing;
+      // What "on" and "off" mean is the owner's choice from this remote's own positions (full range, a fixed
+      // top, a fixed middle …); by default the widest movement and "stopped".
+      const onValue = list.includes(this.entry?.swingOn) ? this.entry.swingOn : preferred(list);
+      const offValue = list.includes(this.entry?.swingOff) && this.entry.swingOff !== onValue ? this.entry.swingOff : (list.includes('stopped') ? 'stopped' : list[0]);
       // Like left-right: starting the swing while the AC is off switches it on.
-      this.#bind(svc, C.SwingMode, () => (MOVING(list).includes(this.link.ac.swing) ? 1 : 0),
-        (v) => this.link.setAc(v ? { on: true, swing: preferred(list) } : { swing: list.includes('stopped') ? 'stopped' : list[0] }));
+      this.#bind(svc, C.SwingMode, () => {
+        const now = this.link.ac.swing;
+        return now === onValue || (now !== offValue && MOVING(list).includes(now)) ? 1 : 0;
+      }, (v) => this.link.setAc(v ? { on: true, swing: onValue } : { swing: offValue }));
     } else if (svc.testCharacteristic(C.SwingMode)) {
       svc.removeCharacteristic(svc.getCharacteristic(C.SwingMode));
     }
@@ -498,6 +506,24 @@ export class SensiboAccessory {
     }
     this.accessory.context.lastMode = mode;
     return mode === this.link.ac.mode ? null : this.link.setAc({ mode });
+  }
+
+  /**
+   * A temperature from Apple Home. Some remotes take none in a mode (Auto on many, the Fan mode on all): Apple Home
+   * cannot hide its dial there, so nothing is sent, the dial goes back, and the log says why once in a while.
+   */
+  #setTemp(v) {
+    const mode = this.link.ac.on ? this.link.ac.mode : null;
+    const modes = this.desc?.caps?.byMode ?? {};
+    if (mode && modes[mode] && !modes[mode].temps) {
+      if (Date.now() - (this.noTempSaid ?? 0) > 30_000) {
+        this.noTempSaid = Date.now();
+        this.log.info(`[${this.name}] ${mode} takes no temperature on this remote; nothing was sent.`);
+      }
+      this.#snap();
+      return null;
+    }
+    return this.link.setAc({ targetTemperature: v, temperatureUnit: 'C' });
   }
 
   #measure(key, fallback) {

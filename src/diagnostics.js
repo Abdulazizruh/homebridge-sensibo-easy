@@ -28,6 +28,19 @@ export function buildReport({ paths, version, config }) {
     lines.push(`- ${shortId(d.id)} ${d.model} [${pod.productModel}] kind=${d.kind} alive=${pod.connectionStatus?.isAlive} fw=${pod.firmwareVersion ?? '?'}`);
     lines.push(`  modes=${d.caps.modes.join(',')} fan=${d.caps.fanSteps.join(',')}${d.caps.fanAuto ? '+auto' : ''} swing=${d.caps.swing.join(',')} swingH=${d.caps.swingH.join(',')} light=${d.caps.light.join(',')}`);
     lines.push(`  temps=${JSON.stringify(d.caps.temps)}`);
+    // What the AC's own remote offers in each mode (it differs by brand, and often by mode), and how Sensibo
+    // describes the remote itself (a power button that toggles, say).
+    for (const [mode, m] of Object.entries(pod.remoteCapabilities?.modes ?? {})) {
+      const t = (u) => {
+        const v = m?.temperatures?.[u]?.values ?? [];
+        return v.length ? `${u} ${v[0]}..${v.at(-1)} (${v.length})` : '';
+      };
+      lines.push(`  mode ${mode}: temps=${[t('C'), t('F')].filter(Boolean).join(' / ') || 'none'} fan=${(m?.fanLevels ?? []).join(',') || '-'} swing=${(m?.swing ?? []).join(',') || '-'} swingH=${(m?.horizontalSwing ?? []).join(',') || '-'} light=${(m?.light ?? []).join(',') || '-'}`);
+    }
+    const remote = Object.fromEntries(Object.entries(pod).filter(([k]) => /^remote/i.test(k) && k !== 'remoteCapabilities'));
+    if (Object.keys(remote).length) {
+      lines.push(`  remote=${JSON.stringify(remote)}`);
+    }
     lines.push(`  state=${JSON.stringify(pod.acState ?? null)}`);
     lines.push(`  connection=${JSON.stringify(pod.connectionStatus ?? null)} measuredSecondsAgo=${pod.measurements?.time?.secondsAgo ?? '?'}`);
     lines.push(`  measures=${Object.keys(pod.measurements ?? {}).join(',')} sensors=${d.sensors.length}`);

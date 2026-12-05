@@ -401,3 +401,38 @@ test('live updates refused (an email-and-password sign-in): said once, and the r
   assert.equal(said.length, 1);
   t.stop();
 });
+
+test('each brand\'s remote is followed mode by mode: speeds, temperature step, modes without temperature, swing positions', async () => {
+  const swing = ['stopped', 'rangeFull', 'fixedTop', 'fixedMiddle'];
+  const half = Array.from({ length: 29 }, (_, i) => 16 + i / 2);
+  const base = pods.air();
+  const modes = base.remoteCapabilities.modes;
+  const pod = {
+    ...base,
+    acState: { ...base.acState, on: true, mode: 'dry', fanLevel: 'low' },
+    remoteCapabilities: { modes: { ...modes, cool: { ...modes.cool, swing, temperatures: { C: { values: half } } }, dry: { ...modes.dry, swing } } },
+  };
+  const t = await boot([pod], { devices: [{ id: 'AIR00001', swingOn: 'fixedTop', swingOff: 'fixedMiddle' }] });
+  // Dry offers Low and Auto only: High from the slider becomes the nearest speed Dry has, and the log says so.
+  await t.set('AIR00001', 'fan', t.C.RotationSpeed, 75);
+  assert.deepEqual(t.cloud.calls.at(-1), ['setAcProperty', 'AIR00001', 'fanLevel', 'auto']);
+  assert.ok(t.log.lines.some(([, m]) => /fan high is not offered in dry; auto is sent instead/.test(m)));
+  // Half degrees where the remote has them.
+  assert.equal(t.svc('AIR00001', 'main').getCharacteristic(t.C.CoolingThresholdTemperature).props.minStep, 0.5);
+  // Swing on and off mean the positions chosen for this remote.
+  await t.set('AIR00001', 'fan', t.C.SwingMode, 1);
+  assert.equal(t.cloud.list[0].acState.swing, 'fixedTop');
+  assert.equal(await t.get('AIR00001', 'fan', t.C.SwingMode), 1);
+  await t.set('AIR00001', 'fan', t.C.SwingMode, 0);
+  assert.equal(t.cloud.list[0].acState.swing, 'fixedMiddle');
+  assert.equal(await t.get('AIR00001', 'fan', t.C.SwingMode), 0);
+  // The Fan mode takes no temperature on this remote: a dial moved there sends nothing and says why.
+  t.cloud.list[0].acState = { ...t.cloud.list[0].acState, mode: 'fan', on: true };
+  await new Promise((r) => setTimeout(r, 4100)); // past the hold that keeps a just-sent state
+  await t.platform.poll();
+  const n = t.cloud.calls.length;
+  await t.set('AIR00001', 'main', t.C.CoolingThresholdTemperature, 20);
+  assert.equal(t.cloud.calls.length, n);
+  assert.ok(t.log.lines.some(([, m]) => /fan takes no temperature on this remote; nothing was sent/.test(m)));
+  t.stop();
+});
