@@ -122,8 +122,28 @@ export class DeviceLink extends EventEmitter {
     this.pod = kept ? { ...pod, acState: kept } : pod;
     this.misses = 0;
     this.#overlay();
+    this.#sayAlive();
     this.emit('change');
   }
+
+  /**
+   * Says once when Sensibo's cloud starts or stops reaching the device. Without it, parts that need the cloud
+   * (feels-like, fan speed, air quality) turn to No Response in the Home app with nothing in the log to say why.
+   */
+  #sayAlive() {
+    // Only where the home network keeps the device answering: otherwise the whole tile stops answering, and the
+    // platform's own line about that says it.
+    const alive = this.pod?.connectionStatus?.isAlive !== false;
+    const name = this.name ?? this.id;
+    if (!alive && !this.aliveSaid && this.mode === 'hybrid' && this.local?.ready) {
+      this.aliveSaid = true;
+      this.log.warn(`[${name}] Sensibo's cloud shows the device offline: it cannot reach Sensibo right now. Power, mode and temperature still go on the home network, though the device may carry them out only once it is back; the parts that need the cloud (feels-like, fan speed, air quality and the like) show No Response until then.`);
+    } else if (alive && this.aliveSaid) {
+      this.aliveSaid = false;
+      this.log.info(`[${name}] Sensibo's cloud reaches the device again.`);
+    }
+  }
+
 
   /**
    * New readings alone (temperature, humidity, a room sensor). They say nothing about the air conditioner's

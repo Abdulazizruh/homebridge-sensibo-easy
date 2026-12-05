@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16
+
+- When Sensibo's cloud stops reaching a device that the home network still reaches, the log says so once, and once again when it is back. Until now the parts that need the cloud (feels-like, fan speed, air quality) turned to No Response in the Home app with nothing in the log to say why; power, mode and temperature kept working on the home network.
+- The README says where to report a problem: an issue on GitHub with the Homebridge and Node.js versions and the settings page's diagnostics report.
+
 ## 1.0.15
 
 - The plugin's description (Homebridge's plugin page, npm) and the README's opening say what a link gives: an API key or the Sensibo email and password for every device and feature, and a device's HomeKit code on top for faster commands on the home network, or alone for the basics.
@@ -7,7 +12,6 @@
 - Speed test: every timed command counts. The summary, the settings page and the diagnostics say how many of them Sensibo showed done on each way (for example "1.3 s, 6 of 7 done"), so a way that fails more cannot look faster by its middle value alone. A command that reaches Sensibo at the same moment as another change (the remote, the Sensibo app) is not counted, instead of being timed against someone else's change.
 - The README's pictures load from GitHub, so they show on npm too, where the package carries none of them.
 - The README says how to move over from another Sensibo plugin one room at a time, what happens to rooms, scenes and automations, and how to go back.
-- The README says where to report a problem: an issue on GitHub with the Homebridge and Node.js versions and the settings page's diagnostics report.
 
 ## 1.0.14
 

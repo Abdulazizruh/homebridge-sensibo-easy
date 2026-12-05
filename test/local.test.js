@@ -423,3 +423,20 @@ test('a command taken on the home network while Sensibo shows the device offline
   await link.setAc({ targetTemperature: 21, temperatureUnit: 'C' });
   assert.ok(!log.lines.at(-1)[1].includes('offline'));
 });
+
+test('when Sensibo\'s cloud stops and starts reaching a device, the log says so once each way', async () => {
+  const { local } = await localLink('thermostat');
+  const log = makeLog();
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid' });
+  link.name = 'Hall AC';
+  link.setLocal(local);
+  link.apply(pods.air());
+  link.apply({ ...pods.air(), connectionStatus: { isAlive: false } });
+  link.apply({ ...pods.air(), connectionStatus: { isAlive: false } });
+  link.apply({ ...pods.air(), connectionStatus: { isAlive: true } });
+  const said = log.lines.map(([, m]) => m).filter((m) => /Sensibo's cloud (shows the device offline|reaches the device again)/.test(m));
+  assert.equal(said.length, 2);
+  assert.match(said[0], /\[Hall AC\] Sensibo's cloud shows the device offline.*still go on the home network.*No Response until then/);
+  assert.match(said[1], /reaches the device again/);
+  assert.equal(link.ok('cloud'), true);
+});
