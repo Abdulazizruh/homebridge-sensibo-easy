@@ -451,3 +451,18 @@ test('the Home app is made to read every accessory again: two real changes, noth
   assert.ok(t.log.lines.some(([, m]) => /Asking the Home app to read every accessory again \(test\)/.test(m)));
   t.stop();
 });
+
+test('a part turned off is taken away before Homebridge shows the saved accessory to Apple Home', async () => {
+  const t = await boot([{ ...pods.air(), measurements: { ...pods.air().measurements, feelsLike: 24 } }], { devices: [{ id: 'AIR00001', features: { feelsLike: true } }] });
+  const accessory = t.acc('AIR00001');
+  assert.ok(accessory.services.some((s) => s.subtype === 'feelsLike'));
+  t.stop();
+  // Turned off since; at the next start Homebridge hands back the saved accessory, with Feels Like still in it.
+  const again = new SensiboEasyPlatform(makeLog(), { ...t.platform.config, devices: [{ id: 'AIR00001', features: { feelsLike: false } }] }, t.api, { createCloud: () => t.cloud, watch: false, pollMs: 3_600_000, refreshAfterMs: 20 });
+  again.configureAccessory(accessory);
+  assert.equal(accessory.services.some((s) => s.subtype === 'feelsLike'), false, 'gone before the bridge is shown');
+  await again.start();
+  await new Promise((r) => setTimeout(r, 60));
+  assert.ok(again.log.lines.some(([, m]) => /Asking the Home app to read every accessory again \(parts turned off were taken away at start\)/.test(m)));
+  again.stop();
+});

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-import { airQualityLevel, describePod, kindOf, nameFor } from './describe.js';
+import { airQualityLevel, describePod, kindOf, nameFor, partShown } from './describe.js';
 import { isHomeKitOnly } from './homekitOnly.js';
 import { DeviceLink } from './deviceLink.js';
 import { findAddress } from './hap/discover.js';
@@ -51,6 +51,33 @@ export class SensiboEasyPlatform {
   /** Called by Homebridge for every accessory it kept from the last run. */
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
+    this.#pruneCached(accessory);
+  }
+
+  /**
+   * Takes away, before Homebridge shows the bridge to Apple Home, the parts the owner has turned off. Homebridge
+   * publishes the accessories as it saved them, before the account is read; a part turned off since was then
+   * shown again at every start, and taken away a moment later, which a Home app could miss and keep as
+   * No Response. Only parts plainly turned off go here, from what was brought last time; the rest waits for the account.
+   */
+  #pruneCached(accessory) {
+    try {
+      const pods = { ...(readJson(this.paths.devices)?.pods ?? {}), ...(readJson(this.paths.homekit)?.pods ?? {}) };
+      const id = Object.keys(pods).find((x) => this.api.hap.uuid.generate(UUID_NAMESPACE + x) === accessory.UUID);
+      if (!id) {
+        return;
+      }
+      const desc = describePod(pods[id]);
+      const entry = (this.config.devices ?? []).find((e) => String(e.id) === String(id));
+      if (!entry || entry.enabled === false) {
+        return;
+      }
+      const off = accessory.services.filter((svc) => svc.subtype && desc.parts.some((p) => p.key === svc.subtype) && !partShown(desc, entry, svc.subtype));
+      off.forEach((svc) => accessory.removeService(svc));
+      if (off.length) {
+        this.removedAtStart = true;
+      }
+    } catch { /* the account brings it in order a moment later */ }
   }
 
   async start() {
@@ -60,6 +87,11 @@ export class SensiboEasyPlatform {
     this.#every(HEARTBEAT_MS, () => this.#beat());
     this.#every(24 * 3600 * 1000, () => this.#daily());
     await this.reload();
+    if (this.removedAtStart) {
+      // Parts taken away while starting: Apple Home is told twice more a little later, so none stays as No Response.
+      const t = setTimeout(() => this.refreshHome('parts turned off were taken away at start'), this.overrides.refreshAfterMs ?? 15_000);
+      t.unref?.();
+    }
     this.#beat(); // at once, so the settings page shows the devices as they are now
     this.#every(this.overrides.pollMs ?? POLL_MS, () => this.#tick());
     if (this.overrides.watch !== false) {
@@ -337,6 +369,9 @@ export class SensiboEasyPlatform {
         const did = d.handler.build(desc, shown, { look: this.config.look });
         if (!d.fresh && did && (did.added.length || did.removed.length || did.renamed)) {
           this.changes[id] = did;
+        }
+        if (d.fresh && did?.removed?.length) {
+          this.removedAtStart = true;
         }
         d.built = signature;
         if (d.fresh) {
