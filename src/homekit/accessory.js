@@ -303,7 +303,7 @@ export class SensiboAccessory {
     for (const [mode, char] of [['cool', C.CoolingThresholdTemperature], ['heat', C.HeatingThresholdTemperature]]) {
       const range = caps.temps[mode] ?? (mode === 'cool' ? caps.temps.auto : null);
       if (range) {
-        svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? range.step ?? 1 : 0.5 });
+        svc.getCharacteristic(char).setProps({ minValue: range.min, maxValue: range.max, minStep: this.#tempStep(range) });
         this.#bind(svc, char, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.#setTemp(v), 'basic');
       }
     }
@@ -366,7 +366,7 @@ export class SensiboAccessory {
     const range = all.length
       ? { min: Math.min(...all.map((r) => r.min)), max: Math.max(...all.map((r) => r.max)), unit: all[0].unit, step: Math.min(...all.map((r) => r.step ?? 1)) }
       : { min: 16, max: 30, unit: 'C', step: 1 };
-    svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: range.unit === 'C' ? range.step : 0.5 });
+    svc.getCharacteristic(C.TargetTemperature).setProps({ minValue: range.min, maxValue: range.max, minStep: this.#tempStep(range) });
     this.#bind(svc, C.TargetTemperature, () => clamp(targetC(this.link.ac) ?? range.min, range.min, range.max), (v) => this.#setTemp(v), 'basic');
     this.#bind(svc, C.TemperatureDisplayUnits, () => (this.link.ac.temperatureUnit === 'F' ? 1 : 0), () => null, 'basic');
     if (shown('fan') || shown('swing')) {
@@ -506,6 +506,15 @@ export class SensiboAccessory {
     }
     this.accessory.context.lastMode = mode;
     return mode === this.link.ac.mode ? null : this.link.setAc({ mode });
+  }
+
+  /**
+   * How the temperature dial moves: the remote's own step, or whole degrees where the owner chose them over the
+   * remote's half degrees. Never finer than the remote: a half degree it cannot set would only be refused or rounded.
+   */
+  #tempStep(range) {
+    const own = range.unit === 'C' ? range.step ?? 1 : 0.5;
+    return Number(this.entry?.tempStep) === 1 && own < 1 ? 1 : own;
   }
 
   /**

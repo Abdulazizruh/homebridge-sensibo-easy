@@ -54,6 +54,7 @@
             "timerMinutes": { "title": "Timer length (minutes)", "type": "integer", "minimum": 1, "maximum": 1440 },
             "swingOn": { "title": "Swing on means (one of the remote's positions)", "type": "string" },
             "swingOff": { "title": "Swing off means (one of the remote's positions)", "type": "string" },
+            "tempStep": { "title": "Temperature step: 1 for whole degrees on a remote that takes half degrees", "type": "integer", "enum": [1] },
             "co2Alert": { "title": "CO2 alert above (ppm)", "type": "integer", "minimum": 400, "maximum": 10000 }
           }
         }

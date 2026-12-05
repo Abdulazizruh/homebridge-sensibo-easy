@@ -2,6 +2,7 @@
 
 ## 1.0.19
 
+- Device page: "Temperature step in Apple Home". On a remote that takes half degrees, whole degrees can be chosen instead, so the dial moves a degree at a time; the remote's own half degree stays the default. On a remote that takes whole degrees only, the page says so and offers nothing finer, since the AC cannot set half a degree.
 - Device page: "Swing in Apple Home" shows on every AC with swing. Where the remote has two positions only, it says what on and off are instead of offering a choice; the choice of positions shows where the remote has more (Hall General's has Horizontal and Both ways too).
 
 ## 1.0.18

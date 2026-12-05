@@ -485,3 +485,19 @@ test('a part a mode lacks on this remote (no fan speed in Dry) is not sent, and 
   assert.equal(t.cloud.list[0].acState.swing, 'rangeFull');
   t.stop();
 });
+
+test('whole degrees can be chosen on a remote that takes half degrees, never half degrees on one that takes whole ones', async () => {
+  const half = Array.from({ length: 29 }, (_, i) => 16 + i / 2);
+  const base = pods.air();
+  const modes = base.remoteCapabilities.modes;
+  const pod = { ...base, remoteCapabilities: { modes: { ...modes, cool: { ...modes.cool, temperatures: { C: { values: half } } } } } };
+  const step = async (devices, p = pod) => {
+    const t = await boot([p], { devices });
+    const v = t.svc('AIR00001', 'main').getCharacteristic(t.C.CoolingThresholdTemperature).props.minStep;
+    t.stop();
+    return v;
+  };
+  assert.equal(await step([{ id: 'AIR00001' }]), 0.5, 'the remote\'s own half degree by default');
+  assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }]), 1, 'whole degrees when chosen');
+  assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }], pods.air()), 1, 'a whole-degree remote stays whole');
+});
