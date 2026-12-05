@@ -115,7 +115,7 @@ export function describePod(pod) {
     add('motion', (pod?.motionSensors ?? []).length > 0);
     add('roomTemp', (pod?.motionSensors ?? []).some((x) => has(x?.measurements?.temperature)), false);
     add('occupancy', has(pod?.location?.occupancy), false);
-    add('history', has(m.temperature), false, true);
+    add('history', has(m.temperature), false);
     add('timer', true, false, true);
     add('sync', true, false, true);
   } else if (kind === 'purifier') {
@@ -130,7 +130,7 @@ export function describePod(pod) {
     add('humidity', has(m.humidity));
     add('airQuality', airQuality);
     add('co2', has(m.co2));
-    add('history', has(m.temperature), false, true);
+    add('history', has(m.temperature), false);
   }
   if (pod?.homekitOnly) {
     // Linked by its HomeKit code alone: only what the device itself carries over HomeKit can be offered.

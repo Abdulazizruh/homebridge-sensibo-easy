@@ -2,6 +2,7 @@
 
 ## 1.0.16
 
+- Settings page: the Eve history and the temperature and humidity corrections kept at Sensibo are no longer marked as trials: both were tried on real devices and work. The timer, Sync, Climate React's limits and Pure Boost's sensitivity keep the mark until they are tried.
 - Fan sliders follow the Sensibo app's order and move in equal stops, as in the Samsung plugin: Quiet 0 %, Low 25 %, Medium 50 %, High 75 %, Auto 100 %. Dragging jumps from speed to speed, the number shown is the one it will land on, and the numbers in between (15, 16 …) no longer show. Before, 0 % was Auto and the steps were not evenly spaced. Dragging to 0 % still keeps the AC on; the speed Apple Home adds when the AC is switched on from its tile is still ignored, so a switch-on never turns the fan to Auto. A unit with other speeds has them in its own order, Auto last where it has one.
 - When Sensibo's cloud stops reaching a device that the home network still reaches, the log says so once, and once again when it is back. Until now the parts that need the cloud (feels-like, fan speed, air quality) turned to No Response in the Home app with nothing in the log to say why; power, mode and temperature kept working on the home network.
 - The README says where to report a problem: an issue on GitHub with the Homebridge and Node.js versions and the settings page's diagnostics report.

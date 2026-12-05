@@ -30,8 +30,8 @@ Either way, a Sensibo carries out a command only while it has its own internet c
 - **Two looks for an air conditioner:** an air conditioner page (fan speed in the Sensibo app's order with Auto at 100 %, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
 - **Names as in the Sensibo app.** A device is named after its room followed by what it is (`Living Door AC`, `Bed Pure`, `Bed Elements`), and each part carries that name first (`Living Door AC Fan`). A name you type in Options, or change in the Home app, stays after updates and restarts.
 - **Changes apply without a restart**, after you confirm them.
-- **History in Eve** (trial): temperature and humidity over time.
-- **Settings kept at Sensibo** (trial): reading corrections, Climate React's limits and Pure Boost's sensitivity, from the same page.
+- **History in Eve**: temperature and humidity over time.
+- **Settings kept at Sensibo**: reading corrections, plus Climate React's limits and Pure Boost's sensitivity (these two still trials), from the same page.
 - **Honest state.** A device that drops off shows "No Response"; the light never reads as on while the air conditioner is off.
 - **Its own files only.** Everything is kept in `sensibo-easy/` inside the Homebridge storage folder; other plugins are never read or touched. The API key is never written to the log or to `config.json`.
 
