@@ -432,9 +432,11 @@ export class SensiboEasyPlatform {
   refreshHome(why) {
     const { Service, Characteristic: C } = this.api.hap;
     const infos = [...this.devices.values()].map((d) => d.accessory?.getService(Service.AccessoryInformation)).filter(Boolean);
-    if (!infos.length) {
+    // A second ask within 30 seconds adds nothing: the first one's two changes are still on their way.
+    if (!infos.length || Date.now() - (this.refreshedAt ?? 0) < (this.overrides.refreshGapMs ?? 30_000)) {
       return;
     }
+    this.refreshedAt = Date.now();
     this.log.info(`Asking the Home app to read every accessory again (${why}). A part removed here that still shows as No Response there should go within a minute.`);
     const added = infos.filter((info) => !info.testCharacteristic(C.HardwareRevision));
     added.forEach((info) => info.addCharacteristic(C.HardwareRevision).updateValue('1.0'));

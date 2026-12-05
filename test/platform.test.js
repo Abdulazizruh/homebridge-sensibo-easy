@@ -449,6 +449,8 @@ test('the Home app is made to read every accessory again: two real changes, noth
   assert.equal(info.testCharacteristic(t.C.HardwareRevision), false, 'and taken away again');
   assert.equal(seen.length, 2, 'two changes, so Apple Home fetches the list twice');
   assert.ok(t.log.lines.some(([, m]) => /Asking the Home app to read every accessory again \(test\)/.test(m)));
+  t.platform.refreshHome('again');
+  assert.equal(info.testCharacteristic(t.C.HardwareRevision), false, 'a second ask within 30 seconds is left out');
   t.stop();
 });
 
