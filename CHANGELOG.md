@@ -10,6 +10,7 @@
   - A remote that toggles its power with one button is noticed, and the page suggests Sync for it.
 - Settings page: the Eve history and the temperature and humidity corrections kept at Sensibo are no longer marked as trials: both were tried on real devices and work. The timer, Sync, Climate React's limits and Pure Boost's sensitivity keep the mark until they are tried.
 - Diagnostics: the report shows on the settings page with a Copy button, since a download from inside the page does nothing on an iPhone or iPad; saving it as a file stays for a computer. The report also lists what the remote offers in each mode and how Sensibo describes the remote.
+- The Home app is made to read the accessories again: a part removed here could stay in the Home app as No Response when the Home app or the home hub missed the change. The plugin now tells it twice more, 15 seconds after any part is removed, and the settings page has a **Refresh the Home app** button that does the same for every accessory on demand. Each accessory gets a hidden detail and loses it seconds later, so the Home app fetches the list twice and ends on the true one; nothing shows in the Home app, nothing restarts and nothing is lost.
 - README: a Troubleshooting section for a part that shows No Response in the Home app although it is turned off here (the Home app's own saved copy), with the steps from the lightest to removing the bridge as the last resort.
 
 ## 1.0.16

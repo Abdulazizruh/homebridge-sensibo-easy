@@ -137,6 +137,8 @@
             <button class="btn btn-sm btn-primary" id="se-diag-copy" data-t="diagCopy"></button>
             <button class="btn btn-sm btn-outline-secondary" id="se-diag-save" data-t="diagSave"></button>
           </div></div></div>
+      <div class="se-way"><strong data-t="hrTitle"></strong><div class="se-muted" data-t="hrNote"></div>
+        <button class="btn btn-outline-secondary mt-2" id="se-hr" data-t="hrBtn"></button></div>
       <div class="se-way"><strong data-t="wipeTitle"></strong><div class="se-muted" data-t="wipeNote"></div>
         <button class="btn btn-outline-danger mt-2" id="se-wipe"></button></div>
     </details></div>
@@ -185,7 +187,7 @@
       saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', appliedMany: '{n} devices changed; the log lists what changed on each.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner', look_thermostat: 'Thermostat',
       lookNote: 'Air conditioner: fan speed and modes on one page. Only the look changes; changing it later makes the Home app set the tile up again.',
-      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
+      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', hrTitle: 'Refresh the Home app', hrNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', hrBtn: 'Refresh the Home app', hrDone: 'Asked: the Home app reads the accessories again within a minute.', hrOff: 'The bridge is not running: start it, then press again.', diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes only this plugin\'s own folder (the key and what was brought). Other plugins are never touched.', wipe: 'Delete data', wipeSure: 'Press again to delete', wiped: 'Deleted.',
       e_nokey: 'Paste the API key first.', e_badkey: 'Sensibo refused this key. Copy it again from the page.', e_away: 'Sensibo did not answer. Check the internet and try again.',
       p_heat: 'Heat mode', p_auto: 'Auto mode', p_fan: 'Fan speed (100 = Auto)', p_swing: 'Swing up-down (on the fan strip)', p_swingH: 'Swing left-right (switch)', p_dry: 'Dry mode (switch)', p_fanMode: 'Fan only mode (switch)',
@@ -241,7 +243,7 @@
       saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', appliedMany: 'تغيّر {n} أجهزة، والسجل يذكر ما تغيّر في كل جهاز.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف', look_thermostat: 'ثرموستات',
       lookNote: 'المكيف: السرعة والأوضاع في صفحة واحدة. يتغير المظهر فقط، وتغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
-      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
+      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', hrTitle: 'تحديث تطبيق المنزل', hrNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', hrBtn: 'حدّث تطبيق المنزل', hrDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', hrOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يُحذف مجلد هذه الإضافة فقط (المفتاح وما سُحب)، وتبقى الإضافات الأخرى كما هي.', wipe: 'حذف البيانات', wipeSure: 'اضغط مرة أخرى للحذف', wiped: 'تم الحذف.',
       e_nokey: 'الصق مفتاح API أولًا.', e_badkey: 'رفضت سينسبو هذا المفتاح. انسخه من الصفحة مرة أخرى.', e_away: 'لم تُجب سينسبو. تحقق من الإنترنت وحاول ثانية.',
       p_heat: 'وضع التدفئة (Heat)', p_auto: 'الوضع التلقائي (Auto)', p_fan: 'سرعة المروحة (100 = Auto)', p_swing: 'التأرجح أعلى-أسفل (داخل شريط المروحة)', p_swingH: 'التأرجح يمين-يسار (مفتاح)', p_dry: 'وضع Dry (مفتاح)', p_fanMode: 'وضع المروحة فقط (مفتاح)',
@@ -796,6 +798,12 @@
       const { text } = await homebridge.request('/diagnostics', { config });
       $('se-diag-text').value = text;
       $('se-diag-box').style.display = '';
+    } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
+  };
+  $('se-hr').onclick = async () => {
+    try {
+      const r = await homebridge.request('/home-refresh');
+      if (r.running) { homebridge.toast.success(t('hrDone')); } else { homebridge.toast.warning(t('hrOff')); }
     } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
   };
   $('se-diag-copy').onclick = async () => {

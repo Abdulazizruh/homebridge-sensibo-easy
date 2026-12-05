@@ -436,3 +436,18 @@ test('each brand\'s remote is followed mode by mode: speeds, temperature step, m
   assert.ok(t.log.lines.some(([, m]) => /fan takes no temperature on this remote; nothing was sent/.test(m)));
   t.stop();
 });
+
+test('the Home app is made to read every accessory again: two real changes, nothing left behind, and after parts are removed', async () => {
+  const t = await boot([pods.air()]);
+  t.platform.overrides.refreshMs = 30;
+  const info = t.acc('AIR00001').getService(t.S.AccessoryInformation);
+  const seen = [];
+  t.acc('AIR00001').services.forEach((svc) => svc.on('service-configurationChange', () => seen.push(svc.UUID)));
+  t.platform.refreshHome('test');
+  assert.ok(info.testCharacteristic(t.C.HardwareRevision), 'a hidden detail is added');
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(info.testCharacteristic(t.C.HardwareRevision), false, 'and taken away again');
+  assert.equal(seen.length, 2, 'two changes, so Apple Home fetches the list twice');
+  assert.ok(t.log.lines.some(([, m]) => /Asking the Home app to read every accessory again \(test\)/.test(m)));
+  t.stop();
+});

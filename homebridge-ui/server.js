@@ -101,6 +101,12 @@ export class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/local-pair', (payload) => this.localPair(payload));
     this.onRequest('/local-unpair', (payload) => this.localUnpair(payload));
     this.onRequest('/hk-add', (payload) => this.hkAdd(payload));
+    this.onRequest('/home-refresh', () => {
+      // The bridge watches this file and has Apple Home read every accessory again.
+      ensureDir(this.paths.root);
+      writeJson(this.paths.homeRefresh, { at: Date.now() });
+      return { ok: true, running: bridgeRunning(this.paths) };
+    });
     this.onRequest('/diagnostics', (payload) => ({ text: buildReport({ paths: this.paths, version: PLUGIN_VERSION, config: payload?.config }) }));
     this.onRequest('/wipe', () => ({ removed: wipePluginData(this.homebridgeStoragePath) }));
     this.ready();

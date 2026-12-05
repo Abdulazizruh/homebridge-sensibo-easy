@@ -155,11 +155,11 @@ This plugin has its own platform name (`SensiboEasy`), its own accessories and i
 
 ## Troubleshooting
 
-**A part shows No Response in the Home app, yet it is turned off on the settings page** (for example Feels Like, or a separate Humidity tile after humidity moved inside the AC's tile). The plugin removed it; the Home app is still showing its own saved copy. The Eve app shows what the plugin really offers, so you can check there. Try these in order and stop at the one that works:
+**A part shows No Response in the Home app, yet it is turned off on the settings page** (for example Feels Like, or a separate Humidity tile after humidity moved inside the AC's tile). The plugin removed it; the Home app is still showing its own saved copy. The Eve app shows what the plugin really offers, so you can check there. The plugin already tells the Home app twice more, a little after a part is removed. If it still shows, try these in order and stop at the one that works:
 
-1. Close the Home app fully and open it again.
+1. On the settings page, under **Diagnostics and data**, press **Refresh the Home app**: every accessory is read again, with nothing to restart and nothing lost. Then close the Home app fully and open it again.
 2. Restart your home hub (HomePod or Apple TV): it keeps its own copy of each accessory's parts.
-3. On the settings page, tick the part, press **Update configuration**, wait ten seconds, untick it and press **Update configuration** again. This makes the Home app fetch the list afresh, and it worked in our tests.
+3. Tick the part, press **Update configuration**, wait ten seconds, untick it and press **Update configuration** again. This makes the Home app fetch the list afresh, and it worked in our tests.
 4. Only if it is still there: in Homebridge, remove that one accessory from the cached accessories (Settings → Remove single cached accessory) and restart this plugin's bridge. The accessory comes back as new, so put it back in its room and its scenes and automations.
 5. The last resort: remove this plugin's bridge from the Home app and add it again. Every accessory of the bridge comes back as new, with its room, scenes and automations to set again.
 

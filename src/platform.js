@@ -72,7 +72,16 @@ export class SensiboEasyPlatform {
         }
       };
       files.forEach((f) => fs.watchFile(f, { interval: 2000 }, changed));
-      this.unwatch = () => files.forEach((f) => fs.unwatchFile(f, changed));
+      const refresh = (now, before) => {
+        if (!this.stopping && now.mtimeMs && now.mtimeMs !== before.mtimeMs) {
+          this.refreshHome('asked from the settings page');
+        }
+      };
+      fs.watchFile(this.paths.homeRefresh, { interval: 2000 }, refresh);
+      this.unwatch = () => {
+        files.forEach((f) => fs.unwatchFile(f, changed));
+        fs.unwatchFile(this.paths.homeRefresh, refresh);
+      };
     }
   }
 
@@ -379,7 +388,35 @@ export class SensiboEasyPlatform {
 
   /** The settings as saved on disk now, so a change applies without restarting the bridge. */
   /** Says what a saved change did in Apple Home: in the log, and to the settings page, which waits for it. */
+  /**
+   * Has Apple Home read every accessory's parts again. Apple Home reads them only when the bridge says its
+   * accessories changed, and a Home app or home hub that missed one change keeps showing a removed part as
+   * No Response. Each accessory gets a hidden detail (a hardware revision) and loses it a few seconds later:
+   * two real changes, so Apple Home fetches the list twice and ends on the true one. Nothing shows in the Home app.
+   */
+  refreshHome(why) {
+    const { Service, Characteristic: C } = this.api.hap;
+    const infos = [...this.devices.values()].map((d) => d.accessory?.getService(Service.AccessoryInformation)).filter(Boolean);
+    if (!infos.length) {
+      return;
+    }
+    this.log.info(`Asking the Home app to read every accessory again (${why}). A part removed here that still shows as No Response there should go within a minute.`);
+    const added = infos.filter((info) => !info.testCharacteristic(C.HardwareRevision));
+    added.forEach((info) => info.addCharacteristic(C.HardwareRevision).updateValue('1.0'));
+    const t = setTimeout(() => added.forEach((info) => {
+      if (info.testCharacteristic(C.HardwareRevision)) {
+        info.removeCharacteristic(info.getCharacteristic(C.HardwareRevision));
+      }
+    }), this.overrides.refreshMs ?? 5000);
+    t.unref?.();
+  }
+
   #applied() {
+    // A part taken away: Apple Home is told twice more a little later, as ticking it back and away again would.
+    if (Object.values(this.changes).some((did) => did.removed?.length)) {
+      const t = setTimeout(() => this.refreshHome('parts were removed'), this.overrides.refreshAfterMs ?? 15_000);
+      t.unref?.();
+    }
     for (const [id, did] of Object.entries(this.changes)) {
       const name = this.devices.get(id)?.link.name ?? id;
       const said = [did.renamed ? `named ${did.renamed}` : '', did.added.length ? `added ${did.added.join(', ')}` : '', did.removed.length ? `removed ${did.removed.join(', ')}` : ''].filter(Boolean).join('; ');
