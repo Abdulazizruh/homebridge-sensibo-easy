@@ -323,7 +323,7 @@ export class SensiboAccessory {
     const { Service, Characteristic: C } = this.hap;
     const fan = this.#service(Service.Fanv2, 'fan', LABELS.fan);
     // As in the Samsung plugin: the strip switches the AC on, never off (Apple Home sends "inactive" when its
-    // slider reaches 0 %, which means Auto).
+    // slider reaches 0 %, which is the first speed, Quiet).
     this.#bind(fan, C.Active, () => (this.link.ac.on ? 1 : 0), (v) => {
       if (v && !this.link.ac.on) {
         this.switchOnAt = Date.now();
@@ -396,9 +396,10 @@ export class SensiboAccessory {
     const { caps } = this.desc;
     const steps = caps.fanSteps;
     if (shown('fan') && steps.length) {
-      const toSpeed = (level) => speedOf(steps, level);
-      // Equal stops, as in the Samsung plugin: the slider jumps from step to step and shows only those numbers.
-      svc.getCharacteristic(C.RotationSpeed).setProps({ minValue: 0, maxValue: 100, minStep: fanStop(steps) });
+      const toSpeed = (level) => speedOf(steps, level, caps.fanAuto);
+      // The speeds in the Sensibo app's order, Quiet at 0 and Auto at 100, in equal stops as in the Samsung
+      // plugin: the slider jumps from speed to speed and shows only those numbers.
+      svc.getCharacteristic(C.RotationSpeed).setProps({ minValue: 0, maxValue: 100, minStep: fanStop(steps, caps.fanAuto) });
       this.#bind(svc, C.RotationSpeed, () => toSpeed(this.link.ac.fanLevel), async (v) => {
         this.speedAt = Date.now();
         if (v <= 0) {
@@ -416,7 +417,7 @@ export class SensiboAccessory {
           this.#snap();
           return null;
         }
-        // The step at or above the stop (Medium in the middle of the slider); 0 % is Auto where the unit has it.
+        // The nearest speed: the first at 0 %, Auto at 100 % where the unit has it.
         const level = levelOf(steps, v, caps.fanAuto);
         // The slider settles on the step really chosen, once the finger has let go, on every tile at once.
         this.#snap();

@@ -27,7 +27,7 @@ Either way, a Sensibo carries out a command only while it has its own internet c
 - **One page, no file editing.** Link the account, bring the devices, add the ones you want.
 - **You choose what shows.** Under each device, a list of ticks with only what that device reports: Heat and Auto modes (Heat is off until ticked; Cool is always there), fan speed, swing, Dry, Fan Only, Light Display, humidity, filter and a **Filter cleaned** press that starts the count again, Climate React, air quality, CO2 with an alert level, room sensor motion, Home/Away, timer.
 - **One command, one beep.** Changes made together in the Home app (power, mode, temperature, fan) go out as one command.
-- **Two looks for an air conditioner:** an air conditioner page (fan speed with 0 = Auto, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
+- **Two looks for an air conditioner:** an air conditioner page (fan speed in the Sensibo app's order with Auto at 100 %, modes) or a thermostat. In both, the swing sits on a fan strip of its own, so a tap on the main tile never moves the vanes.
 - **Names as in the Sensibo app.** A device is named after its room followed by what it is (`Living Door AC`, `Bed Pure`, `Bed Elements`), and each part carries that name first (`Living Door AC Fan`). A name you type in Options, or change in the Home app, stays after updates and restarts.
 - **Changes apply without a restart**, after you confirm them.
 - **History in Eve** (trial): temperature and humidity over time.
@@ -57,7 +57,7 @@ Screenshots from a real setup: five air conditioners (Air and Air Pro), a Pure a
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-room.jpg" width="240" alt="A room in the Home app: the air conditioner tile, its fan strip, air quality and CO2">
 
-**Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page. The fan slider jumps from step to step, with Medium in the middle.
+**Inside the air conditioner's tile.** Fan speed, filter condition and life, and humidity on one page. The fan slider jumps from speed to speed in the Sensibo app's order: Quiet 0, Low 25, Medium 50, High 75, Auto 100.
 
 <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/home-ac.jpg" width="240" alt="The air conditioner's page: fan speed, filter condition and life, humidity">
 
