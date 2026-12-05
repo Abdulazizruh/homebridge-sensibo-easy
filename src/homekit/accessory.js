@@ -480,7 +480,6 @@ export class SensiboAccessory {
     return hk.includes(last) ? last : hk.includes('cool') ? 'cool' : hk[0];
   }
 
-  /** Switching on from the tile resumes the last cooling or heating mode, in one command. */
   /** Every tile shows the device as it is, once the finger has let go of a slider. */
   #snap() {
     clearTimeout(this.snapTimer);
@@ -488,6 +487,7 @@ export class SensiboAccessory {
     this.snapTimer.unref?.();
   }
 
+  /** Switching on from the tile resumes the last cooling or heating mode, in one command. */
   #power(on) {
     const hk = this.desc.caps.hkModes;
     const { ac } = this.link;

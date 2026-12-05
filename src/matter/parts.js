@@ -77,6 +77,14 @@ export function partsOf(ctx) {
     const v = svc?.testCharacteristic(C.ConfiguredName) ? svc.getCharacteristic(C.ConfiguredName).value : svc?.getCharacteristic(C.Name).value;
     return String(v || fallback).slice(0, 32);
   };
+  // The same setter HomeKit uses for the simple parts (switches, the light, the swing), so a refusal is known here.
+  const setAs = async (c, v) => {
+    try {
+      await (c.handleSetRequest ? c.handleSetRequest(v) : c.setValue(v));
+    } catch {
+      throw new Error(`${desc.name} did not take the command.`);
+    }
+  };
   const out = [];
   const used = new Set();
   const caps = desc.caps;
@@ -149,7 +157,8 @@ export function partsOf(ctx) {
         clusters.fanControl = {
           fanModeSequence: sequence(steps.length, caps.fanAuto),
           fanMode: !on ? 0 : isAuto ? 5 : fanModeOf(p),
-          percentSetting: isAuto ? null : p,
+          // Off with the unit, so the mode and the percentage never disagree.
+          percentSetting: !on ? 0 : isAuto ? null : p,
           percentCurrent: on ? p : 0,
         };
       }
@@ -221,13 +230,7 @@ export function partsOf(ctx) {
   const strip = bySub('fan');
   if (desc.kind === 'ac' && strip?.testCharacteristic(C.SwingMode)) {
     const c = strip.getCharacteristic(C.SwingMode);
-    const put = async (v) => {
-      try {
-        await (c.handleSetRequest ? c.handleSetRequest(v) : c.setValue(v));
-      } catch {
-        throw new Error(`${desc.name} did not take the command.`);
-      }
-    };
+    const put = (v) => setAs(c, v);
     out.push({
       key: 'swing', service: strip, name: String(`${nameOf(bySub('main'), desc.name)} Swing`).slice(0, 32), type: T.OnOffOutlet, signature: 'switch',
       state: () => ({ onOff: { onOff: Number(c.value) === 1 } }),
@@ -357,15 +360,7 @@ export function partsOf(ctx) {
     }
     const name = nameOf(svc, desc.name);
     const value = (type, fallback) => (svc.testCharacteristic(type) ? svc.getCharacteristic(type).value ?? fallback : fallback);
-    // The same setter HomeKit uses for these simple parts, so a refusal is known here.
-    const put = async (type, v) => {
-      const c = svc.getCharacteristic(type);
-      try {
-        await (c.handleSetRequest ? c.handleSetRequest(v) : c.setValue(v));
-      } catch {
-        throw new Error(`${desc.name} did not take the command.`);
-      }
-    };
+    const put = (type, v) => setAs(svc.getCharacteristic(type), v);
     if (svc.UUID === S.Switch.UUID) {
       out.push({
         key, service: svc, name, type: T.OnOffOutlet, signature: 'switch',

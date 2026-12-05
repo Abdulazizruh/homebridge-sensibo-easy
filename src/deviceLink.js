@@ -183,7 +183,7 @@ export class DeviceLink extends EventEmitter {
     }
     if (now - u.backAt >= this.confirmMs) {
       this.unconfirmed = null;
-      const said = Object.fromEntries(differs.map((k) => [k, k === 'targetTemperature' ? celsius(raw) : raw[k]]));
+      const said = Object.fromEntries(differs.map((k) => [k, k === 'targetTemperature' ? targetC(raw) ?? raw[k] : raw[k]]));
       this.log.warn(`[${name}] Sensibo reports ${describeChange(said)}, not ${describeChange(Object.fromEntries(differs.map((k) => [k, u.wanted[k]])))} that the device took on the home network at ${when} while it was away. The Home app shows what the device itself reports.`);
       this.emit('change');
       return;
@@ -523,7 +523,6 @@ export function targetC(ac) {
   return ac.temperatureUnit === 'F' ? Math.round((((t - 32) * 5) / 9) * 2) / 2 : t;
 }
 
-/** A change in a few words for the log, for example "on, cool, 24°". */
 /** Water vapour pressure of saturated air at a temperature in °C (Magnus formula), in hPa. */
 function saturation(t) {
   return 6.112 * Math.exp((17.62 * t) / (243.12 + t));
@@ -531,20 +530,11 @@ function saturation(t) {
 
 const LOG_WORDS = { fanLevel: 'fan', swing: 'swing', horizontalSwing: 'left-right swing', light: 'light' };
 
-/** A target temperature as Sensibo reports it, in Celsius (to half a degree for a Fahrenheit remote). */
-function celsius(ac) {
-  const t = Number(ac?.targetTemperature);
-  if (!Number.isFinite(t)) {
-    return ac?.targetTemperature;
-  }
-  return ac.temperatureUnit === 'F' ? Math.round(((t - 32) * 5) / 9 * 2) / 2 : t;
-}
-
 /** Whether Sensibo's report holds what was asked for one part. */
 function sameAs(key, wanted, ac) {
   if (key === 'targetTemperature') {
-    const c = celsius(ac);
-    return Number.isFinite(Number(c)) && Math.abs(Number(c) - Number(wanted)) <= 0.6;
+    const c = targetC(ac);
+    return c !== null && Math.abs(c - Number(wanted)) <= 0.6;
   }
   if (key === 'on') {
     return Boolean(ac?.on) === Boolean(wanted);
@@ -556,6 +546,7 @@ function clock(at) {
   return new Date(at).toTimeString().slice(0, 5);
 }
 
+/** A change in a few words for the log, for example "on, cool, 24°". */
 export function describeChange(patch) {
   const parts = [];
   if ('on' in patch) {

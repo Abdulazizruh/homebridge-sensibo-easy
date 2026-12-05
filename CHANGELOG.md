@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- Matter: stopping or restarting the bridge can no longer remove what Matter holds (a clean-up could run a moment after a stop), so rooms and scenes set in the other app stay.
+- Matter: an air conditioner that is off shows its fan at 0 as well, so the fan's mode and percentage never disagree.
+- The settings page's first line says Apple Home and Matter. The "trial" mark is gone from Local only in Homebridge's own form: it was tried and is offered plainly on the page.
+- Inside: one temperature conversion and one setter where there were two, and comments put back next to what they describe.
+
 ## 1.1.1
 
 - The plugin's description, shown in the Homebridge plugin search and on npm, and the top of the README now say that Matter is supported next to HomeKit.

@@ -93,7 +93,7 @@ test('an air conditioner over Matter: one accessory with its parts, its modes, t
   assert.equal(th.occupiedCoolingSetpoint, 2300);
   assert.equal(th.externalMeasuredIndoorTemperature, 2450, 'the room temperature, copied to localTemperature once the bridge is online');
   assert.equal(b.state('AIR00001', 'main', 'relativeHumidityMeasurement').measuredValue, 4120);
-  assert.equal(b.state('AIR00001', 'main', 'fanControl').fanMode, 0, 'the fan is off while the unit is');
+  assert.deepEqual([b.state('AIR00001', 'main', 'fanControl').fanMode, b.state('AIR00001', 'main', 'fanControl').percentSetting], [0, 0], 'the fan is off while the unit is');
   // Cool from Matter: the same command HomeKit would send, and HomeKit shows it too.
   await b.write('AIR00001', 'main', 'thermostat', { systemMode: 3 });
   await waitFor(() => b.cloud.calls.some((c) => c[2]?.on === true && c[2]?.mode === 'cool'));
@@ -175,6 +175,18 @@ test('a device shown over Matter alone leaves HomeKit, and comes back when HomeK
   assert.deepEqual(api.registered, [accessory]);
   await waitFor(() => real.server.getAccessories().length === 0);
   platform.stop();
+});
+
+test('stopping the bridge leaves what Matter holds in place, with its rooms, for the next start', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const b = await boot([pods.air()], { via: 'both' });
+  await waitFor(() => real.server.getAccessories().length === 1);
+  b.stop();
+  assert.equal(await b.platform.matterSide.sweep(), 0);
+  await new Promise((r) => { setTimeout(r, 80); });
+  assert.equal(real.server.getAccessories().length, 1);
 });
 
 test('Elements is one air quality sensor holding each of its readings', async (t) => {

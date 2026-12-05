@@ -278,6 +278,9 @@ export class MatterSide {
    * for a device still `waiting` (its account not read yet) stays, so a slow start does not lose it.
    */
   async sweep(waiting = new Set()) {
+    if (this.stopped) {
+      return 0; // shutting down: what Matter holds stays, with its rooms, for the next start
+    }
     const wanted = new Set([...this.shown.values()].flatMap((s) => s.uuids));
     const held = (uuid) => waiting.has(String(this.kept.get(uuid)?.context?.device ?? ''));
     const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid) && !held(uuid));

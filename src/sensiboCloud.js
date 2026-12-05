@@ -148,13 +148,13 @@ export class SensiboCloud {
     return taken(await this.#call('POST', `/pods/${id}/acStates`, { acState }));
   }
 
-  /** One part of the state alone (the light, say), the way Sensibo's own apps change it. */
   /** The newest entries in the device's command history, newest first (used by the speed test). */
   async recentAcStates(id, limit = 5) {
     const r = await this.#call('GET', `/pods/${id}/acStates`, null, { limit, fields: 'id,status,reason,failureReason' });
     return Array.isArray(r) ? r : [];
   }
 
+  /** One part of the state alone (the light, say), the way Sensibo's own apps change it. */
   async setAcProperty(id, name, value) {
     return taken(await this.#call('PATCH', `/pods/${id}/acStates/${name}`, { newValue: value }));
   }

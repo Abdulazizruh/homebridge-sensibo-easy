@@ -153,6 +153,7 @@ export class SensiboEasyPlatform {
     this.unwatch?.();
     this.devices.forEach((d) => d.local?.stop());
     this.stream?.stop();
+    clearTimeout(this.sweepTimer);
     this.matterSide?.stop();
     try {
       fs.rmSync(this.paths.running, { force: true });
@@ -513,8 +514,6 @@ export class SensiboEasyPlatform {
     d.link.setLocal(d.local);
   }
 
-  /** The settings as saved on disk now, so a change applies without restarting the bridge. */
-  /** Says what a saved change did in Apple Home: in the log, and to the settings page, which waits for it. */
   /**
    * Has Apple Home read every accessory's parts again. Apple Home reads them only when the bridge says its
    * accessories changed, and a Home app or home hub that missed one change keeps showing a removed part as
@@ -540,6 +539,7 @@ export class SensiboEasyPlatform {
     t.unref?.();
   }
 
+  /** Says what a saved change did in Apple Home: in the log, and to the settings page, which waits for it. */
   #applied() {
     // A part taken away: Apple Home is told twice more a little later, as ticking it back and away again would.
     if (Object.values(this.changes).some((did) => did.removed?.length)) {
@@ -556,6 +556,7 @@ export class SensiboEasyPlatform {
     } catch { /* the page then says it could not confirm */ }
   }
 
+  /** The settings as saved on disk now, so a change applies without restarting the bridge. */
   #fromFile() {
     const file = readJson(this.overrides.configPath ?? this.api.user.configPath());
     const mine = (file?.platforms ?? []).find((p) => p?.platform === PLATFORM_NAME);
