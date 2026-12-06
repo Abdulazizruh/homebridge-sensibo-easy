@@ -6,7 +6,8 @@ const SHAPES = { BC: 'heaterCooler', '4A': 'thermostat', BB: 'purifier' };
 const THERMO = { 1: 'heat', 2: 'cool', 3: 'auto' };
 const COOLER = { 0: 'auto', 1: 'heat', 2: 'cool' };
 const back = (map, mode) => Number(Object.keys(map).find((k) => map[k] === mode));
-const RETRY_MS = [5_000, 15_000, 30_000, 60_000];
+// Quick at first, so a first connection that fails for a moment heals in seconds; then slower.
+const RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000, 60_000];
 
 /** Finds what the linked accessory is and where its basic controls are. */
 export function readShape(db) {
@@ -146,9 +147,15 @@ export class LocalLink extends EventEmitter {
     }
     const wait = this.retryMs[Math.min(this.tries, this.retryMs.length - 1)];
     this.tries += 1;
+    // A first link that does not open is said with its reason, once for each reason: without it a device that
+    // links a minute late leaves nothing to go by.
+    if (!this.ready && !this.drops && this.saidWhy !== why) {
+      this.saidWhy = why;
+      this.log.info(`${this.name}: not linked on the home network yet (${why}); trying again in ${Math.round(wait / 1000)} s.`);
+    }
     this.timer = setTimeout(async () => {
       // After a few misses the device may have a new address: ask the network where it is.
-      if (this.tries >= 2) {
+      if (this.tries >= 3) {
         const found = await this.findAddress(this.record.hapId).catch(() => null);
         if (found) {
           this.where = found;

@@ -144,6 +144,38 @@ test('local first keeps working with the internet down; local only never calls S
   assert.equal(cloud.calls.length, 0);
 });
 
+test('a first link that does not open says why, once, and is tried again quickly', async () => {
+  const { record } = await linked('thermostat');
+  const log = makeLog();
+  let tries = 0;
+  // The first two tries reach nothing (a closed port), then the device answers.
+  const local = new LocalLink(record, { log, name: 'Majlis', retryMs: [30, 60], createClient: (where) => { tries += 1; return new HapClient(tries <= 2 ? { ...where, port: 1, timeoutMs: 300 } : where); } }).start();
+  open.push(() => local.stop());
+  await waitFor(() => local.ready, 4000);
+  const said = log.lines.filter(([, m]) => /Majlis: not linked on the home network yet \(.+\); trying again in \d+ s\./.test(m));
+  assert.equal(said.length, 1, 'the reason is said once, not at every try');
+  assert.equal(tries, 3);
+  assert.ok(log.lines.some(([, m]) => /Majlis: linked on the home network\./.test(m)));
+});
+
+test('the links on the home network open one after another, not all at once', async () => {
+  const a = await linked('thermostat');
+  const b = await linked('thermostat');
+  const api = makeApi();
+  const paths = pluginPaths(api.user.storagePath());
+  writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air(), SKY00001: pods.sky() } });
+  writeJson(paths.local, { AIR00001: a.record, SKY00001: b.record });
+  const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'local', devices: [{ id: 'AIR00001' }, { id: 'SKY00001' }] }, api,
+    { createCloud: () => new FakeCloud([]), watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null, localGapMs: 400 });
+  await platform.start();
+  open.push(() => platform.stop());
+  const first = platform.devices.get('AIR00001').link;
+  const second = platform.devices.get('SKY00001').link;
+  await waitFor(() => first.reachable);
+  assert.equal(second.reachable, false, 'the second waits for its turn');
+  await waitFor(() => second.reachable, 3000);
+});
+
 test('the platform in local only: no key needed, every tile kept, cloud parts answer No Response, commands go to the device', async () => {
   const { dev, record } = await linked('thermostat');
   const api = makeApi();

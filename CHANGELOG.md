@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.7
+
+- Linking on the home network at the start: a first connection that fails is tried again after 2, 4 and 8 seconds (it was 5, 15, 30 and 60), so a device no longer links a minute or more after the others.
+- The reason a first link did not open is now in the log, once for each reason.
+- The links open one after another, half a second apart, not all at the same moment.
+
 ## 1.1.6
 
 - The wait added in 1.1.5 is taken out: with Matter on, the links on the home network open at once at the start again, as before.

@@ -19,6 +19,9 @@ import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './sto
  * Homebridge dynamic platform. Glue only: it reads the settings and the API key, reads every
  * device from the account once a minute, and pairs each device the owner added with an accessory.
  */
+/** The gap between opening one device's link on the home network and the next. */
+const LOCAL_GAP_MS = 500;
+
 export class SensiboEasyPlatform {
   /**
    * @param {import('homebridge').Logging} log
@@ -512,7 +515,25 @@ export class SensiboEasyPlatform {
       ? new LocalLink(record, { log: this.log, name, findAddress: this.overrides.findAddress ?? findAddress, retryMs: this.overrides.retryMs })
       : null;
     d.link.setLocal(d.local);
-    d.local?.start();
+    if (d.local) {
+      // One after another with a short gap, not all at the same moment: six secure sessions opened together
+      // at the start compete with each other and with whatever else the bridge is starting.
+      const link = d.local;
+      const gap = this.overrides.localGapMs ?? LOCAL_GAP_MS;
+      const at = Math.max(Date.now(), (this.localNextAt ?? 0));
+      this.localNextAt = at + gap;
+      const wait = at - Date.now();
+      if (wait <= 0) {
+        link.start();
+      } else {
+        const t = setTimeout(() => {
+          if (d.local === link && !link.stopped) {
+            link.start();
+          }
+        }, wait);
+        t.unref?.();
+      }
+    }
   }
 
   /**
