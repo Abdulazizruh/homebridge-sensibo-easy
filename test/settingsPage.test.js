@@ -17,7 +17,8 @@ test('the settings page has every text in both languages, and a label for every 
     assert.ok(T.en[`p_${key}`] && T.ar[`p_${key}`], `label for ${key}`);
   }
   // In Arabic every «لا» is followed by a verb.
-  for (const text of Object.values(T.ar)) {
+  const texts = (v) => (typeof v === 'string' ? [v] : typeof v === 'function' ? [v(1), v(2), v(3)] : Object.values(v).flatMap(texts));
+  for (const text of Object.values(T.ar).flatMap(texts)) {
     for (const m of text.matchAll(/(?:^|[\s،(])و?لا\s+(\S+)/g)) {
       assert.match(m[1], /^[يتنأ]/, `«لا ${m[1]}» in: ${text}`);
     }

@@ -142,9 +142,17 @@ export class SensiboEasyPlatform {
         }
       };
       fs.watchFile(this.paths.homeRefresh, { interval: 2000 }, refresh);
+      // The same button, when the page lists devices drawn by another part: asked for by the owner, never by itself.
+      const first = (now, before) => {
+        if (!this.stopping && now.mtimeMs && now.mtimeMs !== before.mtimeMs) {
+          this.mainFirst().catch((err) => this.log.warn(`Putting the main part first failed: ${err.message}`));
+        }
+      };
+      fs.watchFile(this.paths.mainFirst, { interval: 2000 }, first);
       this.unwatch = () => {
         files.forEach((f) => fs.unwatchFile(f, changed));
         fs.unwatchFile(this.paths.homeRefresh, refresh);
+        fs.unwatchFile(this.paths.mainFirst, first);
       };
     }
   }
@@ -436,7 +444,8 @@ export class SensiboEasyPlatform {
       const matterSig = JSON.stringify([via, signature, entry.matterGroup !== false]);
       if (this.matterSide && d.matterSig !== matterSig) {
         d.matterSig = matterSig;
-        this.matterSide.show(id, via === 'homekit' ? null : { name, accessory: d.accessory, link: d.link, desc, entry: shown, group: entry.matterGroup !== false })
+        d.matterWhat = via === 'homekit' ? null : { name, accessory: d.accessory, link: d.link, desc, entry: shown, group: entry.matterGroup !== false };
+        this.matterSide.show(id, d.matterWhat)
           .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
       }
     }
@@ -542,11 +551,11 @@ export class SensiboEasyPlatform {
    * No Response. Each accessory gets a hidden detail (a hardware revision) and loses it a few seconds later:
    * two real changes, so Apple Home fetches the list twice and ends on the true one. Nothing shows in the Home app.
    */
-  refreshHome(why) {
+  refreshHome(why, again = false) {
     const { Service, Characteristic: C } = this.api.hap;
     const infos = [...this.devices.values()].map((d) => d.accessory?.getService(Service.AccessoryInformation)).filter(Boolean);
     // A second ask within 30 seconds adds nothing: the first one's two changes are still on their way.
-    if (!infos.length || Date.now() - (this.refreshedAt ?? 0) < (this.overrides.refreshGapMs ?? 30_000)) {
+    if (!infos.length || (!again && Date.now() - (this.refreshedAt ?? 0) < (this.overrides.refreshGapMs ?? 30_000))) {
       return;
     }
     this.refreshedAt = Date.now();
@@ -559,6 +568,61 @@ export class SensiboEasyPlatform {
       }
     }), this.overrides.refreshMs ?? 5000);
     t.unref?.();
+  }
+
+  /** The devices shown in HomeKit that the Home app draws by another part than their main one. */
+  #drawnWrong() {
+    return [...this.devices].filter(([, d]) => this.cached.has(d.accessory.UUID) && d.handler.drawnBy);
+  }
+
+  /** One line in the log for each such device, once: what is seen, why, and where to put it right. */
+  #sayDrawn() {
+    this.saidDrawn ??= new Set();
+    const wrong = new Map(this.#drawnWrong());
+    for (const id of [...this.saidDrawn]) {
+      if (!wrong.has(id)) {
+        this.saidDrawn.delete(id);
+      }
+    }
+    for (const [id, d] of wrong) {
+      if (!this.saidDrawn.has(id)) {
+        this.saidDrawn.add(id);
+        const by = String(d.handler.drawnBy.displayName ?? '').replace(`${d.handler.name} `, '') || d.handler.drawnAs;
+        this.log.warn(`${d.link.name ?? id}: the Home app draws it by another part (${by}), not by its main part, which was made after the others. To put it right, open the plugin settings and press "Refresh the Home app"; what that changes is written above the button.`);
+      }
+    }
+  }
+
+  /**
+   * For every device the Home app draws by another part: its other parts are made anew, so the main part is
+   * the lowest-numbered one. Asked for by the owner with the button, never by itself: what the Home app holds
+   * about those other parts (a typed name, an automation, a scene) goes with it.
+   * @returns {Promise<number>} how many devices were put right
+   */
+  async mainFirst() {
+    const wrong = this.#drawnWrong();
+    if (!wrong.length || this.stopping) {
+      return 0;
+    }
+    await Promise.all(wrong.map(async ([id, d]) => {
+      const parts = await d.handler.mainFirst(this.overrides.mainFirstMs);
+      if (this.stopping) {
+        return;
+      }
+      this.api.updatePlatformAccessories([d.accessory]);
+      if (this.matterSide && d.matterWhat) {
+        // The same parts over Matter, bound to the new ones: nothing changes for a Matter controller.
+        await this.matterSide.show(id, d.matterWhat).catch((err) => this.log.warn(`[${d.link.name ?? id}] Matter: ${err.message} HomeKit is not affected.`));
+      }
+      this.log.info(`${d.link.name ?? id}: its ${parts.length} other parts were made anew, so the Home app draws it by its main part. Close the Home app and open it again if the tile still shows the old picture.`);
+    }));
+    if (this.stopping) {
+      return 0;
+    }
+    this.refreshHome('devices drawn by another part were put right', true);
+    const t = setTimeout(() => { if (!this.stopping) { this.#beat(); } }, this.overrides.mainFirstBeatMs ?? 2000); // the page stops listing them once the bridge has numbered the new parts
+    t.unref?.();
+    return wrong.length;
   }
 
   /** Says what a saved change did in Apple Home: in the log, and to the settings page, which waits for it. */
@@ -595,6 +659,7 @@ export class SensiboEasyPlatform {
         drops: Object.fromEntries([...this.devices].filter(([, d]) => d.local?.drops).map(([id, d]) => [id, d.local.drops])),
         routes: Object.fromEntries([...this.devices].filter(([, d]) => d.link.lastRoute).map(([id, d]) => [id, d.link.lastRoute])),
         speed: this.speed?.report() ?? null, liveOptions: true, matter: Boolean(this.matterSide),
+        drawnWrong: this.#drawnWrong().map(([id, d]) => ({ id, name: d.link.name ?? id, as: d.handler.drawnAs })),
         unconfirmed: Object.fromEntries([...this.devices].filter(([, d]) => d.link.unconfirmed).map(([id, d]) => [id, d.link.unconfirmedView])),
         // A short state per device for the settings page's list: on or off, mode, set and room temperature.
         states: Object.fromEntries([...this.devices].filter(([, d]) => d.link.pod).map(([id, d]) => {
@@ -606,6 +671,7 @@ export class SensiboEasyPlatform {
             aq: kind === 'monitor' || kind === 'ac' ? airQualityLevel(d.link.pod) || null : null, co2: kind === 'monitor' ? m.co2 ?? null : null }];
         })) });
     } catch { /* the next beat tries again */ }
+    try { this.#sayDrawn(); } catch { /* told at the next beat */ }
   }
 
   /**
@@ -646,6 +712,11 @@ export class SensiboEasyPlatform {
       this.log.info(`[${d.link.name ?? id}] ${d.link.stats.summary(d.downSince)}`);
       d.link.stats.reset();
     }
+  }
+
+  /** A heartbeat now. */
+  beatNow() {
+    this.#beat();
   }
 
   /** A heartbeat a few seconds after a change, so the settings page shows the device as it is now. */

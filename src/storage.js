@@ -19,6 +19,8 @@ export function pluginPaths(homebridgeStoragePath) {
     homekit: path.join(root, 'homekit.json'),
     // Written by the settings page to ask the bridge to have Apple Home read every accessory's parts again.
     homeRefresh: path.join(root, 'home-refresh.json'),
+    // Written by the same button when devices are drawn by another part than their main one: their other parts are made anew.
+    mainFirst: path.join(root, 'main-first.json'),
     // The last name given to each device in the settings, kept after it is removed.
     names: path.join(root, 'names.json'),
     // Temperature and humidity over time, for the Eve app.

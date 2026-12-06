@@ -126,11 +126,14 @@
     </div>
   </details>
   <div id="se-after-mode" style="display:none">
-    <div class="se-card" id="se-mine-card" style="display:none"><h6 data-t="mineTitle"></h6><div id="se-mine"></div></div>
+    <div class="se-card" id="se-mine-card" style="display:none"><h6 data-t="mineTitle"></h6>
+      <a href="#se-hr-box" class="se-confirm" id="se-dw-top" style="display:none;text-decoration:none;color:inherit;margin:0 0 10px"></a><div id="se-mine"></div></div>
     <div class="se-card"><h6 data-t="generalTitle"></h6>
       <label for="se-look" data-t="lookLabel"></label>
       <select class="form-control se-pick" id="se-look"></select>
       <div class="se-muted mt-2" data-t="lookNote"></div>
+      <div class="se-confirm" id="se-look-ask" style="display:none"><strong data-t="lookAskT"></strong><div data-t="lookAsk"></div>
+        <div class="se-row"><button class="btn btn-warning" id="se-look-yes" data-t="lookYes"></button><button class="btn btn-outline-secondary" id="se-look-no" data-t="cancel"></button></div></div>
     </div>
     <div class="se-card"><details class="se-more" id="se-matter"><summary><span data-t="mtTitle"></span> <span id="se-matter-sum"></span></summary>
       <div class="mt-2">
@@ -154,8 +157,10 @@
             <button class="btn btn-sm btn-primary" id="se-diag-copy" data-t="diagCopy"></button>
             <button class="btn btn-sm btn-outline-secondary" id="se-diag-save" data-t="diagSave"></button>
           </div></div></div>
-      <div class="se-way"><strong data-t="hrTitle"></strong><div class="se-muted" data-t="hrNote"></div>
-        <button class="btn btn-outline-secondary mt-2" id="se-hr" data-t="hrBtn"></button></div>
+      <div class="se-way" id="se-hr-box"><strong data-t="hrTitle"></strong><div class="se-muted" data-t="hrNote"></div>
+        <div class="se-confirm" id="se-dw" style="display:none"><strong data-t="dwTitle"></strong><div id="se-dw-who" style="font-weight:600"></div>
+          <ul class="se-muted mb-0" id="se-dw-note" style="padding-inline-start:18px"></ul></div>
+        <button class="btn btn-outline-secondary mt-2" id="se-hr"></button></div>
       <div class="se-way"><strong data-t="wipeTitle"></strong><div class="se-muted" data-t="wipeNote"></div>
         <button class="btn btn-outline-danger mt-2" id="se-wipe"></button></div>
     </details></div>
@@ -214,7 +219,11 @@
       mtTableNote: 'The name, the parts and the options are the same either way; a part unticked above is gone from both.',
       generalTitle: 'General', lookLabel: 'How an air conditioner looks', look_ac: 'Air conditioner', look_thermostat: 'Thermostat',
       lookNote: 'Air conditioner: fan speed and modes on one page. Only the look changes; changing it later makes the Home app set the tile up again.',
-      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', hrTitle: 'Refresh the Home app', hrNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', hrBtn: 'Refresh the Home app', hrDone: 'Asked: the Home app reads the accessories again within a minute.', hrOff: 'The bridge is not running: start it, then press again.', diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
+      moreTitle: 'Diagnostics and data', diagTitle: 'Diagnostics', diagNote: 'A text with no key, no address and short IDs only, to attach to a report.', hrTitle: 'Refresh the Home app', hrNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', hrBtn: 'Refresh the Home app', hrDone: 'Asked: the Home app reads the accessories again within a minute.', hrOff: 'The bridge is not running: start it, then press again.', dwTitle: 'Devices the Home app draws by another part', dwAs: { fan: 'shown as a fan', switch: 'shown as a switch', light: 'shown as a light', sensor: 'shown as another sensor' },
+      dwNote: ['Why: the Home app draws a device by its lowest-numbered part, and on these the main part was made after the others (when "How an air conditioner looks" was changed, or a part was turned off and on again).', 'The button below then also makes their other parts (fan strip, switches, sensors) anew, so the main part is the first.', 'What stays: the device itself, its room and its name, automations that use the main part itself, and everything on Matter.', 'What goes, for these devices only: a name you typed in the Home app for one of those other parts, and automations and scenes that use one (such as the motion sensor or the Dry switch). They are set again in the Home app.'],
+      dwBtn: 'Refresh the Home app and put these right', dwDone: 'Done in a few seconds. Close the Home app and open it again to see the devices.', dwTop: (n) => `${n === 1 ? 'One device is' : `${n} devices are`} drawn by another part in the Home app. See "Refresh the Home app" below.`,
+      lookAskT: 'Before changing the look', lookAsk: 'The new look is a new main part for each air conditioner, made after its other parts. The Home app will then draw an air conditioner that has other parts (fan strip, switches, sensors) as a fan or a switch, until you press "Refresh the Home app" under Diagnostics and data. This page lists them there, with what that button keeps and what it resets.', lookYes: 'Change the look',
+      diagBtn: 'Show the report', diagCopy: 'Copy the report', diagSave: 'Save as a file', diagCopied: 'Copied: paste it into the chat or the report.', diagSelected: 'Selected: press Copy on the selection.',
       wipeTitle: 'Delete this plugin\'s data', wipeNote: 'Removes only this plugin\'s own folder (the key and what was brought). Other plugins are never touched.', wipe: 'Delete data', wipeSure: 'Press again to delete', wiped: 'Deleted.',
       e_nokey: 'Paste the API key first.', e_badkey: 'Sensibo refused this key. Copy it again from the page.', e_away: 'Sensibo did not answer. Check the internet and try again.',
       p_heat: 'Heat mode', p_auto: 'Auto mode', p_fan: 'Fan speed (100 = Auto)', p_swing: 'Swing up-down (on the fan strip)', p_swingH: 'Swing left-right (switch)', p_dry: 'Dry mode (switch)', p_fanMode: 'Fan only mode (switch)',
@@ -281,7 +290,11 @@
       mtTableNote: 'الاسم والأجزاء والخيارات نفسها في الطريقتين، وما تلغيه في الأعلى يختفي من الاثنين.',
       generalTitle: 'عام', lookLabel: 'مظهر المكيف', look_ac: 'مكيف', look_thermostat: 'ثرموستات',
       lookNote: 'المكيف: السرعة والأوضاع في صفحة واحدة. يتغير المظهر فقط، وتغييره لاحقًا يجعل تطبيق المنزل يعيد تجهيز المربع.',
-      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', hrTitle: 'تحديث تطبيق المنزل', hrNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', hrBtn: 'حدّث تطبيق المنزل', hrDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', hrOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
+      moreTitle: 'التشخيص والبيانات', diagTitle: 'التشخيص', diagNote: 'نص بدون المفتاح وبدون العناوين وبمعرّفات مختصرة، لإرفاقه مع البلاغ.', hrTitle: 'تحديث تطبيق المنزل', hrNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', hrBtn: 'حدّث تطبيق المنزل', hrDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', hrOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', dwTitle: 'أجهزة يرسمها تطبيق المنزل بجزء آخر', dwAs: { fan: 'يظهر مروحة', switch: 'يظهر مفتاحًا', light: 'يظهر إضاءة', sensor: 'يظهر حساسًا آخر' },
+      dwNote: ['السبب: يرسم تطبيق المنزل الجهاز بجزئه صاحب أصغر رقم، وفي هذه الأجهزة أُنشئ الجزء الرئيسي بعد بقية الأجزاء (عند تغيير «مظهر المكيف»، أو عند إلغاء جزء ثم إعادته).', 'الزر أدناه ينشئ معها أجزاءها الأخرى (شريط المروحة والمفاتيح والحساسات) من جديد، فيصير الجزء الرئيسي أولها.', 'ما يبقى: الجهاز نفسه وغرفته واسمه، والأتمتة التي تستعمل الجزء الرئيسي نفسه، وكل ما يخص Matter.', 'ما يذهب، لهذه الأجهزة فقط: اسم كتبته في تطبيق المنزل لأحد تلك الأجزاء، والأتمتة والمشاهد التي تستعمل أحدها (مثل حساس الحركة أو مفتاح التجفيف). تُضبط من جديد في تطبيق المنزل.'],
+      dwBtn: 'حدّث تطبيق المنزل وأصلح هذه الأجهزة', dwDone: 'يتم خلال ثوانٍ. أغلق تطبيق المنزل وافتحه من جديد لترى الأجهزة.', dwTop: (n) => `${n === 1 ? 'جهاز واحد يرسمه' : n === 2 ? 'جهازان يرسمهما' : `${n} أجهزة يرسمها`} تطبيق المنزل بجزء آخر. انظر «تحديث تطبيق المنزل» في الأسفل.`,
+      lookAskT: 'قبل تغيير المظهر', lookAsk: 'المظهر الجديد جزء رئيسي جديد لكل مكيف، يُنشأ بعد أجزائه الأخرى. سيرسم تطبيق المنزل بعدها المكيف الذي له أجزاء أخرى (شريط المروحة والمفاتيح والحساسات) على شكل مروحة أو مفتاح، إلى أن تضغط «حدّث تطبيق المنزل» في قسم التشخيص والبيانات. تعرضها هذه الصفحة هناك، مع ما يبقيه الزر وما يعيد ضبطه.', lookYes: 'غيّر المظهر',
+      diagBtn: 'اعرض التقرير', diagCopy: 'انسخ التقرير', diagSave: 'احفظه ملفًا', diagCopied: 'نُسخ: الصقه في المحادثة أو في البلاغ.', diagSelected: 'تم تحديده: اضغط نسخ على التحديد.',
       wipeTitle: 'حذف بيانات هذه الإضافة', wipeNote: 'يُحذف مجلد هذه الإضافة فقط (المفتاح وما سُحب)، وتبقى الإضافات الأخرى كما هي.', wipe: 'حذف البيانات', wipeSure: 'اضغط مرة أخرى للحذف', wiped: 'تم الحذف.',
       e_nokey: 'الصق مفتاح API أولًا.', e_badkey: 'رفضت سينسبو هذا المفتاح. انسخه من الصفحة مرة أخرى.', e_away: 'لم تُجب سينسبو. تحقق من الإنترنت وحاول ثانية.',
       p_heat: 'وضع التدفئة (Heat)', p_auto: 'الوضع التلقائي (Auto)', p_fan: 'سرعة المروحة (100 = Auto)', p_swing: 'التأرجح أعلى-أسفل (داخل شريط المروحة)', p_swingH: 'التأرجح يمين-يسار (مفتاح)', p_dry: 'وضع Dry (مفتاح)', p_fanMode: 'وضع المروحة فقط (مفتاح)',
@@ -847,6 +860,24 @@
     }
   }
 
+  /** Devices the Home app draws by another part than their main one: who, why, and what the button keeps and resets. */
+  const drawnList = () => (Array.isArray(status.drawnWrong) ? status.drawnWrong : []);
+  function drawnCard() {
+    const list = drawnList();
+    $('se-dw').style.display = list.length ? '' : 'none';
+    $('se-dw-top').style.display = list.length ? '' : 'none';
+    $('se-hr').textContent = t(list.length ? 'dwBtn' : 'hrBtn');
+    $('se-hr').className = `btn ${list.length ? 'btn-warning' : 'btn-outline-secondary'} mt-2`;
+    $('se-look-ask').style.display = lookWanted ? '' : 'none';
+    if (list.length) {
+      const nameNow = (x) => { const d = status.devices.find((y) => String(y.id) === String(x.id)); return d ? nameOf(entryOf(x.id), d) : x.name; };
+      $('se-dw-who').textContent = list.map((x) => `${nameNow(x)} (${t('dwAs')[x.as] ?? t('dwAs').sensor})`).join(' · ');
+      $('se-dw-note').innerHTML = t('dwNote').map((line) => `<li>${esc(line)}</li>`).join('');
+      $('se-dw-top').textContent = t('dwTop')(list.length);
+    }
+  }
+  let lookWanted = null; // the look picked and not yet confirmed
+
   function render() {
     document.documentElement.setAttribute('lang', lang);
     $('se-root').setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
@@ -900,6 +931,7 @@
       : t('speedNone');
     $('se-look').innerHTML = ['ac', 'thermostat'].map((l) => `<option value="${l}" ${(config.look ?? 'ac') === l ? 'selected' : ''}>${t(`look_${l}`)}</option>`).join('');
     $('se-wipe').textContent = t(wiping ? 'wipeSure' : 'wipe');
+    drawnCard();
     renderLink();
     renderMine();
   }
@@ -908,7 +940,15 @@
   $('se-mode').onchange = async () => { config.mode = $('se-mode').value; await save(); };
   $('se-measure').onchange = async () => { config.measure = $('se-measure').checked; await save(); };
   $('se-via').onchange = async () => { if ($('se-via').value === 'homekit') { delete config.via; } else { config.via = $('se-via').value; } await save(); };
-  $('se-look').onchange = async () => { config.look = $('se-look').value; await save(); };
+  // A change of look makes a new main part: with an air conditioner already shown, the owner is told first what follows.
+  $('se-look').onchange = async () => {
+    const picked = $('se-look').value;
+    if (status.running && status.devices.some((d) => d.kind === 'ac' && entryOf(d.id))) { lookWanted = picked; drawnCard(); return; }
+    config.look = picked; await save();
+  };
+  $('se-look-yes').onclick = async () => { config.look = lookWanted; lookWanted = null; await save(); };
+  $('se-look-no').onclick = () => { lookWanted = null; render(); };
+  $('se-dw-top').onclick = () => { const box = $('se-hr-box').closest('details'); if (box) { box.open = true; } };
   // The report shows on the page with a Copy button: a download from inside this frame does nothing on an
   // iPhone or iPad, so the text itself is the way out, and a file stays for a computer.
   $('se-diag').onclick = async () => {
@@ -920,8 +960,10 @@
   };
   $('se-hr').onclick = async () => {
     try {
-      const r = await homebridge.request('/home-refresh');
-      if (r.running) { homebridge.toast.success(t('hrDone')); } else { homebridge.toast.warning(t('hrOff')); }
+      const fix = drawnList().length > 0;
+      const r = await homebridge.request(fix ? '/main-first' : '/home-refresh');
+      if (r.running) { homebridge.toast.success(t(fix ? 'dwDone' : 'hrDone')); } else { homebridge.toast.warning(t('hrOff')); }
+      if (fix && r.running) { status.drawnWrong = []; drawnCard(); }
     } catch (err) { homebridge.toast.error(String(err?.message ?? err)); }
   };
   $('se-diag-copy').onclick = async () => {
@@ -953,12 +995,12 @@
   render();
   // The list follows the devices while the page is open: read again every 15 seconds and drawn again only
   // when something shown changed, and never while something is being typed, chosen or sent.
-  let shownJson = JSON.stringify([status.devices, status.local, status.speed]);
+  let shownJson = JSON.stringify([status.devices, status.local, status.speed, status.drawnWrong]);
   setInterval(async () => {
-    if (document.hidden || open || busy || scan || hkScan || removing || wiping || sending) { return; }
+    if (document.hidden || open || busy || scan || hkScan || removing || wiping || sending || lookWanted) { return; }
     try {
       const next = await homebridge.request('/status');
-      const json = JSON.stringify([next.devices, next.local, next.speed]);
+      const json = JSON.stringify([next.devices, next.local, next.speed, next.drawnWrong]);
       if (json === shownJson || open || busy) { return; }
       status = next; shownJson = json; render();
     } catch { /* read again next time */ }

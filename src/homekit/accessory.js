@@ -37,6 +37,10 @@ export class SensiboAccessory {
   /** @param {object} desc from describePod @param {object} entry the device's settings @param {{look?: string}} options */
   build(desc, entry, options = {}) {
     const { Service, Characteristic: C } = this.hap;
+    this.last = { desc, entry, options }; // to make the parts anew as they are (mainFirst)
+    if (this.renumbering && !options.anew) {
+      return null; // the other parts are out for a moment (mainFirst): they come back with these settings
+    }
     this.desc = desc;
     this.entry = entry;
     this.binds = [];
@@ -227,6 +231,16 @@ export class SensiboAccessory {
         this.accessory.removeService(svc);
       }
     }
+    // The main part: the one the Home app is meant to draw the device by. Kept first in order; what the Home
+    // app goes by, though, is the part's number, which the bridge gives once and keeps (drawnBy).
+    this.main = [...this.wanted].find((svc) => svc.isPrimaryService) ?? null;
+    const list = this.accessory.services;
+    const at = list.indexOf(this.main);
+    const first = list.findIndex((svc) => svc.UUID !== Service.AccessoryInformation.UUID);
+    if (at > first && first >= 0) {
+      list.splice(at, 1);
+      list.splice(first, 0, this.main);
+    }
     this.refresh();
     this.#tell(this.told);
     const after = tiles();
@@ -237,6 +251,60 @@ export class SensiboAccessory {
       removed: [...before].filter(([k]) => !after.has(k)).map(([, n]) => bare(n)),
       renamed: before.size > 0 && this.renamed ? name : null,
     };
+  }
+
+  /**
+   * The part the Home app draws this device by when it is not the main one, or null. The Home app was seen to
+   * take the part with the lowest number, not the one marked primary; the bridge gives a part its number when
+   * it is first made and keeps it. A main part made after the others (the look of an air conditioner changed,
+   * a monitor's temperature turned off and on again) is numbered after them, so the device shows as a fan, a
+   * switch or another sensor. Known only once the bridge has numbered the parts.
+   */
+  get drawnBy() {
+    const { Service } = this.hap;
+    const main = this.main;
+    if (!main?.iid) {
+      return null;
+    }
+    const lower = this.accessory.services.filter((s) => s !== main && s.UUID !== Service.AccessoryInformation.UUID && !/^E863F007/i.test(s.UUID) && s.iid && s.iid < main.iid);
+    return lower.sort((a, b) => a.iid - b.iid)[0] ?? null;
+  }
+
+  /** What that part looks like in the Home app: 'fan', 'switch', 'light' or 'sensor'; null when the device is drawn by its main part. */
+  get drawnAs() {
+    const { Service } = this.hap;
+    const by = this.drawnBy;
+    return !by ? null : by.UUID === Service.Fanv2.UUID ? 'fan' : by.UUID === Service.Switch.UUID ? 'switch' : by.UUID === Service.Lightbulb.UUID ? 'light' : 'sensor';
+  }
+
+  /**
+   * Puts that right, as turning every other part off and on again would: the other parts are taken out, the
+   * bridge forgets their numbers (it does so a second after a change), and they are made again with new
+   * numbers, all after the main part's. The Home app then has the same parts as new ones: a name typed there
+   * for one of them, and an automation or scene using one, are gone. The main part, with the device's room,
+   * name and automations, is not touched. Eve's history part is made again too; its readings are in a file.
+   * @returns {Promise<string[]>} the names of the parts made anew
+   */
+  async mainFirst(waitMs = 2500) {
+    const { Service } = this.hap;
+    const main = this.main;
+    if (!main || !this.last || this.renumbering || !this.drawnBy) {
+      return [];
+    }
+    this.renumbering = true;
+    try {
+      const others = this.accessory.services.filter((s) => s !== main && s.UUID !== Service.AccessoryInformation.UUID);
+      const names = others.filter((s) => !/^E863F007/i.test(s.UUID)).map((s) => s.displayName);
+      others.forEach((s) => this.accessory.removeService(s));
+      this.history = null;
+      await new Promise((resolve) => { setTimeout(resolve, waitMs); });
+      if (this.last) {
+        this.build(this.last.desc, this.last.entry, { ...this.last.options, anew: true });
+      }
+      return names;
+    } finally {
+      this.renumbering = false;
+    }
   }
 
   /**

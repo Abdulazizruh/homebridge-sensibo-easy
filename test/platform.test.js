@@ -525,3 +525,85 @@ test('whole degrees can be chosen on a remote that takes half degrees, never hal
   const f = { ...base, remoteCapabilities: { modes: { ...modes, cool: { ...modes.cool, temperatures: { F: { values: Array.from({ length: 26 }, (_, i) => 61 + i) } } } } } };
   assert.equal(await step([{ id: 'AIR00001', tempStep: 1 }], f), 0.5, 'a Fahrenheit remote keeps about one degree Fahrenheit');
 });
+
+test('a device the Home app draws by another part: known from the numbers the bridge gives, told once, and put right only when asked', async () => {
+  const { IdentifierCache } = await import('../node_modules/@homebridge/hap-nodejs/dist/lib/model/IdentifierCache.js');
+  const list = [pods.air(), pods.pure(), pods.elements()];
+  const t = await boot(list, { look: 'thermostat', devices: list.map((p) => ({ id: p.id, features: p.id === 'AIR00001' ? { history: true } : {} })) });
+  t.platform.overrides.mainFirstMs = 60;
+  t.platform.overrides.mainFirstBeatMs = 5;
+  // The bridge as Homebridge runs it: it numbers every part, keeps the numbers, and forgets those of parts that are gone.
+  const bridge = new t.api.hap.Bridge('Bridge', t.api.hap.uuid.generate('bridge'));
+  bridge._identifierCache = new IdentifierCache('0E:00:00:00:00:01');
+  bridge._identifierCache.save = () => {};
+  for (const d of t.platform.devices.values()) {
+    bridge.addBridgedAccessory(d.accessory._associatedHAPAccessory ?? d.accessory);
+  }
+  const number = () => bridge._assignIDs(bridge._identifierCache);
+  const h = (id) => t.platform.devices.get(id).handler;
+  const tiles = (id) => t.acc(id).services.filter((s) => s.subtype);
+  const lowest = (id) => [...tiles(id)].sort((a, b) => a.iid - b.iid)[0].subtype;
+  const beat = () => JSON.parse(fs.readFileSync(t.paths.running, 'utf8'));
+  const told = () => t.log.lines.filter(([, m]) => /draws it by another part/.test(m));
+
+  assert.equal(h('AIR00001').drawnBy, null, 'not known before the bridge has numbered the parts');
+  number();
+  for (const id of ['AIR00001', 'PURE0001', 'ELEM0001']) {
+    assert.equal(lowest(id), id === 'ELEM0001' ? 'temperature' : 'main', `${id}: the main part is made first`);
+    assert.equal(h(id).drawnBy, null);
+  }
+
+  // The other look chosen later: the main part is new, numbered after every other part.
+  t.platform.config.look = 'ac';
+  await t.platform.reload();
+  number();
+  assert.equal(t.acc('AIR00001').services[1].subtype, 'main', 'first in order');
+  assert.equal(lowest('AIR00001'), 'fan', 'and still not the lowest-numbered: what the Home app goes by');
+  assert.equal(h('AIR00001').drawnAs, 'fan');
+  // A monitor's temperature turned off and on again: the same thing.
+  const elem = t.platform.config.devices.find((d) => d.id === 'ELEM0001');
+  elem.features = { temperature: false };
+  await t.platform.reload();
+  number();
+  assert.equal(h('ELEM0001').drawnBy, null, 'no main part, nothing to put right');
+  elem.features = {};
+  await t.platform.reload();
+  number();
+  assert.equal(h('ELEM0001').drawnAs, 'sensor');
+  assert.equal(h('PURE0001').drawnBy, null);
+
+  // Told once in the log and to the settings page; nothing is changed by itself.
+  const subsBefore = tiles('AIR00001').map((s) => s.subtype).sort();
+  const numbersBefore = Object.fromEntries(tiles('AIR00001').map((s) => [s.subtype, s.iid]));
+  t.platform.beatNow();
+  t.platform.beatNow();
+  assert.equal(told().length, 2, 'one line for each device, once');
+  assert.deepEqual(beat().drawnWrong.map((x) => [x.id, x.as]), [['AIR00001', 'fan'], ['ELEM0001', 'sensor']]);
+  number();
+  assert.deepEqual(Object.fromEntries(tiles('AIR00001').map((s) => [s.subtype, s.iid])), numbersBefore, 'untouched until asked');
+
+  // Put right when asked. The bridge renumbers a second after the parts are taken out: here, in the middle of the wait.
+  const main = t.svc('AIR00001', 'main');
+  const mainNumber = main.iid;
+  const run = t.platform.mainFirst();
+  await new Promise((r) => { setTimeout(r, 20); });
+  assert.deepEqual(tiles('AIR00001').map((s) => s.subtype), ['main'], 'the other parts are out');
+  number();
+  assert.equal(await run, 2);
+  number();
+  assert.equal(t.svc('AIR00001', 'main'), main);
+  assert.equal(main.iid, mainNumber, 'the main part keeps its number: room, name and automations stay');
+  assert.deepEqual(tiles('AIR00001').map((s) => s.subtype).sort(), subsBefore, 'the same parts as before');
+  assert.ok(tiles('AIR00001').every((s) => s === main || s.iid > mainNumber), 'every other part is numbered after it');
+  assert.ok(t.acc('AIR00001').services.some((s) => /^E863F007/i.test(s.UUID)), 'history is back');
+  assert.equal(lowest('ELEM0001'), 'temperature');
+  assert.equal(h('AIR00001').drawnBy, null);
+  assert.equal(h('ELEM0001').drawnBy, null);
+  // The new parts answer as before.
+  assert.equal(typeof await t.get('AIR00001', 'dry', t.C.On), 'boolean');
+  await new Promise((r) => { setTimeout(r, 30); });
+  assert.deepEqual(beat().drawnWrong, []);
+  assert.equal(await t.platform.mainFirst(), 0, 'nothing left to do');
+  assert.equal(told().length, 2);
+  t.stop();
+});

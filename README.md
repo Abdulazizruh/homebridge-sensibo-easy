@@ -203,6 +203,12 @@ This plugin has its own platform name (`SensiboEasy`), its own accessories and i
 4. Only if it is still there: in Homebridge, remove that one accessory from the cached accessories (Settings → Remove single cached accessory) and restart this plugin's bridge. The accessory comes back as new, so put it back in its room and its scenes and automations.
 5. The last resort: remove this plugin's bridge from the Home app and add it again. Every accessory of the bridge comes back as new, with its room, scenes and automations to set again.
 
+**An air conditioner shows as a fan or a switch in the Home app** (or an Elements as a humidity sensor). The Home app draws a device by its lowest-numbered part, and the numbers are given once and kept. A main part made after the others (after **How an air conditioner looks** was changed, or a monitor's temperature was turned off and on again) has a higher number than they have. The plugin sees this, says it once in the log and lists the devices on the settings page, under **Diagnostics and data**. It changes nothing by itself. Press **Refresh the Home app and put these right** there:
+
+- What it does: for the listed devices only, the other parts (fan strip, switches, sensors) are taken out and made again a few seconds later, so the main part is the first.
+- What stays: the device itself, its room and its name, automations that use the main part, and everything on Matter.
+- What goes: a name you typed in the Home app for one of those other parts, and automations and scenes that use one. Set them again in the Home app.
+
 ## Removing
 
 Remove the devices on the settings page, or uninstall the plugin. **Diagnostics and data → Delete data** removes the plugin's folder, including the API key.

@@ -56,6 +56,10 @@ export function buildReport({ paths, version, config }) {
     if (waiting) {
       lines.push(`  notConfirmedYet: "${waiting.change}" taken on the home network at ${new Date(waiting.at).toISOString()} while Sensibo could not confirm the device online; Sensibo has not reported it yet`);
     }
+    const drawn = (beat?.drawnWrong ?? []).find((x) => String(x.id) === String(d.id));
+    if (drawn) {
+      lines.push(`  drawnInHomeAppBy=another part (${drawn.as}), not the main one: its number is higher; "Refresh the Home app" in the settings puts it right`);
+    }
     if (beat?.drops?.[d.id]) {
       lines.push(`  homeNetworkDropsSinceStart=${beat.drops[d.id]}`);
     }

@@ -232,3 +232,34 @@ test('its parts as separate accessories when the owner chooses, and the old whol
   await waitFor(() => !real.server.getAccessory(whole));
   b.stop();
 });
+
+test('putting the main part first in HomeKit leaves Matter as it is: the same accessory, bound to the new parts', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const { IdentifierCache } = await import('../node_modules/@homebridge/hap-nodejs/dist/lib/model/IdentifierCache.js');
+  const x = await boot([pods.air()], { via: 'both', look: 'thermostat' });
+  x.platform.overrides.mainFirstMs = 40;
+  const bridge = new x.api.hap.Bridge('Bridge', x.api.hap.uuid.generate('bridge'));
+  bridge._identifierCache = new IdentifierCache('0E:00:00:00:00:02');
+  bridge._identifierCache.save = () => {};
+  bridge.addBridgedAccessory(x.platform.devices.get('AIR00001').accessory._associatedHAPAccessory ?? x.platform.devices.get('AIR00001').accessory);
+  const number = () => bridge._assignIDs(bridge._identifierCache);
+  number();
+  x.platform.config.look = 'ac';
+  await x.platform.reload();
+  await new Promise((r) => { setTimeout(r, 80); });
+  number();
+  const before = real.server.getAccessories().map((a) => a.UUID ?? a.uuid).sort();
+  const place = x.at('AIR00001', 'dry');
+  assert.equal(await x.platform.mainFirst(), 1);
+  await new Promise((r) => { setTimeout(r, 80); });
+  assert.deepEqual(real.server.getAccessories().map((a) => a.UUID ?? a.uuid).sort(), before, 'nothing added or removed over Matter');
+  assert.deepEqual(x.at('AIR00001', 'dry'), place);
+  // The Dry switch over Matter drives the part made anew.
+  const sent = x.cloud.calls?.length ?? 0;
+  await x.command('AIR00001', 'dry', 'onOff', 'on');
+  await waitFor(() => x.svc('AIR00001', 'dry').getCharacteristic(x.C.On).value === true);
+  assert.ok((x.cloud.calls?.length ?? 1) >= sent);
+  x.stop();
+});

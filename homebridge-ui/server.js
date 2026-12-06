@@ -107,6 +107,14 @@ export class UiServer extends HomebridgePluginUiServer {
       writeJson(this.paths.homeRefresh, { at: Date.now() });
       return { ok: true, running: bridgeRunning(this.paths) };
     });
+    this.onRequest('/main-first', () => {
+      // The running bridge watches this file and makes the other parts of the devices it lists anew.
+      if (!bridgeRunning(this.paths)) {
+        return { ok: true, running: false };
+      }
+      writeJson(this.paths.mainFirst, { at: Date.now() });
+      return { ok: true, running: true };
+    });
     this.onRequest('/diagnostics', (payload) => ({ text: buildReport({ paths: this.paths, version: PLUGIN_VERSION, config: payload?.config }) }));
     this.onRequest('/wipe', () => ({ removed: wipePluginData(this.homebridgeStoragePath) }));
     this.ready();
@@ -130,6 +138,8 @@ export class UiServer extends HomebridgePluginUiServer {
       liveOptions: running && beat.liveOptions === true,
       // Whether Matter is switched on for this bridge in Homebridge: the page offers the choice only then.
       matter: running && beat.matter === true,
+      // Devices the Home app draws by another part than their main one: [{ id, name, as }]. Put right with the refresh button.
+      drawnWrong: running && Array.isArray(beat.drawnWrong) ? beat.drawnWrong : [],
       applied: readJson(this.paths.applied),
       // The speed test's middle values so far, while it runs: { local: {n, median}, cloud: {n, median} }.
       speed: beat.speed ?? null,

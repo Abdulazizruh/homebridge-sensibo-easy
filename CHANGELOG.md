@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.8
+
+- An air conditioner that the Home app shows as a fan or a switch (or an Elements as another sensor) is now seen and can be put right. The Home app draws a device by its lowest-numbered part, and a main part made after the others (the look of an air conditioner changed later, a monitor's temperature turned off and on again) has a higher number.
+- Seen: once the bridge has numbered the parts. Said once in the log for each device, listed on the settings page under "Refresh the Home app", and in the diagnostics report.
+- Put right only when asked: the same button, which then reads "Refresh the Home app and put these right". For the listed devices only, the other parts are made anew after the main one. The text above the button says what stays (the device, its room, its name, automations on the main part, Matter) and what goes (a name typed in the Home app for one of the other parts, automations and scenes that use one).
+- Changing "How an air conditioner looks" now asks first and says what follows.
+- The main part is kept first in order when the look changes.
+
 ## 1.1.7
 
 - Linking on the home network at the start: a first connection that fails is tried again after 2, 4 and 8 seconds (it was 5, 15, 30 and 60), so a device no longer links a minute or more after the others.
