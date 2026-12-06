@@ -157,6 +157,8 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 
 <p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-choice.png" width="300" alt="The Matter section of the settings page: HomeKit, HomeKit and Matter, or Matter alone"> <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-device.png" width="300" alt="A device's Options: shown through HomeKit and Matter, its parts in one accessory, and a table of how each part is shown over Matter"></p>
 
+**Name it when you add it.** Homebridge gives the Matter bridge the same name as the HomeKit one (`Sensibo Easy`), and a plugin cannot change that. When the app asks for a name while adding it, type `Sensibo Easy Matter`, so the two bridges are told apart at a glance.
+
 **Adding the bridge to a second system.** A Matter bridge can be linked to several systems at once. Once it is in Apple Home, open the Home app, **Home Settings**, **Home Hubs & Bridges**, choose **Sensibo Easy Matter**, and tap **Turn On Pairing Mode**: the Home app shows a new code, which you enter in the other app (Alexa, Google Home, SmartThings and so on). The same works the other way round, from the other app's own "share" or "link another app" option.
 
 <p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-pairing-mode.png" width="300" alt="The Matter bridge in the Home app, with Turn On Pairing Mode marked: it gives a code for linking the bridge to a second system"></p>

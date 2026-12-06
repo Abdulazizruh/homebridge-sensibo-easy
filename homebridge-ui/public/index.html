@@ -141,6 +141,7 @@
           <select class="form-control se-pick" id="se-via"></select>
           <div class="se-muted mt-2" id="se-via-note"></div>
           <div class="se-way mt-2"><span data-t="mtPair"></span></div>
+          <div class="se-muted mt-2" data-t="mtName"></div>
         </div>
       </div>
     </details></div>
@@ -203,7 +204,7 @@
       saved: 'Saved. It applies within a few seconds, no restart needed.', applying: 'Saved. Applying in Apple Home…', appliedNow: 'Applied in Apple Home, no restart needed.', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart this plugin\'s bridge.', didName: 'name', didAdd: 'added', didRemove: 'removed', appliedMany: '{n} devices changed; the log lists what changed on each.', savedFirst: 'Saved. Restart this plugin\'s bridge once so it starts.',
       mtTitle: 'Matter (optional)', mtNote: 'Shows your devices over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and others. HomeKit stays as it is until you choose otherwise.',
       mtOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here. It needs Homebridge 2.',
-      mtAll: 'How all devices are shown', mtPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice.',
+      mtAll: 'How all devices are shown', mtPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". A device shown both ways and linked to Apple Home both ways appears there twice.', mtName: 'Tip: when the app asks for a name while adding the bridge, type "Sensibo Easy Matter". Homebridge gives the Matter bridge the same name as the HomeKit one, and this tells them apart.',
       mv_homekit: 'HomeKit', mv_both: 'HomeKit and Matter', mv_matter: 'Matter alone',
       mvNote_homekit: 'As always. A single device can still be shown over Matter from its Options.', mvNote_both: 'Every device in HomeKit as it is, and over Matter too. One state: changed from one side, it changes on the other.',
       mvNote_matter: 'Every device leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked, so its room, scenes and automations are set again. What Matter has no place for (the filter, Eve history) is not shown.',
@@ -270,7 +271,7 @@
       saved: 'تم الحفظ. يُطبّق خلال ثوانٍ دون إعادة تشغيل.', applying: 'تم الحفظ، ويجري التطبيق في Apple Home…', appliedNow: 'طُبّق في Apple Home دون إعادة تشغيل.', notConfirmed: 'تم الحفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير البطاقات خلال دقيقة فأعد تشغيل جسر هذه الإضافة.', didName: 'الاسم', didAdd: 'أُضيف', didRemove: 'حُذف', appliedMany: 'تغيّر {n} أجهزة، والسجل يذكر ما تغيّر في كل جهاز.', savedFirst: 'تم الحفظ. أعد تشغيل جسر هذه الإضافة مرة واحدة ليبدأ العمل.',
       mtTitle: 'Matter (اختياري)', mtNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل و Google Home و Alexa و SmartThings وغيرها. HomeKit يبقى كما هو حتى تختار غير ذلك.',
       mtOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا. ويحتاج Homebridge 2.',
-      mtAll: 'كيف تُعرض كل الأجهزة', mtPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين.',
+      mtAll: 'كيف تُعرض كل الأجهزة', mtPair: 'للربط: رمز ربط Matter موجود في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين.', mtName: 'نصيحة: عندما يطلب التطبيق اسمًا أثناء إضافة الجسر اكتب «Sensibo Easy Matter». يعطي Homebridge جسر Matter اسم جسر HomeKit نفسه، وهذا يميّز بينهما.',
       mv_homekit: 'HomeKit', mv_both: 'HomeKit و Matter', mv_matter: 'Matter فقط',
       mvNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', mvNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى.',
       mvNote_matter: 'يخرج كل جهاز من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود جهازًا جديدًا بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وما لا يجد له Matter مكانًا (الفلتر، سجل Eve) يبقى دون عرض.',

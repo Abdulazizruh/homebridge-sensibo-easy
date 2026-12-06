@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+
+- Matter: the settings page and the README suggest naming the Matter bridge "Sensibo Easy Matter" when adding it, since Homebridge gives it the same name as the HomeKit bridge. The README shows where the Home app gives a code for adding the bridge to a second system.
+
 ## 1.1.3
 
 - Matter: before saving a change that adds the device again over Matter (a part shown there ticked or unticked, or its grouping changed), the settings page says that the other app will see a new accessory and that HomeKit is not affected.
