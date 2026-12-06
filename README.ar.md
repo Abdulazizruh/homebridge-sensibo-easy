@@ -155,6 +155,10 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-choice.png" width="300" alt="قسم Matter في صفحة الإعدادات"> <img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-device.png" width="300" alt="خيارات الجهاز: يُعرض عبر HomeKit و Matter، وجدول الأجزاء"></p>
 
+**كيف تعرف أن Matter يعمل.** في صفحة Status في Homebridge بجانب كل جسر علامتان: علامة Homebridge لـ HomeKit، وبعدها علامة Matter. تصير علامة Matter خضراء عند **Sensibo Easy** بعد تفعيل Matter لجسره وتشغيله.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Abdulazizruh/homebridge-sensibo-easy/main/assets/screenshots/matter-bridge-status.png" width="340" alt="صفحة Status في Homebridge: علامة Matter بجانب Sensibo Easy خضراء"></p>
+
 **سمِّه عند الإضافة.** يعطي Homebridge جسر Matter اسم جسر HomeKit نفسه (`Sensibo Easy`)، ولا تستطيع الإضافة تغيير ذلك. عندما يطلب التطبيق اسمًا أثناء الإضافة اكتب `Sensibo Easy Matter`، ليتميز الجسران من أول نظرة.
 
 **إضافة الجسر إلى نظام ثانٍ.** يمكن ربط جسر Matter بأكثر من نظام في الوقت نفسه. بعد أن يصير في تطبيق المنزل، افتح تطبيق المنزل ثم **إعدادات المنزل** ثم **مراكز المنزل والجسور**، واختر **Sensibo Easy Matter**، ثم اضغط **Turn On Pairing Mode** (تشغيل نمط الإقران): يعرض تطبيق المنزل رمزًا جديدًا تدخله في التطبيق الآخر (Alexa أو Google Home أو SmartThings وغيرها). ويصح العكس أيضًا من خيار المشاركة أو «ربط تطبيق آخر» في التطبيق الثاني.
