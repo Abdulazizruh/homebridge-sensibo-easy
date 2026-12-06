@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+- The wait added in 1.1.5 is taken out: with Matter on, the links on the home network open at once at the start again, as before.
+
 ## 1.1.5
 
 - With Matter on for the bridge, the links on the home network open 8 seconds after the start, so their first connection is not made while the Matter server is starting. Until then commands go through the cloud where the mode allows it. Without Matter nothing changes.
