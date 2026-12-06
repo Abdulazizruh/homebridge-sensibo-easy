@@ -144,6 +144,33 @@ test('local first keeps working with the internet down; local only never calls S
   assert.equal(cloud.calls.length, 0);
 });
 
+test('with Matter on for the bridge the home-network links wait a little at start; without it they open at once', async () => {
+  const run = async (withMatter) => {
+    const { record } = await linked('thermostat');
+    const api = makeApi();
+    if (withMatter) {
+      const none = async () => {};
+      Object.defineProperty(api, 'matter', { value: { deviceTypes: {}, registerPlatformAccessories: none, unregisterPlatformAccessories: none, updateAccessoryState: none }, configurable: true });
+      api.isMatterEnabled = () => true;
+    }
+    const paths = pluginPaths(api.user.storagePath());
+    writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air() } });
+    writeJson(paths.local, { AIR00001: record });
+    const log = makeLog();
+    const platform = new SensiboEasyPlatform(log, { platform: 'SensiboEasy', mode: 'local', devices: [{ id: 'AIR00001' }] }, api,
+      { createCloud: () => new FakeCloud([]), watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null, matterHoldMs: 400 });
+    await platform.start();
+    open.push(() => platform.stop());
+    const link = platform.devices.get('AIR00001').link;
+    await new Promise((r) => { setTimeout(r, 200); });
+    const early = link.reachable;
+    await waitFor(() => link.reachable, 3000);
+    return { early, said: log.lines.some(([, m]) => /the links on the home network open in 1 s, once the Matter server has started/.test(m)) };
+  };
+  assert.deepEqual(await run(false), { early: true, said: false });
+  assert.deepEqual(await run(true), { early: false, said: true });
+});
+
 test('the platform in local only: no key needed, every tile kept, cloud parts answer No Response, commands go to the device', async () => {
   const { dev, record } = await linked('thermostat');
   const api = makeApi();

@@ -19,6 +19,9 @@ import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './sto
  * Homebridge dynamic platform. Glue only: it reads the settings and the API key, reads every
  * device from the account once a minute, and pairs each device the owner added with an accessory.
  */
+/** With Matter on, how long after the start the links on the home network wait before their first connection. */
+const MATTER_HOLD_MS = 8_000;
+
 export class SensiboEasyPlatform {
   /**
    * @param {import('homebridge').Logging} log
@@ -110,6 +113,7 @@ export class SensiboEasyPlatform {
   }
 
   async start() {
+    this.startedAt = Date.now();
     ensureDir(this.paths.root);
     ensureDir(this.paths.history);
     this.#beat();
@@ -509,9 +513,30 @@ export class SensiboEasyPlatform {
     d.local?.stop();
     d.localKey = key;
     d.local = record
-      ? new LocalLink(record, { log: this.log, name, findAddress: this.overrides.findAddress ?? findAddress, retryMs: this.overrides.retryMs }).start()
+      ? new LocalLink(record, { log: this.log, name, findAddress: this.overrides.findAddress ?? findAddress, retryMs: this.overrides.retryMs })
       : null;
     d.link.setLocal(d.local);
+    if (d.local) {
+      // With Matter on, the bridge's Matter server starts in these same first seconds: the links on the home
+      // network open a little later, so their first connection is not made while that server is busy starting.
+      // Only at start; until then commands go through the cloud where the mode allows it.
+      const wait = this.matterSide ? Math.max(0, (this.startedAt ?? 0) + (this.overrides.matterHoldMs ?? MATTER_HOLD_MS) - Date.now()) : 0;
+      const link = d.local;
+      if (!wait) {
+        link.start();
+      } else {
+        if (!this.heldSaid) {
+          this.heldSaid = true;
+          this.log.info(`Matter is on for this bridge: the links on the home network open in ${Math.ceil(wait / 1000)} s, once the Matter server has started.`);
+        }
+        const t = setTimeout(() => {
+          if (d.local === link && !link.stopped) {
+            link.start();
+          }
+        }, wait);
+        t.unref?.();
+      }
+    }
   }
 
   /**

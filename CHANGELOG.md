@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- With Matter on for the bridge, the links on the home network open 8 seconds after the start, so their first connection is not made while the Matter server is starting. Until then commands go through the cloud where the mode allows it. Without Matter nothing changes.
+
 ## 1.1.4
 
 - Matter: the settings page and the README suggest naming the Matter bridge "Sensibo Easy Matter" when adding it, since Homebridge gives it the same name as the HomeKit bridge. The README shows where the Home app gives a code for adding the bridge to a second system.
