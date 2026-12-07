@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.9
+
+- A command the device is slow to answer no longer keeps the Home app waiting. The Home app (and a Matter controller) is answered within two seconds; a command still on its way then is taken as accepted and goes on in the background, the same way as before (the home network, then the cloud). Before, the answer waited for the device: one command took 8.2 seconds, Homebridge warned that the plugin was slow, and a little longer would have shown "No Response" for a command that did land.
+- Such a command that lands: its usual line in the log gives the real time and adds "the Home app was answered after 2 s".
+- Such a command that fails: one line in the log says so, and the tile goes back to what the device reports.
+- A command done within two seconds, which is nearly all of them, is answered exactly as before.
+
 ## 1.1.8
 
 - An air conditioner that the Home app shows as a fan or a switch (or an Elements as another sensor) is now seen and can be put right. The Home app draws a device by its lowest-numbered part, and a main part made after the others (the look of an air conditioner changed later, a monitor's temperature turned off and on again) has a higher number.

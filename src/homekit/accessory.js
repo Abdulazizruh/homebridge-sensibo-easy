@@ -25,6 +25,9 @@ const SWITCH_ON_MS = 1500;
 /** How long after the last slider write the sliders are put on the real step. */
 const SNAP_MS = 1500;
 
+/** How long the Home app waits for a command's answer; one still on its way then is answered as accepted. */
+export const ANSWER_MS = 2000;
+
 export class SensiboAccessory {
   /** @param {{api: any, log: any, accessory: any, link: import('../deviceLink.js').DeviceLink, refreshSoon: Function}} deps */
   constructor(deps) {
@@ -678,14 +681,46 @@ export class SensiboAccessory {
             : 'this part needs Sensibo\'s cloud, which cannot reach the device right now'}.`);
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
+        // The Home app is answered within two seconds. A command still on its way then (a device slow to answer
+        // on the home network, a second try, the cloud's turn) is taken as accepted and goes on in the
+        // background: the Home app shows "No Response" for an answer that takes some nine seconds, though the
+        // command lands. One that fails after that is said in the log, and the tile goes back to what is true.
+        const answerMs = this.answerMs ?? ANSWER_MS;
+        let work;
+        const askedAt = Date.now();
         try {
-          await set(value);
+          work = Promise.resolve(set(value));
         } catch (err) {
+          work = Promise.reject(err);
+        }
+        const failed = (err, late) => {
           // A command carried by several characteristics at once (power and speed, say) fails once: one line.
           if (!err.said) {
             err.said = true;
-            this.log.warn(`[${this.name}] ${err.change ? `${err.change} — ` : ''}not done (${err.message}).`);
+            this.log.warn(`[${this.name}] ${err.change ? `${err.change} — ` : ''}not done (${err.message}).${late
+              ? ` The Home app had been answered after ${answerMs / 1000} s; its tile was put back to what the device reports.` : ''}`);
           }
+        };
+        let timer;
+        const first = await Promise.race([
+          work.then(() => 'done', (err) => ({ err })),
+          new Promise((resolve) => { timer = setTimeout(() => resolve('late'), answerMs); }),
+        ]);
+        clearTimeout(timer);
+        if (first === 'late') {
+          // The command this press joined, when it is one for the unit: its line in the log says the Home app was answered first.
+          const batch = this.link.lastBatch;
+          if (batch && batch.madeAt >= askedAt) {
+            batch.answeredMs = answerMs;
+          }
+          work.then(() => {}, (err) => {
+            failed(err, true);
+            try { this.refresh(); } catch { /* shown at the next reading */ }
+          });
+          return;
+        }
+        if (first?.err) {
+          failed(first.err, false);
           throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
       });

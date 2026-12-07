@@ -390,7 +390,7 @@ export class SensiboEasyPlatform {
           const t = setTimeout(() => this.poll(), 3000);
           t.unref?.();
         });
-        const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon(), historyDir: this.paths.history });
+        const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon(), historyDir: this.paths.history, answerMs: this.overrides.answerMs });
         d = { link, handler, accessory };
         this.devices.set(id, d);
         d.fresh = isNew;

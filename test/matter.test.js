@@ -263,3 +263,22 @@ test('putting the main part first in HomeKit leaves Matter as it is: the same ac
   assert.ok((x.cloud.calls?.length ?? 1) >= sent);
   x.stop();
 });
+
+test('a slow command from Matter is answered in time too, and still lands', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const x = await boot([pods.air()], { via: 'both' });
+  x.platform.devices.get('AIR00001').handler.answerMs = 150;
+  const real = x.cloud.setAcState.bind(x.cloud);
+  x.cloud.setAcState = async (...args) => {
+    await new Promise((r) => { setTimeout(r, 600); });
+    return real(...args);
+  };
+  const at = Date.now();
+  await x.command('AIR00001', 'dry', 'onOff', 'on');
+  assert.ok(Date.now() - at < 500, `answered after ${Date.now() - at} ms`);
+  await waitFor(() => x.cloud.list[0].acState.mode === 'dry' && x.cloud.list[0].acState.on === true);
+  await waitFor(() => x.log.lines.some(([, m]) => /sent: on, dry .*the Home app was answered after 0\.15 s/.test(m)));
+  x.stop();
+});

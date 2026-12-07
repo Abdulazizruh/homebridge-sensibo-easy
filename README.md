@@ -209,6 +209,8 @@ This plugin has its own platform name (`SensiboEasy`), its own accessories and i
 - What stays: the device itself, its room and its name, automations that use the main part, and everything on Matter.
 - What goes: a name you typed in the Home app for one of those other parts, and automations and scenes that use one. Set them again in the Home app.
 
+**A tile changed and went back a few seconds later.** The device was slow to answer, so the Home app was answered after two seconds while the command went on, and the command then failed. The log has one line for it, with the reason. A scene or automation holding that command counts as done in the Home app even so.
+
 ## Removing
 
 Remove the devices on the settings page, or uninstall the plugin. **Diagnostics and data → Delete data** removes the plugin's folder, including the API key.

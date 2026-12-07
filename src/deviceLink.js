@@ -248,9 +248,10 @@ export class DeviceLink extends EventEmitter {
       return Promise.reject(new Error('not ready'));
     }
     if (!this.pending) {
-      this.pending = { patch: {}, waiters: [], timer: null, before: this.ac };
+      this.pending = { patch: {}, waiters: [], timer: null, before: this.ac, madeAt: Date.now() };
     }
     const p = this.pending;
+    this.lastBatch = p; // for the caller that answers the Home app before a slow command is done
     Object.assign(p.patch, patch);
     clearTimeout(p.timer);
     p.timer = setTimeout(() => this.#flush(), this.gatherMs);
@@ -390,7 +391,7 @@ export class DeviceLink extends EventEmitter {
       const away = gone === 'offline'
         ? '; Sensibo\'s cloud shows the device offline, so it may carry this out only once it is back online'
         : gone === 'unknown' ? '; Sensibo cannot be reached to confirm the device is online, so it may carry this out only once the internet is back' : '';
-      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}).`);
+      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}${p.answeredMs ? `; the Home app was answered after ${p.answeredMs / 1000} s` : ''}).`);
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
         if (route === turn) {

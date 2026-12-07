@@ -607,3 +607,58 @@ test('a device the Home app draws by another part: known from the numbers the br
   assert.equal(told().length, 2);
   t.stop();
 });
+
+test('a slow command: the Home app is answered in time, the command goes on, and a late failure puts the tile back', async () => {
+  const t = await boot([pods.air()]);
+  const h = t.platform.devices.get('AIR00001').handler;
+  h.answerMs = 400; // longer than the moment a power-off waits for a speed drag, as the real two seconds are
+  const real = t.cloud.setAcState.bind(t.cloud);
+  let delay = 0;
+  let fail = false;
+  t.cloud.setAcState = async (...args) => {
+    await new Promise((r) => { setTimeout(r, delay); });
+    if (fail) {
+      throw new Error('Sensibo did not answer (test).');
+    }
+    return real(...args);
+  };
+  const lines = (re) => t.log.lines.filter(([, m]) => re.test(m)).map(([, m]) => m);
+  const active = () => t.svc('AIR00001', 'main').getCharacteristic(t.C.Active).value;
+
+  // Quick, as nearly always: answered when done, and the line is the usual one.
+  let at = Date.now();
+  await t.set('AIR00001', 'main', t.C.Active, 1);
+  assert.ok(Date.now() - at < 300);
+  assert.equal(lines(/sent: on/).length, 1);
+  assert.doesNotMatch(lines(/sent: on/)[0], /answered after/);
+
+  // Slow, then done: answered at the limit, shown as asked, and the line gives the real time and says so.
+  delay = 700;
+  at = Date.now();
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  const waited = Date.now() - at;
+  assert.ok(waited >= 390 && waited < 650, `answered after ${waited} ms`);
+  assert.equal(active(), 0, 'shown as asked while the command travels');
+  assert.equal(lines(/sent: off/).length, 0, 'still on its way');
+  await new Promise((r) => { setTimeout(r, 900); });
+  assert.match(lines(/sent: off/)[0], /0\.7 s, cloud; the Home app was answered after 0\.4 s/);
+  assert.equal(active(), 0);
+  assert.equal(t.cloud.list[0].acState.on, false, 'the command landed');
+
+  // Slow, then refused: answered at the limit, one line says it, and the tile goes back to what is true.
+  fail = true;
+  await t.set('AIR00001', 'main', t.C.Active, 1);
+  assert.equal(active(), 1);
+  await new Promise((r) => { setTimeout(r, 900); });
+  assert.equal(active(), 0, 'back to what the device reports');
+  const said = lines(/not done/);
+  assert.equal(said.length, 1);
+  assert.match(said[0], /on, cool — not done \(Sensibo did not answer \(test\)\.\)\. The Home app had been answered after 0\.4 s; its tile was put back/);
+
+  // Quick and refused: as before, the Home app is told at once.
+  delay = 0;
+  await assert.rejects(t.set('AIR00001', 'main', t.C.Active, 1));
+  assert.equal(lines(/not done/).length, 2);
+  assert.doesNotMatch(lines(/not done/)[1], /answered after/);
+  t.stop();
+});
