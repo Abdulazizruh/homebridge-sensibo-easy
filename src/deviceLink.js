@@ -366,12 +366,22 @@ export class DeviceLink extends EventEmitter {
         } catch (err) {
           // The cloud did not take it, and the home network can: it goes that way instead of failing.
           if (this.mode === 'hybrid' && this.local?.ready && this.local.canDo(p.patch) && err.kind !== 'key') {
-            await this.local.set(p.patch, p.before);
+            try {
+              await this.local.set(p.patch, p.before);
+            } catch (again) {
+              // Neither way carried it: the line gives both reasons.
+              again.message = `${String(err.message).replace(/\.$/, '')}; and the home network did not take it (${again.message})`;
+              throw again;
+            }
             viaLocal = true;
             this.lastRoute = 'home network';
             localWhy = null;
             this.log.info(`[${this.name ?? this.id}] the cloud did not take it (${err.message}); sent on the home network instead.`);
           } else {
+            // Both ways were tried: the line says why each did not carry it, not only the last one.
+            if (localWhy && !/speed test/.test(localWhy) && err.kind !== 'key') {
+              err.message = `${String(err.message).replace(/\.$/, '')}; before that, ${localWhy}`;
+            }
             throw err;
           }
         }

@@ -112,6 +112,11 @@ test('local first: the basics go to the device, the rest to the cloud, and a loc
   assert.equal(cloud.calls.length, 2, 'the cloud took over');
   assert.equal(cloud.calls[1][2].on, false);
   assert.equal(link.lastRoute, 'cloud');
+  // Neither way carries it: the command fails, and the reason names both ways, not only the last one tried.
+  const realSet = cloud.setAcState;
+  cloud.setAcState = async () => { throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' }); };
+  await assert.rejects(link.setAc({ on: true }), (err) => /Sensibo did not answer \(test\)/.test(err.message) && /home network did not take it \(boom\)/.test(err.message));
+  cloud.setAcState = realSet;
   // A device that Sensibo shows as offline is not handed to the cloud: the command is refused and the tile goes back.
   link.apply({ ...pods.air(), acState: { ...link.ac }, connectionStatus: { isAlive: false } });
   await assert.rejects(link.setAc({ on: true }), /cannot reach the device/);

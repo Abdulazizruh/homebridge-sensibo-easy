@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.10
+
+- A command that neither the home network nor Sensibo's cloud carried: its line in the log now gives both reasons. Before, it gave only the last way tried ("Sensibo did not answer"), and why the home network had not carried it was lost.
+
 ## 1.1.9
 
 - A command the device is slow to answer no longer keeps the Home app waiting. The Home app (and a Matter controller) is answered within two seconds; a command still on its way then is taken as accepted and goes on in the background, the same way as before (the home network, then the cloud). Before, the answer waited for the device: one command took 8.2 seconds, Homebridge warned that the plugin was slow, and a little longer would have shown "No Response" for a command that did land.
