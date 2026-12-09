@@ -28,7 +28,7 @@ async function boot(list, config = {}, { withMatter = true, api = makeApi(), clo
   }
   const log = makeLog();
   const full = { platform: 'SensiboEasy', name: 'Sensibo Easy', mode: 'cloud', devices: list.map((p) => ({ id: p.id })), ...config };
-  const platform = new SensiboEasyPlatform(log, full, api, { createCloud: () => cloud, watch: false, gatherMs: 20, pollMs: 3_600_000, matterSweepMs: 20 });
+  const platform = new SensiboEasyPlatform(log, full, api, { createCloud: () => cloud, watch: false, secondTryMs: 0, gatherMs: 20, pollMs: 3_600_000, matterSweepMs: 20 });
   await platform.start();
   await new Promise((r) => { setTimeout(r, 80); });
   const at = (id, key) => platform.matterSide?.where(id, key) ?? {};
@@ -163,7 +163,7 @@ test('a device shown over Matter alone leaves HomeKit, and comes back when HomeK
   Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
   api.isMatterEnabled = () => true;
   writeJson(pluginPaths(api.user.storagePath()).account, { apiKey: 'KEY-123456789' });
-  const platform = new SensiboEasyPlatform(makeLog(), config, api, { createCloud: () => new FakeCloud([pods.air()]), watch: false, gatherMs: 20, pollMs: 3_600_000, matterSweepMs: 20 });
+  const platform = new SensiboEasyPlatform(makeLog(), config, api, { createCloud: () => new FakeCloud([pods.air()]), watch: false, secondTryMs: 0, gatherMs: 20, pollMs: 3_600_000, matterSweepMs: 20 });
   platform.configureAccessory(accessory);
   await platform.start();
   assert.deepEqual(api.unregistered, [accessory]);

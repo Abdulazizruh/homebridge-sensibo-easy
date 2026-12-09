@@ -209,7 +209,7 @@ This plugin has its own platform name (`SensiboEasy`), its own accessories and i
 - What stays: the device itself, its room and its name, automations that use the main part, and everything on Matter.
 - What goes: a name you typed in the Home app for one of those other parts, and automations and scenes that use one. Set them again in the Home app.
 
-**A tile changed and went back a few seconds later.** The device was slow to answer, so the Home app was answered after two seconds while the command went on, and the command then failed. The log has one line for it, with the reason. A scene or automation holding that command counts as done in the Home app even so.
+**A tile changed and went back half a minute later.** Neither the home network nor Sensibo's cloud carried the command, so it was tried once more after 20 seconds, and that failed too. The Home app had been answered after two seconds and the tile stayed as asked meanwhile. The log has one warning for it, with the reasons. A scene or automation holding that command counts as done in the Home app even so. The second try is not made when a newer command came for the device, or when the device reported a change made meanwhile.
 
 ## Removing
 

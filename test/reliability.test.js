@@ -14,7 +14,7 @@ function thermostat(list) {
   writeJson(pluginPaths(api.user.storagePath()).account, { apiKey: 'KEY-123456789' });
   const cloud = new FakeCloud(list);
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', look: 'thermostat', devices: list.map((p) => ({ id: p.id })) }, api,
-    { createCloud: () => cloud, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+    { createCloud: () => cloud, watch: false, secondTryMs: 0, gatherMs: 10, pollMs: 3_600_000 });
   return { api, cloud, platform };
 }
 
@@ -40,7 +40,7 @@ test('two commands in a row: the second waits for the first, and the newest deci
     order.push(`end ${acState.targetTemperature}`);
     return { acState };
   };
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5, retryMs: 0 });
   link.apply(pods.air());
   const first = link.setAc({ targetTemperature: 20 });
   await sleep(20);
@@ -57,7 +57,7 @@ test('two commands in a row: the second waits for the first, and the newest deci
 
 test('a change from the remote while a Home app command travels: the command holds, then the remote\'s value shows', async () => {
   const cloud = new FakeCloud([pods.air()]);
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10 });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, retryMs: 0 });
   const base = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'cool', targetTemperature: 22, temperatureUnit: 'C' } };
   link.apply(base);
   const sent = link.setAc({ targetTemperature: 25, temperatureUnit: 'C' });
@@ -73,7 +73,7 @@ test('a change from the remote while a Home app command travels: the command hol
 
 test('a refused command: what is shown goes back to the truth, and a later success still lands', async () => {
   const cloud = new FakeCloud([pods.air()]);
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5, retryMs: 0 });
   link.apply(pods.air());
   const real = cloud.setAcState.bind(cloud);
   cloud.setAcState = async () => { throw new Error('refused'); };
@@ -151,7 +151,7 @@ test('with the stream open the platform reads rarely, shows changes at once, and
   cloud.pod = async (id) => ({ ...cloud.list.find((p) => p.id === id) });
   const stream = Object.assign(new EventEmitter(), { up: false, start() { return this; }, stop() {} });
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIR00001' }] }, api,
-    { createCloud: () => cloud, createStream: () => stream, watch: false, gatherMs: 10, pollMs: 15, slowPollMs: 3_600_000 });
+    { createCloud: () => cloud, createStream: () => stream, watch: false, secondTryMs: 0, gatherMs: 10, pollMs: 15, slowPollMs: 3_600_000 });
   await platform.start();
   const link = platform.devices.get('AIR00001').link;
   stream.up = true;
@@ -180,7 +180,7 @@ test('history for Eve: an entry at most every ten minutes, kept in the plugin\'s
   writeJson(paths.account, { apiKey: 'KEY-123456789' });
   const cloud = new FakeCloud([pods.airPro()]);
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIRQ0001', features: { history: true } }] }, api,
-    { createCloud: () => cloud, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+    { createCloud: () => cloud, watch: false, secondTryMs: 0, gatherMs: 10, pollMs: 3_600_000 });
   await platform.start();
   const d = platform.devices.get('AIRQ0001');
   const HISTORY = 'E863F007-079E-48FF-8F27-9C2605A29F52';
@@ -241,7 +241,7 @@ test('settings kept at Sensibo: only what changed is sent, each answer is report
 
 test('a reading that arrives while a command travels does not confirm it: a refusal still goes back to the truth', async () => {
   const cloud = new FakeCloud([pods.air()]);
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5 });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 5, retryMs: 0 });
   link.apply(pods.air());
   let refuse;
   cloud.setAcState = () => new Promise((_, reject) => { refuse = () => reject(new Error('refused')); });
@@ -267,7 +267,7 @@ test('unlinking the account stops the cloud at once: no stream, no client, no ke
   let stopped = 0;
   const stream = Object.assign(new EventEmitter(), { up: true, start() { return this; }, stop() { stopped += 1; } });
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id: 'AIR00001' }] }, api,
-    { createCloud: () => cloud, createStream: () => stream, watch: false, gatherMs: 10, pollMs: 3_600_000 });
+    { createCloud: () => cloud, createStream: () => stream, watch: false, secondTryMs: 0, gatherMs: 10, pollMs: 3_600_000 });
   await platform.start();
   const link = platform.devices.get('AIR00001').link;
   writeJson(paths.account, {});
@@ -292,10 +292,107 @@ test('the log as in the Samsung plugin: timed commands, how long a device was aw
   s.command(0.6); s.command(1.0); s.command(2.6); s.gap(33000); s.gap(221000); s.homeDrops = 2;
   assert.equal(s.summary(), 'last 24 hours: 2 connection losses, longest gap 3m 41s; home-network link renewed 2 times; commands answered: 3, on average in 1.4 s, the slowest 2.6 s (1 took 2 s or more).');
   const log = makeLog();
-  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 5 });
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 5, retryMs: 0 });
   link.name = 'Majlis AC';
   link.apply(pods.air());
   await link.setAc({ targetTemperature: 22, temperatureUnit: 'C' });
   assert.match(log.lines.at(-1)[1], /^\[Majlis AC\] sent: 22° \(\d+\.\d s, cloud\)\.$/);
   assert.equal(link.stats.times.length, 1);
+});
+
+test('a command neither way carried for a passing reason is tried once more; a newer command, a change at the device or a stop drops that try', async () => {
+  const away = () => Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' });
+  const make = () => {
+    const cloud = new FakeCloud([pods.air()]);
+    const log = makeLog();
+    const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 5, retryMs: 120 });
+    link.name = 'Majlis AC';
+    link.apply(pods.air());
+    const real = cloud.setAcState.bind(cloud);
+    let fails = 0;
+    cloud.setAcState = async (...a) => {
+      if (fails > 0) {
+        fails -= 1;
+        throw away();
+      }
+      return real(...a);
+    };
+    const said = (re) => log.lines.filter(([, m]) => re.test(m)).map(([, m]) => m);
+    return { cloud, link, said, fail: (n) => { fails = n; } };
+  };
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  const was = pods.air().acState.on;
+
+  // Done at the second try: shown as asked while it waits, one line for each step, counted for the day.
+  let t = make();
+  t.fail(1);
+  let done = false;
+  const first = t.link.setAc({ on: !was }).then(() => { done = true; });
+  await pause(60);
+  assert.equal(done, false, 'still open');
+  assert.equal(t.link.ac.on, !was, 'shown as asked until the second try');
+  assert.match(t.said(/not done yet/)[0], /not done yet \(Sensibo did not answer \(test\)\)\. Trying once more in 0\.12 s; the tile stays as asked until then\./);
+  // A reading from the account in the meantime, saying what it said before, changes nothing.
+  t.link.apply(pods.air());
+  assert.equal(t.link.ac.on, !was);
+  await first;
+  assert.equal(t.cloud.list[0].acState.on, !was);
+  assert.match(t.said(/sent: /)[0], /cloud; at the second try, 0 s after it was asked\)/);
+  assert.match(t.link.stats.summary(), /commands answered: 1, .* 1 of them at the second try/);
+  assert.equal(t.link.stats.failed, 0);
+
+  // Not done at the second try either: refused then, once, and what is shown goes back.
+  t = make();
+  t.fail(2);
+  await assert.rejects(t.link.setAc({ on: !was }), (err) => err.second === true && /did not answer/.test(err.message));
+  assert.equal(t.link.ac.on, was);
+  assert.equal(t.said(/not done yet/).length, 1);
+  assert.equal(t.link.stats.failed, 1);
+
+  // A reason that does not pass by itself (a refusal, a wrong key): told at once, as before.
+  t = make();
+  t.cloud.setAcState = async () => { throw Object.assign(new Error('The device did not take the command.'), { kind: 'refused' }); };
+  const at = Date.now();
+  await assert.rejects(t.link.setAc({ on: !was }), (err) => err.second === false);
+  assert.ok(Date.now() - at < 100);
+  assert.equal(t.said(/not done yet/).length, 0);
+
+  // A newer command while it waits: the old one is dropped and only the new one is sent.
+  t = make();
+  t.fail(1);
+  const old = t.link.setAc({ on: !was });
+  await pause(40);
+  const calls = t.cloud.calls.length;
+  await t.link.setAc({ targetTemperature: 25 });
+  await old; // closed quietly: the newer command decides
+  await pause(150);
+  assert.match(t.said(/second try was dropped/)[0], /the second try was dropped: a newer command came\./);
+  assert.equal(t.cloud.calls.length, calls + 1, 'one command only: the newer one');
+  assert.equal(t.cloud.list[0].acState.on, was, 'the dropped change was never sent');
+  assert.equal(t.cloud.list[0].acState.targetTemperature, 25);
+
+  // Someone changes the unit meanwhile (the remote, Sensibo's app): what they did stands, nothing is sent.
+  t = make();
+  t.fail(1);
+  const mine = t.link.setAc({ on: !was });
+  await pause(40);
+  const before = t.cloud.calls.length;
+  t.link.apply({ ...pods.air(), acState: { ...pods.air().acState, mode: 'heat' } });
+  await mine;
+  await pause(150);
+  assert.match(t.said(/second try was dropped/)[0], /the device reported a change meanwhile/);
+  assert.equal(t.cloud.calls.length, before);
+  assert.equal(t.link.ac.mode, 'heat');
+  assert.equal(t.link.ac.on, was);
+
+  // The plugin stops while it waits: dropped, and the log says so.
+  t = make();
+  t.fail(1);
+  const last = t.link.setAc({ on: !was });
+  await pause(40);
+  t.link.stop();
+  await last;
+  await pause(150);
+  assert.match(t.said(/second try was dropped/)[0], /the plugin stopped/);
+  assert.equal(t.cloud.list[0].acState.on, was);
 });

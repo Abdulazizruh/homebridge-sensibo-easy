@@ -87,7 +87,7 @@ test('heater-cooler and purifier shapes use their own controls', async () => {
 test('local first: the basics go to the device, the rest to the cloud, and a local failure falls back', async () => {
   const { dev, local } = await localLink('thermostat');
   const cloud = new FakeCloud([pods.air()]);
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   link.apply(pods.air());
   link.setLocal(local);
   assert.equal(link.pod.measurements.temperature, 24.5);
@@ -127,7 +127,7 @@ test('local first: the basics go to the device, the rest to the cloud, and a loc
 test('local first keeps working with the internet down; local only never calls Sensibo', async () => {
   const { dev, local } = await localLink('thermostat');
   const cloud = new FakeCloud([pods.air()]);
-  const hybrid = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  const hybrid = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   hybrid.apply(pods.air());
   hybrid.setLocal(local);
   hybrid.missed(); hybrid.missed(); hybrid.missed();
@@ -138,7 +138,7 @@ test('local first keeps working with the internet down; local only never calls S
   hybrid.setLocal(null);
   assert.equal(hybrid.reachable, false);
 
-  const only = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'local' });
+  const only = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, retryMs: 0, mode: 'local' });
   only.pod = pods.air();
   assert.equal(only.reachable, false, 'no link, no answer');
   only.setLocal(local);
@@ -171,7 +171,7 @@ test('the links on the home network open one after another, not all at once', as
   writeJson(paths.devices, { at: 1, pods: { AIR00001: pods.air(), SKY00001: pods.sky() } });
   writeJson(paths.local, { AIR00001: a.record, SKY00001: b.record });
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'local', devices: [{ id: 'AIR00001' }, { id: 'SKY00001' }] }, api,
-    { createCloud: () => new FakeCloud([]), watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null, localGapMs: 400 });
+    { createCloud: () => new FakeCloud([]), watch: false, secondTryMs: 0, gatherMs: 10, retryMs: [50], findAddress: async () => null, localGapMs: 400 });
   await platform.start();
   open.push(() => platform.stop());
   const first = platform.devices.get('AIR00001').link;
@@ -189,7 +189,7 @@ test('the platform in local only: no key needed, every tile kept, cloud parts an
   writeJson(paths.local, { AIR00001: record });
   let clouds = 0;
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'local', devices: [{ id: 'AIR00001' }, { id: 'SKY00001' }] }, api,
-    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null });
+    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, secondTryMs: 0, gatherMs: 10, retryMs: [50], findAddress: async () => null });
   await platform.start();
   open.push(() => platform.stop());
   const C = api.hap.Characteristic;
@@ -331,7 +331,7 @@ test('a device linked by its HomeKit code alone: no account, read from the devic
   // The platform, with no account and the cloud way chosen, still carries it on the home network.
   let clouds = 0;
   const platform = new SensiboEasyPlatform(makeLog(), { platform: 'SensiboEasy', mode: 'cloud', devices: [{ id, features: { heat: true } }] }, api,
-    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, gatherMs: 10, retryMs: [50], findAddress: async () => null });
+    { createCloud: () => { clouds += 1; return new FakeCloud([]); }, watch: false, secondTryMs: 0, gatherMs: 10, retryMs: [50], findAddress: async () => null });
   await platform.start();
   open.push(() => platform.stop());
   const C = api.hap.Characteristic;
@@ -369,7 +369,7 @@ test('speed test: commands take turns between the home network and the cloud, an
   } });
   const write = local.client.write.bind(local.client);
   local.client.write = async (...a) => { const r = await write(...a); history.push({ id: `l${history.length}`, status: 'Pending' }); return r; };
-  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid', speed: () => speed });
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, retryMs: 0, mode: 'hybrid', speed: () => speed });
   link.apply(pods.air());
   link.setLocal(local);
   await link.setAc({ on: true, mode: 'cool' });
@@ -392,7 +392,7 @@ test('speed test: commands take turns between the home network and the cloud, an
 test('readings: Sensibo\'s corrected figures while the cloud answers; the device\'s own, corrected the same way, when it is away', async () => {
   const { local } = await localLink('thermostat');
   const cloud = new FakeCloud([pods.air()]);
-  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, mode: 'hybrid' });
+  const link = new DeviceLink('AIR00001', { cloud, log: makeLog(), gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   const pod = { ...pods.air(), measurements: { temperature: 21.2, humidity: 53 }, sensorsCalibration: { temperature: -3.3, humidity: 12 } };
   link.apply(pod);
   link.setLocal(local);
@@ -415,7 +415,7 @@ test('a command the cloud does not take goes on the home network instead (the sp
   // The speed test sends this one through the cloud for comparison.
   const refused = [];
   const speed = { busy: false, before: async () => 'last', pick: () => 'cloud', now: () => Date.now(), follow: async () => {}, refuse: (r) => refused.push(r) };
-  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid', speed: () => speed });
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, retryMs: 0, mode: 'hybrid', speed: () => speed });
   link.apply(pods.air());
   link.setLocal(local);
   await link.setAc({ on: true, mode: 'cool' });
@@ -476,7 +476,7 @@ test('a command taken on the home network while Sensibo shows the device offline
   const { local } = await localLink('thermostat');
   const cloud = new FakeCloud([pods.air()]);
   const log = makeLog();
-  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, mode: 'hybrid' });
+  const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   link.apply({ ...pods.air(), connectionStatus: { isAlive: false } });
   link.setLocal(local);
   await link.setAc({ on: true, mode: 'cool' });
@@ -490,7 +490,7 @@ test('a command taken on the home network while Sensibo shows the device offline
 test('with the home\'s internet down Sensibo cannot be read: a command on the home network says it is not confirmed', async () => {
   const { local } = await localLink('thermostat');
   const log = makeLog();
-  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid' });
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   link.apply(pods.air()); // the last report still says online
   link.setLocal(local);
   link.missed(); link.missed(); link.missed();
@@ -506,7 +506,7 @@ test('22° then 24° while the device is away: Home keeps 24°, an old report ne
   const run = async (reports) => {
     const { local } = await localLink('thermostat');
     const log = makeLog();
-    const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid', confirmMs: 60_000 });
+    const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid', confirmMs: 60_000 });
     link.name = 'Hall AC';
     const base = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'cool', targetTemperature: 20, temperatureUnit: 'C' } };
     link.apply({ ...base, connectionStatus: off });
@@ -537,7 +537,7 @@ test('22° then 24° while the device is away: Home keeps 24°, an old report ne
 test('if Sensibo still reports something else a while after the device is back, the log says both values once', async () => {
   const { local } = await localLink('thermostat');
   const log = makeLog();
-  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid', confirmMs: 60 });
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid', confirmMs: 60 });
   const base = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'cool', targetTemperature: 20, temperatureUnit: 'C' } };
   link.apply({ ...base, connectionStatus: { isAlive: false } });
   link.setLocal(local);
@@ -548,14 +548,14 @@ test('if Sensibo still reports something else a while after the device is back, 
   const warns = log.lines.filter(([l, m]) => l === 'warn' && /Sensibo reports 22°, not 24° that the device took on the home network/.test(m));
   assert.equal(warns.length, 1);
   // A Fahrenheit remote's report is compared in Celsius: 75 °F is 24 °C.
-  const link2 = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid', confirmMs: 60_000 });
+  const link2 = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid', confirmMs: 60_000 });
   link2.apply({ ...base, connectionStatus: { isAlive: false } });
   link2.setLocal(local);
   await link2.setAc({ targetTemperature: 24, temperatureUnit: 'C' });
   link2.apply({ ...base, acState: { ...base.acState, targetTemperature: 75, temperatureUnit: 'F' }, connectionStatus: { isAlive: true } });
   assert.equal(link2.unconfirmed, null);
   // Half a degree away is not the same setting on a remote that takes half degrees.
-  const link3 = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid', confirmMs: 60_000 });
+  const link3 = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid', confirmMs: 60_000 });
   link3.apply({ ...base, connectionStatus: { isAlive: false } });
   link3.setLocal(local);
   await link3.setAc({ targetTemperature: 24, temperatureUnit: 'C' });
@@ -567,7 +567,7 @@ test('if Sensibo still reports something else a while after the device is back, 
 
 test('a change sent normally after the device is back replaces the one still waiting for Sensibo', async () => {
   const { local } = await localLink('thermostat');
-  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log: makeLog(), gatherMs: 10, mode: 'hybrid', confirmMs: 60_000 });
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log: makeLog(), gatherMs: 10, retryMs: 0, mode: 'hybrid', confirmMs: 60_000 });
   const base = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'cool', targetTemperature: 20, temperatureUnit: 'C' } };
   link.apply({ ...base, connectionStatus: { isAlive: false } });
   link.setLocal(local);
@@ -581,7 +581,7 @@ test('a change sent normally after the device is back replaces the one still wai
 test('when Sensibo\'s cloud stops and starts reaching a device, the log says so once each way', async () => {
   const { local } = await localLink('thermostat');
   const log = makeLog();
-  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, mode: 'hybrid' });
+  const link = new DeviceLink('AIR00001', { cloud: new FakeCloud([pods.air()]), log, gatherMs: 10, retryMs: 0, mode: 'hybrid' });
   link.name = 'Hall AC';
   link.setLocal(local);
   link.apply(pods.air());

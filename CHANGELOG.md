@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.11
+
+- A command that neither the home network nor Sensibo's cloud carried, for a reason that often passes in seconds (the device off the network for a moment, Sensibo not answering), is tried once more after 20 seconds, the same way. Before, it was given up at once: an "off" or an "on" was lost to a short dropout.
+- While it waits, the tile stays as asked. Done at the second try: the usual line in the log, with "at the second try". Not done then either: one warning, and the tile goes back to what the device reports.
+- The second try is dropped, and the log says so, when a newer command comes for the same device, when the device reports a change made meanwhile (the remote, Sensibo's app), or when the plugin stops.
+- A failure that does not pass by itself (a wrong key, a command Sensibo refuses) is told at once, as before. A command that goes through at the first try is answered exactly as before.
+- The daily line in the log counts the commands done at the second try.
+
 ## 1.1.10
 
 - A command that neither the home network nor Sensibo's cloud carried: its line in the log now gives both reasons. Before, it gave only the last way tried ("Sensibo did not answer"), and why the home network had not carried it was lost.

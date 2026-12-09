@@ -162,6 +162,7 @@ export class SensiboEasyPlatform {
     clearTimeout(this.beatTimer);
     this.timers.forEach((t) => clearInterval(t));
     this.unwatch?.();
+    this.devices.forEach((d) => d.link?.stop?.());
     this.devices.forEach((d) => d.local?.stop());
     this.stream?.stop();
     clearTimeout(this.sweepTimer);
@@ -373,7 +374,7 @@ export class SensiboEasyPlatform {
         if (isNew) {
           accessory = new this.api.platformAccessory(name, uuid);
         }
-        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, mode: isHomeKitOnly(id) ? 'local' : this.mode, speed: () => this.speed });
+        const link = new DeviceLink(id, { cloud: this.cloud, log: this.log, gatherMs: this.overrides.gatherMs, retryMs: this.overrides.secondTryMs, mode: isHomeKitOnly(id) ? 'local' : this.mode, speed: () => this.speed });
         link.pod = pod;
         link.on('change', () => {
           this.#beatSoon();

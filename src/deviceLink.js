@@ -15,6 +15,17 @@ const CONFIRM_MS = 120_000;
 /** Parts of the state changed one at a time on the cloud, never as a whole state. */
 const ALONE = ['fanLevel', 'swing', 'horizontalSwing', 'light'];
 
+/** How long a command neither way carried waits for its one second try. */
+export const RETRY_AFTER_MS = 20_000;
+
+/** A failure that often passes in seconds: no answer, a device off the network. Not: a wrong key, a refusal, a change only the cloud carries. */
+function passing(err) {
+  if (err?.kind) {
+    return err.kind === 'away';
+  }
+  return !/needs Sensibo's cloud|carried by the cloud only|not ready/.test(String(err?.message));
+}
+
 export class DeviceLink extends EventEmitter {
   /** @param {string} id @param {{cloud: import('./sensiboCloud.js').SensiboCloud, log: any, gatherMs?: number}} deps */
   constructor(id, deps) {
@@ -35,6 +46,9 @@ export class DeviceLink extends EventEmitter {
     this.busy = 0;
     this.speed = deps.speed ?? (() => null); // the speed test, while it is switched on
     this.confirmMs = deps.confirmMs ?? CONFIRM_MS;
+    // A command neither way carried, for a passing reason, is tried once more after this long (0: never).
+    this.retryMs = deps.retryMs ?? RETRY_AFTER_MS;
+    this.waiting = null; // that command while it waits: {p, real, timer}
     // A change the device took on the home network while Sensibo could not confirm it online: the device may carry
     // it out only once it is back (tried on Air and Air Pro). Kept until Sensibo reports it, newest values only.
     this.unconfirmed = null; // {wanted, since, at, backAt}
@@ -73,6 +87,7 @@ export class DeviceLink extends EventEmitter {
     this.local?.removeAllListeners('change');
     this.local = local;
     local?.on('change', () => {
+      this.#stillWanted();
       this.#overlay();
       this.emit('change');
     });
@@ -83,7 +98,7 @@ export class DeviceLink extends EventEmitter {
   /** What the device itself says on the home network is newer than what the account says. */
   #overlay() {
     const st = this.mode !== 'cloud' && this.pod ? this.local?.state : null;
-    if (!st || this.busy || this.pending) {
+    if (!st || this.busy || this.pending || this.waiting) {
       return;
     }
     const ac = { ...this.pod.acState };
@@ -146,7 +161,8 @@ export class DeviceLink extends EventEmitter {
   apply(pod, now = Date.now()) {
     this.sure = pod.acState;
     this.reported = pod.acState ?? null;
-    const kept = (now < this.holdUntil || this.busy || this.pending) && this.pod ? this.pod.acState : null;
+    this.#stillWanted();
+    const kept = (now < this.holdUntil || this.busy || this.pending || this.waiting) && this.pod ? this.pod.acState : null;
     this.pod = kept ? { ...pod, acState: kept } : pod;
     this.misses = 0;
     this.#overlay();
@@ -247,6 +263,9 @@ export class DeviceLink extends EventEmitter {
     if (!this.pod) {
       return Promise.reject(new Error('not ready'));
     }
+    if (this.waiting) {
+      this.#dropSecond('a newer command came'); // the newest command decides
+    }
     if (!this.pending) {
       this.pending = { patch: {}, waiters: [], timer: null, before: this.ac, madeAt: Date.now() };
     }
@@ -260,6 +279,65 @@ export class DeviceLink extends EventEmitter {
     this.holdUntil = Date.now() + 10_000;
     this.emit('change');
     return new Promise((resolve, reject) => p.waiters.push({ resolve, reject }));
+  }
+
+  /** What the device is known to do now, by each way that reports it: to see a change made at the device itself. */
+  #real() {
+    const pick = (o, keys) => (o ? JSON.stringify(keys.map((k) => o[k] ?? null)) : null);
+    return {
+      local: this.mode !== 'cloud' && this.local?.ready ? pick(this.local.state, ['on', 'mode', 'targetTemperature']) : null,
+      cloud: pick(this.reported, ['on', 'mode', 'targetTemperature', 'fanLevel', 'swing', 'horizontalSwing', 'light']),
+    };
+  }
+
+  /** A change reported by the device while a command waits for its second try: what was done there stands. */
+  #stillWanted() {
+    const w = this.waiting;
+    if (!w) {
+      return;
+    }
+    const now = this.#real();
+    if ((w.real.local && now.local && w.real.local !== now.local) || (w.real.cloud && now.cloud && w.real.cloud !== now.cloud)) {
+      this.#dropSecond('the device reported a change meanwhile');
+    }
+  }
+
+  /** The second try is not made: what is shown goes back to what the device reports, and nothing is sent. */
+  #dropSecond(why) {
+    const w = this.waiting;
+    if (!w) {
+      return;
+    }
+    this.waiting = null;
+    clearTimeout(w.timer);
+    this.holdUntil = 0;
+    if (this.pod) {
+      this.pod = { ...this.pod, acState: { ...(this.sure ?? w.p.before) } };
+      this.#overlay();
+    }
+    this.log.info(`[${this.name ?? this.id}] ${describeChange(w.p.patch)} — the second try was dropped: ${why}.`);
+    w.p.waiters.forEach((x) => x.resolve());
+    this.emit('change');
+  }
+
+  #secondTry() {
+    const w = this.waiting;
+    if (!w) {
+      return;
+    }
+    this.#stillWanted();
+    if (!this.waiting) {
+      return;
+    }
+    this.waiting = null;
+    this.busy += 1;
+    this.chain = this.chain.then(() => this.#send(w.p));
+  }
+
+  /** The plugin stops: a command waiting for its second try is dropped, and the log says so. */
+  stop() {
+    this.stopped = true;
+    this.#dropSecond('the plugin stopped');
   }
 
   #flush() {
@@ -401,7 +479,10 @@ export class DeviceLink extends EventEmitter {
       const away = gone === 'offline'
         ? '; Sensibo\'s cloud shows the device offline, so it may carry this out only once it is back online'
         : gone === 'unknown' ? '; Sensibo cannot be reached to confirm the device is online, so it may carry this out only once the internet is back' : '';
-      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}${p.answeredMs ? `; the Home app was answered after ${p.answeredMs / 1000} s` : ''}).`);
+      this.log.info(`[${this.name ?? this.id}] sent: ${describeChange(p.patch)} (${took.toFixed(1)} s, ${viaLocal ? `home network${away}` : `cloud${localWhy ? `; ${localWhy}` : ''}`}${p.second ? `; at the second try, ${Math.round((Date.now() - p.madeAt) / 1000)} s after it was asked` : p.answeredMs ? `; the Home app was answered after ${p.answeredMs / 1000} s` : ''}).`);
+      if (p.second) {
+        this.stats.second += 1;
+      }
       if (turn) {
         const route = viaLocal ? 'local' : 'cloud';
         if (route === turn) {
@@ -422,15 +503,26 @@ export class DeviceLink extends EventEmitter {
       if (turn) {
         speed.refuse(turn); // counted as refused for its way; the next command may be timed
       }
-      if (newest()) {
-        // Refused: what is shown goes back to what is known to be true.
-        this.holdUntil = 0;
-        this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
+      if (!p.second && this.retryMs > 0 && !this.stopped && newest() && passing(err)) {
+        // Neither way carried it, for a reason that often passes in seconds (a device off the network for a
+        // moment, Sensibo not answering): tried once more, the same way, after a short wait. What is shown stays
+        // as asked until then. A newer command, a change made at the device meanwhile, or a stop drops the try.
+        p.second = true;
+        this.log.info(`[${this.name ?? this.id}] ${describeChange(p.patch)} — not done yet (${String(err.message).replace(/\.$/, '')}). Trying once more in ${this.retryMs / 1000} s; the tile stays as asked until then.`);
+        const timer = setTimeout(() => this.#secondTry(), this.retryMs); // cleared by stop()
+        this.waiting = { p, real: this.#real(), timer };
+      } else {
+        if (newest()) {
+          // Refused: what is shown goes back to what is known to be true.
+          this.holdUntil = 0;
+          this.pod = { ...this.pod, acState: { ...(this.sure ?? p.before) } };
+        }
+        err.change = describeChange(p.patch);
+        err.second = Boolean(p.second);
+        this.stats.failed += 1;
+        p.waiters.forEach((w) => w.reject(err));
+        this.emit('failed', err);
       }
-      err.change = describeChange(p.patch);
-      this.stats.failed += 1;
-      p.waiters.forEach((w) => w.reject(err));
-      this.emit('failed', err);
     }
     this.busy -= 1;
     this.emit('change');

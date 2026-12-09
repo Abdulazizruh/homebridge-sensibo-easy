@@ -13,6 +13,7 @@ export class DeviceStats {
     this.longestGap = 0; // ms
     this.homeDrops = 0;
     this.failed = 0;
+    this.second = 0; // commands done at their second try
   }
 
   command(seconds) {
@@ -37,7 +38,7 @@ export class DeviceStats {
     if (this.times.length) {
       const avg = this.times.reduce((a, b) => a + b, 0) / this.times.length;
       const slow = this.times.filter((t) => t >= 2).length;
-      parts.push(`commands answered: ${this.times.length}, on average in ${avg.toFixed(1)} s, the slowest ${Math.max(...this.times).toFixed(1)} s${slow ? ` (${slow} took 2 s or more)` : ''}`);
+      parts.push(`commands answered: ${this.times.length}, on average in ${avg.toFixed(1)} s, the slowest ${Math.max(...this.times).toFixed(1)} s${slow ? ` (${slow} took 2 s or more)` : ''}${this.second ? `, ${this.second} of them at the second try` : ''}`);
     }
     if (this.failed) {
       parts.push(`not done: ${this.failed}`);

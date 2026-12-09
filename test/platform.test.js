@@ -15,7 +15,7 @@ async function boot(list, config = {}, { key = 'KEY-123456789' } = {}) {
   const cloud = new FakeCloud(list);
   const log = makeLog();
   const full = { platform: 'SensiboEasy', name: 'Sensibo Easy', mode: 'cloud', devices: list.map((p) => ({ id: p.id })), ...config };
-  const platform = new SensiboEasyPlatform(log, full, api, { createCloud: () => cloud, watch: false, gatherMs: 20, pollMs: 3_600_000 });
+  const platform = new SensiboEasyPlatform(log, full, api, { createCloud: () => cloud, watch: false, secondTryMs: 0, gatherMs: 20, pollMs: 3_600_000 });
   await platform.start();
   const C = api.hap.Characteristic;
   const S = api.hap.Service;
@@ -660,5 +660,48 @@ test('a slow command: the Home app is answered in time, the command goes on, and
   await assert.rejects(t.set('AIR00001', 'main', t.C.Active, 1));
   assert.equal(lines(/not done/).length, 2);
   assert.doesNotMatch(lines(/not done/)[1], /answered after/);
+  t.stop();
+});
+
+test('a command that fails for a passing reason: the Home app is answered, the tile stays as asked, and the second try decides', async () => {
+  const t = await boot([pods.air()]);
+  const d = t.platform.devices.get('AIR00001');
+  d.handler.answerMs = 100;
+  d.link.retryMs = 250;
+  const real = t.cloud.setAcState.bind(t.cloud);
+  let fails = 1;
+  t.cloud.setAcState = async (...a) => {
+    if (fails > 0) {
+      fails -= 1;
+      throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' });
+    }
+    return real(...a);
+  };
+  const lines = (re) => t.log.lines.filter(([, m]) => re.test(m)).map(([, m]) => m);
+  const active = () => t.svc('AIR00001', 'main').getCharacteristic(t.C.Active).value;
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+  // Failed at once, done at the second try: the Home app is not told of a failure that did not last.
+  let at = Date.now();
+  await t.set('AIR00001', 'main', t.C.Active, 1);
+  assert.ok(Date.now() - at < 200, 'answered at the limit, not after the wait');
+  assert.equal(active(), 1);
+  assert.equal(lines(/not done yet/).length, 1);
+  await pause(400);
+  assert.equal(t.cloud.list[0].acState.on, true);
+  assert.equal(active(), 1);
+  assert.match(lines(/sent: on/)[0], /at the second try/);
+  assert.equal(lines(/— not done(,| \()/).length, 0);
+
+  // Failed twice: one warning, worded for the second try, and the tile goes back.
+  fails = 2;
+  at = Date.now();
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  assert.ok(Date.now() - at < 600);
+  await pause(800);
+  assert.equal(active(), 1, 'back to what the device reports');
+  const warned = t.log.lines.filter(([l, m]) => l === 'warn' && /not done/.test(m)).map(([, m]) => m);
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /off — not done, at the second try too \(Sensibo did not answer \(test\)\.\)\. Its tile was put back to what the device reports\.$/);
   t.stop();
 });
