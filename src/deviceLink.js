@@ -329,9 +329,70 @@ export class DeviceLink extends EventEmitter {
     if (!this.waiting) {
       return;
     }
-    this.waiting = null;
-    this.busy += 1;
-    this.chain = this.chain.then(() => this.#send(w.p));
+    // The first try's answer was lost, not necessarily the command: the device may have carried it out. So the
+    // device is asked first what it does now. Already as asked: nothing is sent. Otherwise: sent. No answer by
+    // either way: not sent either, for a second "off" to a remote with one power button would turn it on.
+    this.#asked(w.p.patch).then((state) => {
+      if (this.waiting !== w) {
+        return; // dropped meanwhile: a newer command, a change at the device, a stop
+      }
+      if (state === 'done') {
+        this.waiting = null;
+        this.holdUntil = Date.now() + 4_000;
+        this.stats.second += 1;
+        this.log.info(`[${this.name ?? this.id}] ${describeChange(w.p.patch)}: the device did carry it out at the first try; only its answer was lost. Nothing was sent again.`);
+        w.p.waiters.forEach((x) => x.resolve());
+        this.emit('change');
+        return;
+      }
+      if (state === 'unknown') {
+        this.waiting = null;
+        this.holdUntil = 0;
+        if (this.pod) {
+          this.pod = { ...this.pod, acState: { ...(this.sure ?? w.p.before) } };
+          this.#overlay();
+        }
+        const err = new Error('the device could not be asked what it did with the first try (neither on the home network nor through Sensibo), so the command was not sent again');
+        err.change = describeChange(w.p.patch);
+        err.unasked = true; // no second try was made
+        this.stats.failed += 1;
+        w.p.waiters.forEach((x) => x.reject(err));
+        this.emit('failed', err);
+        this.emit('change');
+        return;
+      }
+      this.waiting = null;
+      this.busy += 1;
+      this.chain = this.chain.then(() => this.#send(w.p));
+    });
+  }
+
+  /**
+   * What the device does now, compared with what was asked: 'done', 'not' or 'unknown'. The device itself is
+   * asked on the home network; when that does not answer, or for a part it does not carry, Sensibo is asked.
+   * @param {object} wanted the change asked for
+   */
+  async #asked(wanted) {
+    const keys = Object.keys(wanted);
+    if (this.mode !== 'cloud' && this.local?.ready && this.local.canDo(wanted)) {
+      try {
+        const st = await this.local.read();
+        const known = keys.filter((k) => st[k] !== undefined);
+        if (known.length === keys.length || known.some((k) => !sameAs(k, wanted[k], { ...this.ac, ...st }))) {
+          return known.every((k) => sameAs(k, wanted[k], { ...this.ac, ...st })) ? 'done' : 'not';
+        }
+      } catch { /* Sensibo is asked instead */ }
+    }
+    if (this.mode !== 'local' && this.cloud?.pods) {
+      try {
+        const pod = (await this.cloud.pods()).find((x) => x.id === this.id);
+        // What Sensibo shows counts only when it reaches the device: of one it shows offline, it shows the past.
+        if (pod?.acState && pod.connectionStatus?.isAlive !== false) {
+          return keys.every((k) => sameAs(k, wanted[k], pod.acState)) ? 'done' : 'not';
+        }
+      } catch { /* not known */ }
+    }
+    return 'unknown';
   }
 
   /** The plugin stops: a command waiting for its second try is dropped, and the log says so. */

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.12
+
+- Before a command is tried a second time, the device is asked what it does now. A first try whose answer was lost may have been carried out: sending "off" again to a remote with one power button would turn the unit back on.
+  - Already as asked: nothing is sent again, and the log says the first try was carried out and only its answer was lost.
+  - Not as asked: the second try is sent, as before.
+  - Cannot be asked, neither on the home network nor through Sensibo (or Sensibo shows the device offline, so what it shows is the past): nothing is sent again; the command is told as not done and the tile goes back.
+- The device itself is asked on the home network; Sensibo is asked when that does not answer.
+- Fixed: on a device that HomeKit shows as a heater-cooler (not as a thermostat), the cooling target temperature was neither read from the home network nor written to it; a change of it alone was reported as sent there without being sent.
+
 ## 1.1.11
 
 - A command that neither the home network nor Sensibo's cloud carried, for a reason that often passes in seconds (the device off the network for a moment, Sensibo not answering), is tried once more after 20 seconds, the same way. Before, it was given up at once: an "off" or an "on" was lost to a short dropout.

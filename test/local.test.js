@@ -77,6 +77,10 @@ test('heater-cooler and purifier shapes use their own controls', async () => {
   const hc = await localLink('heaterCooler');
   await hc.local.set({ on: true, mode: 'heat' }, { on: false, mode: 'cool' });
   assert.deepEqual(hc.dev.wrote, [['active', 1], ['mode', 1]]);
+  // The cooling target is this shape's own control (kind 0D): read from the device and written to it.
+  assert.equal(hc.local.state.targetTemperature, 23);
+  await hc.local.set({ targetTemperature: 21 }, { on: true, mode: 'cool' });
+  assert.deepEqual(hc.dev.wrote.at(-1), ['target', 21]);
   const pure = await localLink('purifier');
   assert.equal(pure.local.canDo({ on: true }), true);
   assert.equal(pure.local.canDo({ on: true, fanLevel: 'high' }), false);
@@ -593,4 +597,21 @@ test('when Sensibo\'s cloud stops and starts reaching a device, the log says so 
   assert.match(said[0], /\[Hall AC\] Sensibo's cloud shows the device offline.*still go on the home network.*No Response until then/);
   assert.match(said[1], /reaches the device again/);
   assert.equal(link.ok('cloud'), true);
+});
+
+test('the device can be asked what it does now, without waiting for it to say', async () => {
+  const { dev, local } = await localLink('heaterCooler');
+  assert.equal(local.state.on, false);
+  // The unit changes and says nothing (the notice is lost on the way).
+  dev.main.getCharacteristic(dev.C.Active).value = 1;
+  dev.main.getCharacteristic(dev.C.CoolingThresholdTemperature).value = 21;
+  await new Promise((r) => { setTimeout(r, 80); });
+  assert.equal(local.state.on, false, 'not known yet');
+  const now = await local.read();
+  assert.equal(now.on, true);
+  assert.equal(now.targetTemperature, 21);
+  assert.equal(local.state.on, true, 'and kept as the state');
+  // A device that no longer answers: told as such, not answered from memory.
+  local.ready = false;
+  await assert.rejects(local.read(), /not answering/);
 });

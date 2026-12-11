@@ -100,7 +100,7 @@ export class LocalLink extends EventEmitter {
         throw new Error('it offers no air conditioner or purifier over HomeKit');
       }
       this.info = info;
-      const wanted = ['B0', 'B2', '33', '35', '0D', '12', '11', '10'].map((k) => info.chars[k]).filter(Boolean);
+      const wanted = ['B0', 'B2', '33', '35', 'D', '12', '11', '10'].map((k) => info.chars[k]).filter(Boolean);
       await client.subscribe(wanted).catch(() => {});
       client.on('event', (list) => this.#events(list));
       client.once('close', () => this.#lost('the connection closed'));
@@ -203,12 +203,33 @@ export class LocalLink extends EventEmitter {
       }
       if (this.info.shape === 'heaterCooler') {
         out.mode = COOLER[num('B2')];
-        out.targetTemperature = out.mode === 'heat' ? num('12') ?? num('0D') : num('0D') ?? num('12');
+        out.targetTemperature = out.mode === 'heat' ? num('12') ?? num('D') : num('D') ?? num('12');
       }
     }
     out.temperature = num('11');
     out.humidity = num('10');
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
+  }
+
+  /**
+   * Asks the device now for power, mode and target, instead of waiting for it to say: for the moment a command's
+   * answer was lost and what the device did with it is not known. Rejects when the device does not answer.
+   * @returns {Promise<{on?: boolean, mode?: string, targetTemperature?: number}>}
+   */
+  async read(timeoutMs = 4000) {
+    const client = this.client;
+    const c = this.info?.chars;
+    if (!this.ready || !client || !c) {
+      throw new Error('the link on the home network is not answering');
+    }
+    const ids = ['B0', 'B2', '33', '35', 'D', '12'].map((k) => c[k]).filter(Boolean).map((x) => ({ aid: x.aid, iid: x.iid }));
+    let timer;
+    const list = await Promise.race([
+      client.read(ids),
+      new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('timeout')), timeoutMs); }),
+    ]).finally(() => clearTimeout(timer));
+    this.#events(list.filter((e) => e.value !== undefined));
+    return this.state ?? {};
   }
 
   /** Whether this change is one of the basics the local link carries. */
@@ -251,7 +272,7 @@ export class LocalLink extends EventEmitter {
           put('B2', back(COOLER, mode));
         }
         if ('targetTemperature' in patch) {
-          put(mode === 'heat' ? '12' : '0D', Number(patch.targetTemperature));
+          put(mode === 'heat' ? '12' : 'D', Number(patch.targetTemperature));
         }
       }
     }

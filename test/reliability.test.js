@@ -396,3 +396,97 @@ test('a command neither way carried for a passing reason is tried once more; a n
   assert.match(t.said(/second try was dropped/)[0], /the plugin stopped/);
   assert.equal(t.cloud.list[0].acState.on, was);
 });
+
+test('before a second try the device is asked what it did: done already, nothing is sent again; cannot be asked, nothing is sent either', async () => {
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  const make = () => {
+    const cloud = new FakeCloud([pods.air()]);
+    const log = makeLog();
+    const link = new DeviceLink('AIR00001', { cloud, log, gatherMs: 5, retryMs: 100 });
+    link.name = 'Majlis AC';
+    link.apply(pods.air());
+    const said = (re) => log.lines.filter(([, m]) => re.test(m)).map(([, m]) => m);
+    return { cloud, link, said };
+  };
+  const was = pods.air().acState.on;
+
+  // The unit took the command and only the answer was lost; no report of it comes in time. A remote with one
+  // power button would be turned back by a second "off": so the state is read first, and nothing is sent.
+  let t = make();
+  const real = t.cloud.setAcState.bind(t.cloud);
+  let lose = true;
+  t.cloud.setAcState = async (...a) => {
+    const out = await real(...a);
+    if (lose) {
+      lose = false;
+      throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' });
+    }
+    return out;
+  };
+  await t.link.setAc({ on: !was });
+  assert.equal(t.cloud.calls.filter(([name]) => name === 'setAcState').length, 1, 'sent once only');
+  assert.equal(t.cloud.list[0].acState.on, !was);
+  assert.equal(t.link.ac.on, !was);
+  assert.match(t.said(/first try/)[0], /the device did carry it out at the first try; only its answer was lost\. Nothing was sent again\./);
+  assert.equal(t.said(/sent: /).length, 0);
+  assert.equal(t.link.stats.failed, 0);
+
+  // Not carried out: the reading says so, and the second try is sent as before.
+  t = make();
+  const real2 = t.cloud.setAcState.bind(t.cloud);
+  let fails = 1;
+  t.cloud.setAcState = async (...a) => {
+    if (fails > 0) {
+      fails -= 1;
+      throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' });
+    }
+    return real2(...a);
+  };
+  await t.link.setAc({ on: !was });
+  assert.match(t.said(/sent: /)[0], /at the second try/);
+  assert.equal(t.cloud.list[0].acState.on, !was);
+
+  // The device cannot be asked at all: nothing is sent again, the command is told as not done, the tile goes back.
+  t = make();
+  t.cloud.setAcState = async () => { throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' }); };
+  const run = t.link.setAc({ on: !was });
+  await pause(40);
+  t.cloud.fail = 'away'; // the reading fails too
+  let sends = 0;
+  t.cloud.setAcState = async () => { sends += 1; throw new Error('must not be sent'); };
+  await assert.rejects(run, (err) => err.unasked === true && /could not be asked what it did with the first try/.test(err.message));
+  assert.equal(sends, 0);
+  assert.equal(t.link.ac.on, was);
+  assert.equal(t.link.stats.failed, 1);
+
+  // Sensibo shows the device offline: what it shows is the past, so it does not count as an answer.
+  t = make();
+  t.cloud.setAcState = async () => { throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' }); };
+  const run2 = t.link.setAc({ on: !was });
+  await pause(40);
+  t.cloud.list[0].connectionStatus = { isAlive: false };
+  await assert.rejects(run2, (err) => err.unasked === true);
+
+  // On the home network the device itself is asked: it says the command was carried out.
+  t = make();
+  const { EventEmitter } = await import('node:events');
+  const local = Object.assign(new EventEmitter(), {
+    ready: true, state: { on: was }, sets: 0, reads: 0,
+    canDo: () => true,
+    async set() { this.sets += 1; throw new Error('The accessory is not reachable (timeout).'); },
+    async read() { this.reads += 1; this.state = { on: !was }; return this.state; },
+  });
+  const cloud3 = new FakeCloud([pods.air()]);
+  cloud3.setAcState = async () => { throw Object.assign(new Error('Sensibo did not answer (test).'), { kind: 'away' }); };
+  const log3 = makeLog();
+  const link3 = new DeviceLink('AIR00001', { cloud: cloud3, log: log3, gatherMs: 5, retryMs: 100, mode: 'hybrid' });
+  link3.setLocal?.(local);
+  if (!link3.local) {
+    link3.local = local;
+  }
+  link3.apply(pods.air());
+  await link3.setAc({ on: !was });
+  assert.equal(local.sets, 2, 'the first try went both ways and back to the home network; no second try was sent');
+  assert.equal(local.reads, 1);
+  assert.ok(log3.lines.some(([, m]) => /carry it out at the first try/.test(m)));
+});

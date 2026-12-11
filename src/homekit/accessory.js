@@ -698,7 +698,7 @@ export class SensiboAccessory {
           if (!err.said) {
             err.said = true;
             this.log.warn(`[${this.name}] ${err.change ? `${err.change} — ` : ''}not done${err.second ? ', at the second try too' : ''} (${err.message}).${!late
-              ? '' : err.second ? ' Its tile was put back to what the device reports.'
+              ? '' : err.second || err.unasked ? ' Its tile was put back to what the device reports.'
                 : ` The Home app had been answered after ${answerMs / 1000} s; its tile was put back to what the device reports.`}`);
           }
         };

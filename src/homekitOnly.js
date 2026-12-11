@@ -82,11 +82,11 @@ export function podFromHomeKit(db, { hapId, name } = {}) {
     if (!mode) {
       continue;
     }
-    const char = thermostat ? c['35'] : mode === 'heat' ? c['12'] ?? c['0D'] : c['0D'] ?? c['12'];
+    const char = thermostat ? c['35'] : mode === 'heat' ? c['12'] ?? c['D'] : c['D'] ?? c['12'];
     modes[mode] = { temperatures: { C: { isNative: true, values: range(char, [16, 30]) } } };
   }
   if (!modes.cool) {
-    modes.cool = { temperatures: { C: { isNative: true, values: range(thermostat ? c['35'] : c['0D'], [16, 30]) } } };
+    modes.cool = { temperatures: { C: { isNative: true, values: range(thermostat ? c['35'] : c['D'], [16, 30]) } } };
   }
   const values = modes.cool.temperatures.C.values;
   return {
