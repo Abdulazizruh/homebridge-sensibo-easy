@@ -79,22 +79,22 @@ jobs:
           fi
           exit 1
       # A green run means the version can be installed and its channel leads to it: npm is asked for both,
-      # a few times while it settles.
+      # for up to ten minutes: npm answers "being processed" and has taken more than two to show a version.
       - name: Check npm has the version
         run: |
           name="$(node -p "require('./package.json').name")"
           version="$(node -p "require('./package.json').version")"
           tag="${{ steps.tag.outputs.tag }}"
-          for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          for try in $(seq 1 40); do
             seen="$(npm view "$name@$version" version 2>/dev/null || true)"
             channel="$(npm view "$name" "dist-tags.$tag" 2>/dev/null || true)"
             if [ "$seen" = "$version" ] && [ "$channel" = "$version" ]; then
               echo "$name@$version is on npm and \"$tag\" points at it."
               exit 0
             fi
-            sleep 10
+            sleep 15
           done
-          echo "After two minutes npm shows version \"$seen\" and \"$tag\" at \"$channel\"; expected $version for both." >&2
+          echo "After ten minutes npm shows version \"$seen\" and \"$tag\" at \"$channel\"; expected $version for both." >&2
           exit 1
       # No release yet: made now that npm has the version, at the commit just published, with that version's notes.
       - name: Make the GitHub release
