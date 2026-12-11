@@ -68,13 +68,26 @@ jobs:
           if [ "$trial" = "true" ]; then echo "tag=beta" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
       # Trusted Publishing: no stored token (needs npm 11.5.1 or later, which Node 24 carries).
       # The other run of the same tag may have published it a moment ago: that is a success, not a failure.
+      # pipefail: the step goes by what npm answered, not by the copy of its output written to the file.
       - name: Publish
         run: |
+          set -o pipefail
           if npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }} 2>&1 | tee publish.log; then exit 0; fi
           if grep -q -E "E409|previously (staged|published) version|cannot publish over" publish.log; then
             echo "This version is already on npm, published by the other run of the same release."
             exit 0
           fi
+          exit 1
+      # A green run means the version can be installed: npm is asked for it, a few times while it settles.
+      - name: Check npm has the version
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then echo "npm has $name@$version."; exit 0; fi
+            sleep 10
+          done
+          echo "npm does not have $name@$version: nothing was published." >&2
           exit 1
       # No release yet: made now that npm has the version, at the commit just published, with that version's notes.
       - name: Make the GitHub release
