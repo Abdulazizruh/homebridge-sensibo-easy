@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Inside the Easy Bridge app only: whatever the app puts in place for the plugin is read with care, so an app that is not ready, or a broken hand-over, is said in the log and never stops the plugin's start. In Homebridge itself, over HomeKit and over Matter, nothing changes.
+
 ## 1.2.0
 
 - For the Easy Bridge app, which runs Homebridge and this plugin inside itself: the plugin offers it every property each device has, those not ticked for the Home app too, so the app can show and change them.

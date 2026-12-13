@@ -16,6 +16,10 @@ afterEach(async () => {
   const left = real?.server.getAccessories() ?? [];
   if (left.length) {
     await real.server.unregisterPlatformAccessories('x', 'y', left);
+    // The server lets go of an accessory's endpoint a moment after it leaves the list; the next test registers
+    // the same device again, which it refuses as already defined until then.
+    await waitFor(() => real.server.getAccessories().length === 0);
+    await new Promise((r) => { setTimeout(r, 300); });
   }
 });
 
