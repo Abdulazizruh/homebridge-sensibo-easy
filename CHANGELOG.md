@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- For the Easy Bridge app, which runs Homebridge and this plugin inside itself: the plugin offers it every property each device has, those not ticked for the Home app too, so the app can show and change them.
+  - Air conditioners: power, target temperature, every mode the remote has, every fan speed and swing position of the current mode, Light Display, Climate React and the timer. Pure: power, speed, light and Pure Boost.
+  - Readings: temperature, humidity, feels-like, filter life, and on Air Pro and Elements IAQ, TVOC, PM2.5, CO2 and ethanol with the air-quality word Sensibo gives.
+  - Values are what the plugin already holds: the device and Sensibo are not asked again. Commands go the way a command from the Home app goes (gathered into one, the second try, the link already open), and a part only Sensibo's cloud carries is refused while the cloud cannot reach the device.
+  - A device linked by its HomeKit code alone offers only what reaches it on the home network.
+- In Homebridge itself nothing changes: the plugin does this only when the app is there.
+
 ## 1.1.13
 
 - Fixed: the settings page did not start on Windows, nor where the path of the plugin's folder has a space in it, so linking the account with an API key or with e-mail and password failed there. The page's server read its own place as a web address (`/C:/…`, a space written `%20`) and stopped when it found no such file.
