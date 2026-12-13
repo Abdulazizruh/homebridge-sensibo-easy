@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2
+
+- The Easy Bridge code is now one file, `src/hostControl.js`, which says at its top what it is: an optional interface for desktop apps that run Homebridge and this plugin inside themselves. It works only when such an app is there, opens no connection and writes no file. The rest of the plugin calls it from one line.
+- The README, in English and Arabic, has a short section on it: "Integration with desktop apps".
+- Nothing about the app is written to the plugin's log any more (1.2.0 and 1.2.1 wrote one line when the app took the devices, and one when it could not). There is no setting for it on the settings page or in the configuration.
+- In Homebridge, over HomeKit and over Matter, nothing changes.
+
 ## 1.2.1
 
 - Inside the Easy Bridge app only: whatever the app puts in place for the plugin is read with care, so an app that is not ready, or a broken hand-over, is said in the log and never stops the plugin's start. In Homebridge itself, over HomeKit and over Matter, nothing changes.

@@ -12,7 +12,7 @@ import { SensiboCloud } from './sensiboCloud.js';
 import { SensiboStream } from './sensiboStream.js';
 import { SpeedTest } from './speedTest.js';
 import { span } from './stats.js';
-import { offerToEasyBridge } from './easyBridge.js';
+import { offerToEasyBridge } from './hostControl.js';
 import { FRESH_MS, MODES, PLATFORM_NAME, PLUGIN_NAME, POLL_MS, SLOW_POLL_MS, UUID_NAMESPACE } from './settings.js';
 import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, writeJson } from './storage.js';
 
@@ -59,8 +59,7 @@ export class SensiboEasyPlatform {
     }
 
     api.on('didFinishLaunching', () => {
-      // Inside the Easy Bridge app only; in Homebridge there is no such app and nothing is done.
-      offerToEasyBridge(this);
+      offerToEasyBridge(this); // a desktop app that runs Homebridge inside itself; in Homebridge, nothing (hostControl.js)
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
     });
     api.on('shutdown', () => this.stop());
@@ -397,7 +396,6 @@ export class SensiboEasyPlatform {
         const handler = new SensiboAccessory({ api: this.api, log: this.log, accessory, link, refreshSoon: () => this.refreshSoon(), historyDir: this.paths.history, answerMs: this.overrides.answerMs });
         d = { link, handler, accessory };
         this.devices.set(id, d);
-        this.easy?.watch(id, link);
         d.fresh = isNew;
       }
       // A device with no account behind it is always reached on the home network.

@@ -47,7 +47,6 @@ function fakeApp() {
 test('in Homebridge, with no globalThis.easyBridge, the plugin does nothing for Easy Bridge', async () => {
   delete globalThis.easyBridge;
   const t = await launch([pods.air(), pods.pure()]);
-  assert.equal(t.platform.easy, undefined);
   assert.ok(!t.log.lines.some(([, m]) => /easy bridge/i.test(m)));
   const plain = t.subtypes();
   const listeners = [...t.platform.devices.values()].map((d) => d.link.listenerCount('change'));
@@ -57,8 +56,11 @@ test('in Homebridge, with no globalThis.easyBridge, the plugin does nothing for 
   const app = fakeApp();
   const u = await launch([pods.air(), pods.pure()]);
   assert.deepEqual(u.subtypes(), plain);
-  assert.deepEqual([...u.platform.devices.values()].map((d) => d.link.listenerCount('change')), listeners.map((n) => n + 1));
+  assert.deepEqual([...u.platform.devices.values()].map((d) => d.link.listenerCount('change')), listeners, 'nothing until the app asks');
   assert.equal(app.registered.length, 1);
+  assert.ok(!u.log.lines.some(([, m]) => /easy ?bridge/i.test(m)), 'nothing about the app in the log');
+  await app.registered[0].provider.list();
+  assert.deepEqual([...u.platform.devices.values()].map((d) => d.link.listenerCount('change')), listeners.map((n) => n + 1));
   u.stop();
   delete globalThis.easyBridge;
 });
@@ -159,6 +161,7 @@ test('set() goes the Home app\'s way: one command for changes made together, the
   // A refusal from Sensibo comes back as a clear error, and the Home tile goes back with it.
   t.cloud.refuse = true;
   await assert.rejects(provider.set('AIR00001', 'light', 'off'), /Light Display was not changed/);
+  assert.ok(!t.log.lines.some(([, m]) => /easy ?bridge/i.test(m)), 'the app\'s own commands leave nothing about the app in the log');
   t.stop();
   delete globalThis.easyBridge;
 });
@@ -192,7 +195,7 @@ test('on the home network alone, commands go over the link already open, and wha
 
 test('a device linked by its HomeKit code alone offers only what reaches it on the home network', async () => {
   const { DeviceLink } = await import('../src/deviceLink.js');
-  const { makeProvider } = await import('../src/easyBridge.js');
+  const { makeProvider } = await import('../src/hostControl.js');
   const values = Array.from({ length: 15 }, (_, i) => 16 + i);
   const link = new DeviceLink('HK-AABBCCDDEEFF', { log: makeLog(), mode: 'local', retryMs: 0 });
   link.name = 'Hall AC';
@@ -210,7 +213,7 @@ test('a device linked by its HomeKit code alone offers only what reaches it on t
 test('an app that fails to take the devices, or a broken globalThis.easyBridge, never stops the plugin', async () => {
   globalThis.easyBridge = { register: () => { throw new Error('app not ready'); } };
   const t = await launch([pods.air()]);
-  assert.ok(t.log.lines.some(([level, m]) => level === 'warn' && /Easy Bridge did not take the devices of this plugin \(app not ready\)/.test(m)));
+  assert.ok(!t.log.lines.some(([, m]) => /easy ?bridge|app not ready/i.test(m)), 'nothing about the app in the log');
   assert.equal(t.platform.devices.get('AIR00001').link.reachable, true);
   t.stop();
   Object.defineProperty(globalThis, 'easyBridge', { configurable: true, get: () => { throw new Error('broken'); } });

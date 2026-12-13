@@ -297,7 +297,7 @@ test('a change made from the Easy Bridge app reaches Matter as a change from the
     const b = await boot([pods.air()], { via: 'both' });
     await waitFor(() => b.state('AIR00001', 'main', 'thermostat') !== undefined);
     // boot() starts the platform itself, without didFinishLaunching: the app is offered the devices here.
-    const { offerToEasyBridge } = await import('../src/easyBridge.js');
+    const { offerToEasyBridge } = await import('../src/hostControl.js');
     const provider = offerToEasyBridge(b.platform);
     assert.equal(await provider.set('AIR00001', 'targetTemperature', 26), 26);
     assert.equal(await provider.set('AIR00001', 'on', true), true);

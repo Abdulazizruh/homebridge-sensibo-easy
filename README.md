@@ -182,6 +182,15 @@ Ticking or unticking a part that is shown over Matter adds the device again ther
 
 Homebridge's Matter support is new and is not certified; some apps warn about that when linking. How each app draws an air conditioner differs, and this was built against Homebridge's own Matter server: tell us what you see in yours.
 
+## Integration with desktop apps
+
+A desktop app that runs Homebridge and this plugin in its own process can read and change every property of each device, those not ticked for the Home app too. The plugin offers this through one optional file, `src/hostControl.js`:
+
+- It works only when such an app is there (it puts `globalThis.easyBridge` in the process before the plugin loads). In Homebridge itself it does nothing.
+- It opens no connection of its own and writes no file. Values come from what the plugin already holds, and commands go the same way as from the Home app.
+- It changes nothing in HomeKit, in Matter or in the settings, has no setting of its own and writes nothing to the log.
+- The app calls `list()`, `set(id, key, value)` and, optionally, `onChange(callback)` on the provider the plugin registers with `globalThis.easyBridge.register('homebridge-sensibo-easy', provider)`.
+
 ## Running beside another Sensibo plugin
 
 This plugin has its own platform name (`SensiboEasy`), its own accessories and its own folder, so it can run beside `homebridge-sensibo-ac` while you try it. Give the devices different names so you can tell the tiles apart.

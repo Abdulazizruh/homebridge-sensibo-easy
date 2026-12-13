@@ -1,12 +1,18 @@
 /**
- * Easy Bridge: a desktop app that runs Homebridge and this plugin inside itself, and controls every property a
- * device has, those not shown in the Home app too. Before it loads the plugin it puts globalThis.easyBridge in the
- * same process. In Homebridge itself there is no such object, and this file then does nothing at all.
+ * Host control: an optional interface for desktop apps that run Homebridge and this plugin inside themselves,
+ * such as Easy Bridge.
  *
- * Everything is read from what the plugin already holds (no new request to the device or to Sensibo), and every
- * command goes the way a command from the Home app goes: the same gathering into one command, the same second try
- * and the same open link to the device. A part that needs Sensibo's cloud is refused while the cloud cannot reach
- * the device, as the Home app is refused.
+ * - It works only when such an app has put globalThis.easyBridge in the process before the plugin loads. In
+ *   Homebridge itself there is no such object, and nothing here runs: no provider, no listener, no log line.
+ * - It opens no connection of its own, to the device or to Sensibo, and writes no file. Values are read from
+ *   what the plugin already holds; commands go the way a command from the Home app goes (gathered into one,
+ *   the second try, the link already open), and a part only Sensibo's cloud carries is refused while the cloud
+ *   cannot reach the device.
+ * - It changes nothing in HomeKit, in Matter or in the settings, has no setting of its own, and writes nothing
+ *   to the plugin's log.
+ *
+ * The app calls list(), set(id, key, value) and, if it likes, onChange(callback) on the provider registered as
+ * globalThis.easyBridge.register('homebridge-sensibo-easy', provider).
  */
 import { airQualityLevel, describePod, partShown } from './describe.js';
 import { targetC } from './deviceLink.js';
@@ -253,8 +259,6 @@ export function makeProvider(platform) {
   };
 
   return {
-    watch,
-
     async list() {
       watchAll();
       const out = [];
@@ -270,6 +274,7 @@ export function makeProvider(platform) {
 
     async set(id, key, value) {
       const d = device(id);
+      watch(String(id), d.link);
       const { link } = d;
       const f = propertiesOf(platform, d).list.find((x) => x.key === key);
       if (!f) {
@@ -293,10 +298,7 @@ export function makeProvider(platform) {
       try {
         await f.set(v);
       } catch (err) {
-        if (!err.said) {
-          err.said = true;
-          platform.log.warn(`[${link.name ?? id}] ${err.change ? `${err.change} — ` : ''}not done from Easy Bridge (${err.message}).`);
-        }
+        // Told to the app, which asked; the plugin's log says nothing about the app.
         throw new Error(`${f.label} was not changed: ${err.message}`);
       }
       return f.get() ?? null;
@@ -319,18 +321,17 @@ export function makeProvider(platform) {
  */
 export function offerToEasyBridge(platform) {
   // Nothing here may throw into Homebridge's start: whatever the app put in globalThis is read inside the try.
+  // Nothing is written to the plugin's log either, whatever happens: an app that cannot take the devices is
+  // the app's own matter, and Homebridge goes on as if it were not there.
   try {
     const host = globalThis.easyBridge;
     if (!host || typeof host.register !== 'function') {
       return null;
     }
     const provider = makeProvider(platform);
-    platform.easy = provider;
     host.register(PLUGIN_NAME, provider);
-    platform.log.info('Easy Bridge: the devices of this plugin can be controlled from the app.');
     return provider;
-  } catch (err) {
-    platform.log.warn(`Easy Bridge did not take the devices of this plugin (${err?.message ?? err}). Homebridge and the Home app are not affected.`);
+  } catch {
     return null;
   }
 }
