@@ -8,6 +8,7 @@
   - Values are what the plugin already holds: the device and Sensibo are not asked again. Commands go the way a command from the Home app goes (gathered into one, the second try, the link already open), and a part only Sensibo's cloud carries is refused while the cloud cannot reach the device.
   - A device linked by its HomeKit code alone offers only what reaches it on the home network.
 - In Homebridge itself nothing changes: the plugin does this only when the app is there.
+- Over Matter (for Matter users): nothing changes in what Matter shows or how it is controlled, and no Matter accessory or part is added, removed or renamed. A change made from the Easy Bridge app reaches Matter controllers (Apple Home, Google Home, Alexa, SmartThings) as a change made from the Home app does. A device shown over Matter alone is offered to the app too; its accessory is not in the HomeKit bridge, so the app finds no HomeKit tile for it.
 
 ## 1.1.13
 

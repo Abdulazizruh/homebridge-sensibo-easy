@@ -318,17 +318,19 @@ export function makeProvider(platform) {
  * globalThis.easyBridge, and nothing is done: no provider, no listener, no line in the log.
  */
 export function offerToEasyBridge(platform) {
-  const host = globalThis.easyBridge;
-  if (!host || typeof host.register !== 'function') {
-    return null;
-  }
-  const provider = makeProvider(platform);
-  platform.easy = provider;
+  // Nothing here may throw into Homebridge's start: whatever the app put in globalThis is read inside the try.
   try {
+    const host = globalThis.easyBridge;
+    if (!host || typeof host.register !== 'function') {
+      return null;
+    }
+    const provider = makeProvider(platform);
+    platform.easy = provider;
     host.register(PLUGIN_NAME, provider);
     platform.log.info('Easy Bridge: the devices of this plugin can be controlled from the app.');
+    return provider;
   } catch (err) {
     platform.log.warn(`Easy Bridge did not take the devices of this plugin (${err?.message ?? err}). Homebridge and the Home app are not affected.`);
+    return null;
   }
-  return provider;
 }

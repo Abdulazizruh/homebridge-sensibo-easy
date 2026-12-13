@@ -206,3 +206,16 @@ test('a device linked by its HomeKit code alone offers only what reaches it on t
   assert.deepEqual(hall.features.map((f) => f.key), ['on', 'targetTemperature', 'mode', 'temperature', 'humidity']);
   assert.deepEqual(hall.features.find((f) => f.key === 'mode').options.map((o) => o.value), ['cool', 'heat']);
 });
+
+test('an app that fails to take the devices, or a broken globalThis.easyBridge, never stops the plugin', async () => {
+  globalThis.easyBridge = { register: () => { throw new Error('app not ready'); } };
+  const t = await launch([pods.air()]);
+  assert.ok(t.log.lines.some(([level, m]) => level === 'warn' && /Easy Bridge did not take the devices of this plugin \(app not ready\)/.test(m)));
+  assert.equal(t.platform.devices.get('AIR00001').link.reachable, true);
+  t.stop();
+  Object.defineProperty(globalThis, 'easyBridge', { configurable: true, get: () => { throw new Error('broken'); } });
+  const u = await launch([pods.air()]);
+  assert.equal(u.platform.devices.get('AIR00001').link.reachable, true);
+  u.stop();
+  delete globalThis.easyBridge;
+});

@@ -282,3 +282,25 @@ test('a slow command from Matter is answered in time too, and still lands', asyn
   await waitFor(() => x.log.lines.some(([, m]) => /sent: on, dry .*the Home app was answered after 0\.15 s/.test(m)));
   x.stop();
 });
+
+test('a change made from the Easy Bridge app reaches Matter as a change from the Home app does', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const registered = [];
+  globalThis.easyBridge = { register: (name, provider) => registered.push(provider) };
+  try {
+    const b = await boot([pods.air()], { via: 'both' });
+    await waitFor(() => b.state('AIR00001', 'main', 'thermostat') !== undefined);
+    // boot() starts the platform itself, without didFinishLaunching: the app is offered the devices here.
+    const { offerToEasyBridge } = await import('../src/easyBridge.js');
+    const provider = offerToEasyBridge(b.platform);
+    assert.equal(await provider.set('AIR00001', 'targetTemperature', 26), 26);
+    assert.equal(await provider.set('AIR00001', 'on', true), true);
+    await waitFor(() => b.state('AIR00001', 'main', 'onOff').onOff === true);
+    await waitFor(() => b.state('AIR00001', 'main', 'thermostat').occupiedCoolingSetpoint === 2600);
+    b.stop();
+  } finally {
+    delete globalThis.easyBridge;
+  }
+});
