@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
 import { describePod } from '../src/describe.js';
 import { buildReport } from '../src/diagnostics.js';
@@ -381,6 +382,6 @@ export class UiServer extends HomebridgePluginUiServer {
 }
 
 // Started by Homebridge UI as its own process; importing this file in a test starts nothing.
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   (() => new UiServer())();
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.13
+
+- Fixed: the settings page did not start on Windows, nor where the path of the plugin's folder has a space in it, so linking the account with an API key or with e-mail and password failed there. The page's server read its own place as a web address (`/C:/…`, a space written `%20`) and stopped when it found no such file.
+
 ## 1.1.12
 
 - Before a command is tried a second time, the device is asked what it does now. A first try whose answer was lost may have been carried out: sending "off" again to a remote with one power button would turn the unit back on.
