@@ -337,3 +337,32 @@ test('over Matter a remote that takes half degrees gets whole degrees by default
   await waitFor(() => b.cloud.calls.some((c) => c[2]?.targetTemperature === 22.5));
   b.stop();
 });
+
+test('over Matter the whole degree shows at once, while a slow command still travels', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const pod = pods.air();
+  pod.acState = { ...pod.acState, on: true, mode: 'cool', targetTemperature: 24 };
+  const b = await boot([pod], { via: 'both' });
+  await waitFor(() => b.state('AIR00001', 'main', 'thermostat') !== undefined);
+  const real = b.cloud.setAcState.bind(b.cloud);
+  b.cloud.setAcState = async (...args) => {
+    await new Promise((r) => { setTimeout(r, 2000); });
+    return real(...args);
+  };
+  const at = Date.now();
+  // A tap up in Apple Home: 24.5 is written; the dial must settle on 25 well before Sensibo answers.
+  b.write('AIR00001', 'main', 'thermostat', { occupiedCoolingSetpoint: 2450 }).catch(() => {});
+  await waitFor(() => b.state('AIR00001', 'main', 'thermostat').occupiedCoolingSetpoint === 2500, 1500);
+  assert.ok(Date.now() - at < 1000, `settled after ${Date.now() - at} ms`);
+  // And it stays there: nothing puts the half degree back while the command travels.
+  const seen = new Set();
+  for (let i = 0; i < 30; i += 1) {
+    seen.add(b.state('AIR00001', 'main', 'thermostat').occupiedCoolingSetpoint);
+    await new Promise((r) => { setTimeout(r, 50); });
+  }
+  assert.deepEqual([...seen], [2500], `shown meanwhile: ${[...seen].join(', ')}`);
+  await waitFor(() => b.cloud.calls.some((c) => c[2]?.targetTemperature === 25), 4000);
+  b.stop();
+});
