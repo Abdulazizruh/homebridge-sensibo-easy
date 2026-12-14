@@ -308,3 +308,32 @@ test('a change made from the Easy Bridge app reaches Matter as a change from the
     delete globalThis.easyBridge;
   }
 });
+
+test('over Matter a remote that takes half degrees gets whole degrees by default, half when chosen, and HomeKit keeps half', async (t) => {
+  if (skipped(t)) {
+    return;
+  }
+  const pod = pods.air();
+  for (const m of Object.values(pod.remoteCapabilities.modes)) {
+    if (m.temperatures?.C) {
+      m.temperatures.C.values = Array.from({ length: 29 }, (_, i) => 16 + i / 2);
+    }
+  }
+  pod.acState = { ...pod.acState, on: true, mode: 'cool', targetTemperature: 24 };
+  const b = await boot([pod], { via: 'both' });
+  await waitFor(() => b.state('AIR00001', 'main', 'thermostat') !== undefined);
+  // A tap down in Apple Home over Matter: 23.5 goes to 23, the next whole degree down.
+  await b.write('AIR00001', 'main', 'thermostat', { occupiedCoolingSetpoint: 2350 });
+  await waitFor(() => b.cloud.calls.some((c) => c[2]?.targetTemperature === 23));
+  await waitFor(() => b.state('AIR00001', 'main', 'thermostat').occupiedCoolingSetpoint === 2300);
+  // HomeKit's dial keeps the remote's half degree.
+  assert.equal(b.svc('AIR00001', 'main').getCharacteristic(b.C.CoolingThresholdTemperature).props.minStep, 0.5);
+  // Half a degree chosen for Matter: taken from the next command on, with nothing added again over Matter.
+  const uuid = b.at('AIR00001', 'main').uuid;
+  b.platform.config = { ...b.platform.config, devices: [{ id: 'AIR00001', matterTempStep: 0.5 }] };
+  await b.platform.reload();
+  assert.equal(b.at('AIR00001', 'main').uuid, uuid);
+  await b.write('AIR00001', 'main', 'thermostat', { occupiedCoolingSetpoint: 2250 });
+  await waitFor(() => b.cloud.calls.some((c) => c[2]?.targetTemperature === 22.5));
+  b.stop();
+});

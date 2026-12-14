@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Over Matter (for Matter users): the temperature moves in whole degrees by default, on every AC. Matter has no step of its own, so Apple Home moves its dial half a degree at a time over Matter; each tap now goes to the next whole degree up or down, and the dial settles on it a moment later. Before, a tap down (24 to 23.5) was rounded back to 24 and did nothing.
+- New option for each AC whose remote takes half degrees, in its options under Matter: "Temperature step over Matter", whole degrees (the default) or half a degree. It applies without a restart and adds nothing again over Matter.
+- HomeKit is unchanged: its dial keeps the remote's step, or the whole degrees chosen for it.
+
 ## 1.2.2
 
 - The Easy Bridge code is now one file, `src/hostControl.js`, which says at its top what it is: an optional interface for desktop apps that run Homebridge and this plugin inside themselves. It works only when such an app is there, opens no connection and writes no file. The rest of the plugin calls it from one line.

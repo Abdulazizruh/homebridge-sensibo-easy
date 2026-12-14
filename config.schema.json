@@ -144,6 +144,13 @@
                 1
               ]
             },
+            "matterTempStep": {
+              "title": "Temperature step over Matter: 0.5 for half degrees on a remote that takes them (whole degrees when left out)",
+              "type": "number",
+              "enum": [
+                0.5
+              ]
+            },
             "co2Alert": {
               "title": "CO2 alert above (ppm)",
               "type": "integer",

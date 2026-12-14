@@ -7,7 +7,7 @@
 
 import { airQualityLevel, partShown } from '../describe.js';
 import { targetC } from '../deviceLink.js';
-import { onStep } from '../tempStep.js';
+import { matterTemp } from '../tempStep.js';
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -168,13 +168,13 @@ export function partsOf(ctx) {
       }
       return clusters;
     };
-    // A setpoint from Matter, on the remote's steps; a mode that takes no temperature gets none.
+    // A setpoint from Matter, on the Matter step (whole degrees unless half chosen); a mode that takes no temperature gets none.
     const setTemp = async (value, range) => {
       const mode = link.ac.on ? link.ac.mode : null;
       if (mode && caps.byMode?.[mode] && !caps.byMode[mode].temps) {
         return null;
       }
-      const t = onStep(Number(value) / 100, range, entry);
+      const t = matterTemp(Number(value) / 100, targetC(link.ac), range, entry);
       return t === targetC(link.ac) ? null : link.setAc({ targetTemperature: t, temperatureUnit: 'C' });
     };
     const handlers = {

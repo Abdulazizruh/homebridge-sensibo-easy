@@ -169,6 +169,8 @@ Homebridge 2 can run a Matter server next to HomeKit for each bridge. Where it i
 
 There is one device and one state: the name, the parts you ticked and the options are the same either way, a change from one side shows on the other, and a command from Matter follows the same rules as one from HomeKit (the remote's own modes, temperature range and step, speeds in the Sensibo app's order, and the way of reaching the device you chose).
 
+Temperature over Matter moves in whole degrees by default; on a remote that takes half degrees you can choose half a degree for each AC in its options. Matter has no step of its own, so Apple Home moves its dial half a degree at a time over Matter: with whole degrees, each tap goes to the next whole degree up or down, and the dial settles on it a moment later. HomeKit keeps its own step.
+
 | Device | Over Matter |
 |---|---|
 | Air conditioner (Air, Air Pro, Sky) | A room air conditioner: on and off, Cool, Heat where ticked, Auto where Heat is ticked too, the temperature, the room temperature and humidity, and the fan speeds with Auto. Dry and Fan only are modes for the apps that show them, and switches too. The up-down swing is a switch. With it: the switches you ticked (Light Display, Climate React, Timer, Sync, Filter cleaned), air quality with CO2, Feels Like, occupancy and room sensors. |
