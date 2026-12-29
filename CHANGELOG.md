@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- The plugin is now Certified by Homebridge. The README, in English and Arabic, shows the badge, which follows the result of each new version by itself, with the version, tests, downloads, stars, open issues, licence, last change, Node.js, Matter and HomeKit badges beside it.
+- Nothing else changes: over HomeKit and over Matter the plugin works as in 1.3.0.
+
 ## 1.3.0
 
 - Over Matter (for Matter users): the temperature moves in whole degrees by default, on every AC. Matter has no step of its own, so Apple Home moves its dial half a degree at a time over Matter; each tap now goes to the next whole degree up or down, and the dial settles on it a moment later. Before, a tap down (24 to 23.5) was rounded back to 24 and did nothing.

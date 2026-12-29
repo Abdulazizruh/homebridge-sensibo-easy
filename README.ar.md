@@ -6,8 +6,25 @@
 
 [English](README.md)
 
-[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-sensibo-easy.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
-[![Matter](https://img.shields.io/badge/Matter-supported%2C%20alone%20or%20beside%20HomeKit-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional) [![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app)
+<p align="center">
+<a href="https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge"><img alt="certified by homebridge" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-sensibo-easy.json&style=flat"></a>
+<a href="https://www.npmjs.com/package/homebridge-sensibo-easy"><img alt="npm version" src="https://badgen.net/npm/v/homebridge-sensibo-easy"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/Abdulazizruh/homebridge-sensibo-easy/actions/workflows/ci.yml/badge.svg"></a>
+<br>
+<a href="https://www.npmjs.com/package/homebridge-sensibo-easy"><img alt="downloads a month" src="https://badgen.net/npm/dm/homebridge-sensibo-easy"></a>
+<a href="https://www.npmjs.com/package/homebridge-sensibo-easy"><img alt="total downloads" src="https://badgen.net/npm/dt/homebridge-sensibo-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy/stargazers"><img alt="stars" src="https://badgen.net/github/stars/Abdulazizruh/homebridge-sensibo-easy"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy/issues"><img alt="open issues" src="https://badgen.net/github/open-issues/Abdulazizruh/homebridge-sensibo-easy"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy/blob/main/LICENSE"><img alt="license" src="https://badgen.net/npm/license/homebridge-sensibo-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-sensibo-easy"></a>
+<br>
+<a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-sensibo-easy"></a>
+<br>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-اختياري"><img alt="Matter: مدعوم، وحده أو بجانب HomeKit" src="https://badgen.net/badge/Matter/supported%2C%20alone%20or%20beside%20HomeKit/blue"></a>
+<a href="https://github.com/Abdulazizruh/homebridge-sensibo-easy#في-تطبيق-المنزل"><img alt="HomeKit" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
+</p>
 
 مكيفات سينسبو ومنقيات الهواء وحساسات جودة الهواء في تطبيق المنزل من Apple، والإعداد كله من صفحة واحدة.
 **HomeKit و Matter:** تُعرض الأجهزة نفسها عبر Matter أيضًا (Homebridge 2) لـ Google Home و Alexa و SmartThings وغيرها، بجانب HomeKit أو بدلًا منه. انظر [Matter](#matter-اختياري).
