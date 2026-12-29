@@ -2,6 +2,7 @@
 
 # Sensibo Easy for Homebridge
 
+[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-sensibo-easy.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
 [![npm](https://img.shields.io/npm/v/homebridge-sensibo-easy?label=npm)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![npm beta](https://img.shields.io/npm/v/homebridge-sensibo-easy/beta?label=beta)](https://www.npmjs.com/package/homebridge-sensibo-easy)
 [![downloads](https://img.shields.io/npm/dt/homebridge-sensibo-easy)](https://www.npmjs.com/package/homebridge-sensibo-easy)

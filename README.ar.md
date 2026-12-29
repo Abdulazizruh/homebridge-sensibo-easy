@@ -6,6 +6,7 @@
 
 [English](README.md)
 
+[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-sensibo-easy.json&style=flat&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
 [![Matter](https://img.shields.io/badge/Matter-supported%2C%20alone%20or%20beside%20HomeKit-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#matter-optional) [![HomeKit](https://img.shields.io/badge/HomeKit-supported-blue)](https://github.com/Abdulazizruh/homebridge-sensibo-easy#in-the-home-app)
 
 مكيفات سينسبو ومنقيات الهواء وحساسات جودة الهواء في تطبيق المنزل من Apple، والإعداد كله من صفحة واحدة.
