@@ -69,11 +69,12 @@ export class SensiboAccessory {
     const shown = (key) => partShown(desc, entry, key);
 
     if (desc.kind === 'ac') {
-      // Only the modes ticked for this device are offered on its tile.
+      // Only the modes ticked for this device are offered on its tile. The tile still counts every mode the unit can
+      // run in (mainModes): a unit heating with Heat not ticked shows as on, and "off" stops it. Dry and Fan Only are
+      // left to their own switches where those are shown, and counted by the main tile where they are not.
       const offered = desc.caps.hkModes.filter((m) => m === 'cool' || !desc.parts.some((p) => p.key === m) || shown(m));
-      if (offered.length && offered.length !== desc.caps.hkModes.length) {
-        this.desc = { ...desc, caps: { ...desc.caps, hkModes: offered } };
-      }
+      const unswitched = [['dry', 'dry'], ['fan', 'fanMode']].filter(([m, part]) => desc.caps.modes.includes(m) && !shown(part)).map(([m]) => m);
+      this.desc = { ...desc, caps: { ...desc.caps, hkModes: offered.length ? offered : desc.caps.hkModes, mainModes: [...desc.caps.hkModes, ...unswitched] } };
       const main = options.look === 'thermostat' ? this.#thermostat(shown) : this.#heaterCooler(shown);
       main.setPrimaryService(true);
       for (const mode of ['dry', 'fanMode']) {
@@ -341,7 +342,7 @@ export class SensiboAccessory {
     const { caps } = this.desc;
     const svc = this.#service(Service.HeaterCooler, 'main', '');
     const hk = caps.hkModes;
-    const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
+    const active = () => this.#running();
     this.#bind(svc, C.Active, () => (active() ? 1 : 0), async (v) => {
       // As in the Samsung plugin: Apple Home sends "inactive" when the speed slider reaches 0 %, before or a
       // few seconds after the speed. That drag means Auto and the unit stays on; any other "inactive" is off.
@@ -365,7 +366,7 @@ export class SensiboAccessory {
       }
       const mode = this.link.ac.mode;
       const warmer = this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0);
-      return mode === 'cool' ? 3 : mode === 'heat' ? 2 : warmer ? 3 : 2;
+      return mode === 'cool' || mode === 'dry' ? 3 : mode === 'heat' ? 2 : mode === 'fan' ? 1 : warmer ? 3 : 2;
     }, null, 'basic');
     const targets = { auto: 0, heat: 1, cool: 2 };
     svc.getCharacteristic(C.TargetHeaterCoolerState).setProps({ validValues: hk.map((m) => targets[m]).sort() });
@@ -414,16 +415,17 @@ export class SensiboAccessory {
     const svc = this.#service(Service.Thermostat, 'main', '');
     const hk = caps.hkModes;
     const states = { heat: 1, cool: 2, auto: 3 };
-    const active = () => Boolean(this.link.ac.on) && hk.includes(this.link.ac.mode);
+    const active = () => this.#running();
     this.#bind(svc, C.CurrentHeatingCoolingState, () => {
       if (!active()) {
         return 0;
       }
       const mode = this.link.ac.mode;
-      return mode === 'heat' ? 1 : mode === 'cool' ? 2 : this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0) ? 2 : 1;
+      return mode === 'heat' ? 1 : mode === 'cool' || mode === 'dry' ? 2 : mode === 'fan' ? 0 : this.#measure('temperature', 0) > (targetC(this.link.ac) ?? 0) ? 2 : 1;
     }, null, 'basic');
     svc.getCharacteristic(C.TargetHeatingCoolingState).setProps({ validValues: [0, ...hk.map((m) => states[m])].sort() });
-    this.#bind(svc, C.TargetHeatingCoolingState, () => (active() ? states[this.link.ac.mode] : 0),
+    // A mode that is not ticked has no value here: the tile shows the mode it would switch on to.
+    this.#bind(svc, C.TargetHeatingCoolingState, () => (active() ? states[hk.includes(this.link.ac.mode) ? this.link.ac.mode : this.#lastMode()] : 0),
       (v) => {
         if (v === 0) {
           return this.#power(false);
@@ -563,13 +565,21 @@ export class SensiboAccessory {
     const hk = this.desc.caps.hkModes;
     const { ac } = this.link;
     if (on) {
-      if (ac.on && hk.includes(ac.mode)) {
+      if (this.#running()) {
         return null;
       }
       return this.link.setAc({ on: true, mode: hk.includes(ac.mode) ? ac.mode : this.#lastMode() });
     }
-    // Off from the main tile leaves Dry and Fan Only alone: they have their own switches.
-    return ac.on && hk.includes(ac.mode) ? this.link.setAc({ on: false }) : null;
+    // Off from the main tile stops any cooling or heating mode, ticked or not. It leaves Dry and Fan Only alone:
+    // they have their own switches.
+    return this.#running() ? this.link.setAc({ on: false }) : null;
+  }
+
+  /** On in a mode the main tile answers for: Cool, Heat or Auto, ticked or not, and Dry or Fan Only without their own switch. */
+  #running() {
+    const { ac } = this.link;
+    const main = this.desc.caps.mainModes ?? this.desc.caps.hkModes;
+    return Boolean(ac.on) && main.includes(ac.mode);
   }
 
   #mode(mode) {

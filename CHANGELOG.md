@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+- The air conditioner tile now shows the unit as on whenever it runs in Cool, Heat or Auto, also in a mode that is not ticked for the tile (Heat is not ticked by default). Before, a unit started in Heat from the remote showed as "Off" in Apple Home, and "turn off" from the tile or from an automation sent nothing, so the unit kept heating. Now it shows as on and heating, and "off" always reaches it. The same holds for the thermostat look.
+- Dry and Fan Only still keep to their own switches where those are shown. Where a switch is not shown, the main tile answers for that mode too: on while the unit runs in it, and "off" stops it.
+- Thanks to the Homebridge team for the review that found this.
+
 ## 1.3.1
 
 - The plugin is now Certified by Homebridge. The README, in English and Arabic, shows the badge, which follows the result of each new version by itself, with the version, tests, downloads, stars, open issues, licence, last change, Node.js, Matter and HomeKit badges beside it.

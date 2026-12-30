@@ -705,3 +705,41 @@ test('a command that fails for a passing reason: the Home app is answered, the t
   assert.match(warned[0], /off — not done, at the second try too \(Sensibo did not answer \(test\)\.\)\. Its tile was put back to what the device reports\.$/);
   t.stop();
 });
+
+test('a unit running in a mode that is not ticked shows as on, and "off" from the tile stops it', async () => {
+  const offSent = (t, n) => t.cloud.calls.slice(n).some((c) => (c[0] === 'setAcProperty' && c[2] === 'on' && c[3] === false) || (c[0] === 'setAcState' && c[2].on === false));
+  const heating = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'heat' } };
+
+  // Heat is not ticked (the default): started with the remote, the AC tile still says it is on and heating.
+  const t = await boot([structuredClone(heating)]);
+  assert.deepEqual(t.svc('AIR00001', 'main').getCharacteristic(t.C.TargetHeaterCoolerState).props.validValues, [0, 2], 'Heat is not offered on the tile');
+  assert.equal(await t.get('AIR00001', 'main', t.C.Active), 1);
+  assert.equal(await t.get('AIR00001', 'main', t.C.CurrentHeaterCoolerState), 2, 'heating');
+  assert.ok([0, 2].includes(await t.get('AIR00001', 'main', t.C.TargetHeaterCoolerState)), 'the mode shown is one the tile offers');
+  let n = t.cloud.calls.length;
+  await t.set('AIR00001', 'main', t.C.Active, 0);
+  assert.ok(offSent(t, n), 'off reaches the unit');
+  t.stop();
+
+  // The thermostat look: the same.
+  const th = await boot([structuredClone(heating)], { look: 'thermostat' });
+  const target = th.svc('AIR00001', 'main').getCharacteristic(th.C.TargetHeatingCoolingState);
+  assert.equal(await th.get('AIR00001', 'main', th.C.CurrentHeatingCoolingState), 1, 'heating');
+  const shownMode = await th.get('AIR00001', 'main', th.C.TargetHeatingCoolingState);
+  assert.notEqual(shownMode, 0, 'not shown as off');
+  assert.ok(target.props.validValues.includes(shownMode), 'a value the tile offers');
+  n = th.cloud.calls.length;
+  await th.set('AIR00001', 'main', th.C.TargetHeatingCoolingState, 0);
+  assert.ok(offSent(th, n), 'off reaches the unit');
+  th.stop();
+
+  // Dry without its own switch: the main tile answers for it.
+  const drying = { ...pods.air(), acState: { ...pods.air().acState, on: true, mode: 'dry', fanLevel: 'low' } };
+  const d = await boot([drying], { devices: [{ id: 'AIR00001', features: { dry: false } }] });
+  assert.equal(d.svc('AIR00001', 'dry'), undefined);
+  assert.equal(await d.get('AIR00001', 'main', d.C.Active), 1);
+  n = d.cloud.calls.length;
+  await d.set('AIR00001', 'main', d.C.Active, 0);
+  assert.ok(offSent(d, n), 'off reaches the unit');
+  d.stop();
+});
